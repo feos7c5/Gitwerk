@@ -1,0 +1,90 @@
+# Builds Gitwerk on every push to main and publishes the latest release:
+#   Gitwerk.ipa (unsigned - sign it with your own account before installing)
+#   Gitwerk-macOS.zip (Mac Catalyst, ad-hoc signed)
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('Gitwerk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/**/Package.swift') }}
+          restore-keys: spm-
+
+      - name: Build IPA and Mac app
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+          APPETIZE_KEY: ${{ vars.APPETIZE_KEY }}
+        run: bash ci/build.sh
+
+      - name: Publish as release asset
+        if: github.ref == 'refs/heads/main' && (env.IOS_STATUS == '0' || env.MAC_STATUS == '0')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Retry: the releases API occasionally answers with HTTP 504.
+          FILES=$(ls out/Gitwerk.ipa out/Gitwerk-macOS.zip 2>/dev/null)
+          for attempt in 1 2 3; do
+            gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+            if gh release create latest $FILES \
+                --title "Latest build" \
+                --notes "Built from ${GITHUB_SHA}. Gitwerk.ipa is unsigned - sign it with your own account before installing. Mac: unzip, move Gitwerk.app to Applications, right-click and choose Open on first launch." \
+                --prerelease \
+                --target "${GITHUB_SHA}"; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build-ios.log
+            build-mac.log
+          if-no-files-found: ignore
+
+      - name: Write build status to the build-status branch
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          [ -d status ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          TMP=$(mktemp -d)
+          cp -R status/. "$TMP/"
+          git fetch origin build-status 2>/dev/null || true
+          git checkout -q --orphan build-status-new
+          git rm -rq --cached . || true
+          git clean -fdxq -e .spm
+          cp -R "$TMP/." .
+          git add -A
+          git commit -qm "Build result for ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:build-status
+
+      - name: Fail on build errors
+        if: env.IOS_STATUS != '0' || env.MAC_STATUS != '0'
+        run: |
+          echo "iOS: ${IOS_STATUS}, Mac: ${MAC_STATUS} - see the build-status branch"
+          exit 1
