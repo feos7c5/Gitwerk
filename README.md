@@ -1,0 +1,30 @@
+# Gitwerk
+
+Git client for iPhone, iPad and Mac.
+
+## Download
+
+**Releases → Latest build**, rebuilt on every push to `main`:
+
+- `Gitwerk.ipa`: unsigned, sign before installing
+- `Gitwerk-macOS.zip`: right-click → Open on first launch
+
+## Features
+
+- **Projects:** clone (HTTPS/SSH), create, open existing folders, store anywhere
+- **Sync targets per project:** Git hosts, SSH servers, folders (iCloud, USB, NAS), auto-backup on push
+- **Changes:** stage by file, hunk or line; amend; stash; conflict resolver; secret scanner
+- **History:** graph with drag & drop, interactive rebase, cherry-pick, revert, reset, tags, undo timeline
+- **Sync:** fetch, pull (merge/rebase), push, Git LFS, submodules
+- **Accounts:** browser sign-in, tokens, SSH keys incl. Secure Enclave, signed commits
+- **Team:** pull requests, issues, CI status for GitHub, GitLab, Gitea/Forgejo
+- **Editor:** syntax highlighting, Markdown/web preview, blame, file history, time travel
+- **On-device AI:** commit messages, diff explanations, conflict help
+- **Sharing:** AirDrop/`.tar`, nearby devices without internet
+- **System:** widgets, Live Activities, Control Center, Shortcuts, Files app, background fetch
+- **iPad & Mac:** sidebar, multiple windows, keyboard shortcuts, menu bar
+- **Look:** light/dark, accent colours, colour per project
+
+## License
+
+libgit2 (GPLv2 with linking exception), SwiftNIO / SwiftNIO SSH (Apache 2.0).
