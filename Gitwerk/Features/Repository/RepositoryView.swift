@@ -1,0 +1,406 @@
+import SwiftUI
+
+enum RepositorySection: String, CaseIterable, Identifiable, Hashable {
+    case files, changes, history, branches, team
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .files: "Dateien"
+        case .changes: "Änderungen"
+        case .history: "Verlauf"
+        case .branches: "Branches"
+        case .team: "Team"
+        }
+    }
+
+    var helpTopic: HelpTopic {
+        switch self {
+        case .files: .repository
+        case .changes: .stage
+        case .history: .commit
+        case .branches: .branch
+        case .team: .pullRequest
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .files: "folder"
+        case .changes: "plusminus.circle"
+        case .history: "clock.arrow.circlepath"
+        case .branches: "arrow.triangle.branch"
+        case .team: "person.2"
+        }
+    }
+}
+
+/// Navigationsziele innerhalb eines Repositories.
+enum RepositoryRoute: Hashable {
+    case folder(String)
+    case file(String)
+    case commit(CommitInfo)
+    case fileDiff(FileDiff, title: String)
+    case blame(String)
+    case fileHistory(String)
+    case conflict(String)
+    case fileAtCommit(path: String, commit: CommitInfo)
+    case pullRequest(ForgePullRequest)
+    case issue(ForgeIssue)
+    case reflog
+    case timeTravel(String)
+    case webPreview(String)
+    case sideBySide(String)
+}
+
+/// Zeigt das Ziel einer `RepositoryRoute` an (für Navigation in Stack und Sheets).
+struct RepositoryRouteView: View {
+    let model: RepositoryModel
+    let route: RepositoryRoute
+
+    var body: some View {
+        switch route {
+        case .folder(let path):
+            FileBrowserView(model: model, relativePath: path)
+        case .file(let path):
+            FileEditorView(model: model, relativePath: path)
+        case .commit(let commit):
+            CommitDetailView(model: model, commit: commit)
+        case .fileDiff(let diff, let title):
+            DiffView(diff: diff, title: title)
+        case .blame(let path):
+            BlameView(model: model, path: path)
+        case .fileHistory(let path):
+            FileHistoryView(model: model, path: path)
+        case .conflict(let path):
+            ConflictResolverView(model: model, path: path)
+        case .fileAtCommit(let path, let commit):
+            FileAtCommitView(model: model, path: path, commit: commit)
+        case .pullRequest(let pull):
+            PullRequestDetailView(model: model, pull: pull)
+        case .issue(let issue):
+            IssueDetailView(model: model, issue: issue)
+        case .reflog:
+            ReflogView(model: model)
+        case .timeTravel(let path):
+            TimeTravelView(model: model, path: path)
+        case .webPreview(let path):
+            WebPreviewView(model: model, path: path)
+        case .sideBySide(let path):
+            SideBySideEditorView(model: model, relativePath: path)
+        }
+    }
+}
+
+struct RepositoryView: View {
+    @Environment(\.appSettings) private var settings
+    @State private var model: RepositoryModel
+    @State private var section: RepositorySection = .files
+    @State private var showRemotes = false
+    @State private var showTargets = false
+    @State private var showCommit = false
+    @State private var confirmForcePush = false
+    @State private var helpTopic: HelpTopic?
+    @State private var showShare = false
+    @State private var showConnect = false
+    @State private var connectHost = ""
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+
+    init(url: URL) {
+        _model = State(initialValue: RepositoryModel(url: url))
+    }
+
+    var body: some View {
+        withLifecycle(withDialogs(withSheets(withChrome(sectionContent))))
+            .focusedSceneValue(\.repositoryModel, model)
+            .gitwerkTint(projectTint)
+            .coachMarks(.repository)
+    }
+
+    /// Mit „Projektfarben“ bekommt jedes Projekt seine eigene Akzentfarbe.
+    private var projectTint: Color {
+        settings.projectColors ? ProjectColor.color(for: model.name) : settings.accent.color
+    }
+
+    @ViewBuilder
+    private var sectionContent: some View {
+        switch section {
+        case .files:
+            FileBrowserView(model: model, relativePath: "")
+        case .changes:
+            ChangesView(model: model, showCommit: $showCommit)
+        case .history:
+            HistoryView(model: model)
+        case .branches:
+            BranchesView(model: model)
+        case .team:
+            TeamView(model: model)
+        }
+    }
+
+    /// Abbrechen-Aktion für die Aktivitätsanzeige (nur bei Netzwerkoperationen).
+    private func cancelAction(for activity: String) -> (() -> Void)? {
+        let cancellable = model.transfer != nil || ["Fetch", "Pull", "Push", "Force-Push"].contains(activity)
+        guard cancellable else { return nil }
+        let model = self.model
+        return { model.cancelRemoteOperation() }
+    }
+
+    private func badge(for item: RepositorySection) -> Int {
+        item == .changes ? model.status.count : 0
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 10) {
+            if let activity = model.activity {
+                ActivityCapsule(title: activity, transfer: model.transfer, onCancel: cancelAction(for: activity))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            GlassSectionPicker(items: RepositorySection.allCases, selection: $section,
+                               title: { $0.title }, systemImage: { $0.systemImage },
+                               badge: { badge(for: $0) })
+                .background { shortcutButtons }
+                .coachMarkTarget("sections")
+        }
+        .padding(.bottom, 6)
+        .animation(.spring(duration: 0.3), value: model.activity)
+    }
+
+    /// Tastaturkürzel ⌘1 … ⌘5 für die Bereiche
+    private var shortcutButtons: some View {
+        ForEach(Array(RepositorySection.allCases.enumerated()), id: \.element) { item in
+            shortcutButton(item.element, number: item.offset + 1)
+        }
+    }
+
+    private func shortcutButton(_ item: RepositorySection, number: Int) -> some View {
+        let key = KeyEquivalent(Character("\(number)"))
+        return Button(item.title) { section = item }
+            .keyboardShortcut(key, modifiers: .command)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func withChrome(_ content: some View) -> some View {
+        content
+            .navigationTitle(model.name)
+            .navigationSubtitle(subtitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .tabBar)
+            .toolbar { toolbarContent }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                RepositoryStatusBar(model: model,
+                                    onCommit: { section = .changes; showCommit = true },
+                                    onTargets: { showTargets = true })
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            .navigationDestination(for: RepositoryRoute.self) { route in
+                RepositoryRouteView(model: model, route: route)
+            }
+    }
+
+    private var accountRequestBinding: Binding<Bool> {
+        Binding(get: { model.accountRequest != nil }, set: { if !$0 { model.accountRequest = nil } })
+    }
+
+    private func accountRequestMessage(_ request: RepositoryModel.AccountRequest) -> String {
+        let host = request.host ?? "diesen Server"
+        return "Für \(host) ist noch kein Konto verbunden oder die Anmeldung ist abgelaufen. Verbinden dauert nur einen Moment – danach einfach noch einmal versuchen."
+    }
+
+    private var secretWarningBinding: Binding<RepositoryModel.SecretWarning?> {
+        Binding(get: { model.secretWarning }, set: { model.secretWarning = $0 })
+    }
+
+    private func withSheets(_ content: some View) -> some View {
+        content
+            .sheet(item: $helpTopic) { topic in
+                NavigationStack {
+                    HelpTopicView(topic: topic)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Fertig", role: .close) { helpTopic = nil }
+                            }
+                        }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: $showRemotes) {
+                RemotesView(model: model)
+            }
+            .sheet(isPresented: $showTargets) {
+                SyncTargetsView(model: model)
+            }
+            .sheet(isPresented: $showShare) {
+                ShareRepositoryView(repositoryURL: model.url)
+            }
+            .sheet(isPresented: $showCommit) {
+                CommitComposerView(model: model)
+            }
+            .alert("Anmeldung nötig", isPresented: accountRequestBinding, presenting: model.accountRequest) { request in
+                Button("Konto verbinden") {
+                    connectHost = request.host ?? ""
+                    showConnect = true
+                }
+                Button("Später", role: .cancel) {}
+            } message: { request in
+                Text(accountRequestMessage(request))
+            }
+            .sheet(isPresented: $showConnect) {
+                OAuthLoginView(host: connectHost.isEmpty ? nil : connectHost)
+            }
+            .sheet(item: secretWarningBinding) { warning in
+                SecretWarningView(findings: warning.findings, actionTitle: "pushen") {
+                    Task { await model.push(force: warning.force, checkSecrets: false) }
+                }
+            }
+    }
+
+    private func withDialogs(_ content: some View) -> some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                // Dateien aus anderen Apps (z. B. Dateien) per Drag & Drop ins Repository kopieren
+                Task { await model.importFiles(urls, into: "") }
+                return !urls.isEmpty
+            }
+            .onChange(of: model.interactiveRebase) { _, paused in
+                if paused != nil { withAnimation { section = .changes } }
+            }
+            .onChange(of: model.requestCommitComposer) { _, requested in
+                if requested {
+                    model.requestCommitComposer = false
+                    section = .changes
+                    showCommit = true
+                }
+            }
+            .confirmationDialog("Force-Push ausführen?", isPresented: $confirmForcePush, titleVisibility: .visible) {
+                Button("Force-Push", role: .destructive) { Task { await model.push(force: true) } }
+            } message: {
+                Text("Überschreibt den Branch auf dem Remote. Commits anderer können verloren gehen.")
+            }
+    }
+
+    private func withLifecycle(_ content: some View) -> some View {
+        content
+            .banner(Binding(get: { model.banner }, set: { model.banner = $0 }))
+            .task {
+                await model.refresh()
+                if settings.fetchOnOpen && !model.remotes.isEmpty {
+                    await model.fetch()
+                }
+            }
+            .refreshable { await model.refresh() }
+    }
+
+    /// Gibt es eine index.html oder README.md für die Website-Vorschau?
+    private var hasWebsite: Bool {
+        ["index.html", "index.htm", "README.md", "docs/index.html"].contains {
+            FileManager.default.fileExists(atPath: model.url.appendingPathComponent($0).path)
+        }
+    }
+
+    private var subtitle: String {
+        var parts = [model.head.displayName]
+        if model.head.ahead > 0 { parts.append("↑\(model.head.ahead)") }
+        if model.head.behind > 0 { parts.append("↓\(model.head.behind)") }
+        if let state = model.head.state.label { parts.append(state) }
+        return parts.joined(separator: " · ")
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        // Pull/Push sitzen jetzt gut sichtbar in der Leiste oben im Inhalt (RepositoryStatusBar).
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                syncSection
+                moreSection
+            } label: {
+                Label("Mehr", systemImage: "ellipsis")
+            }
+        }
+    }
+
+    private var syncSection: some View {
+        Section("Synchronisieren") {
+            Button { Task { await model.fetch() } } label: {
+                Label("Fetch (alle Remotes)", systemImage: "arrow.triangle.2.circlepath")
+            }
+            Button { Task { await model.pull(identity: settings.identity) } } label: {
+                Label("Pull (Merge)", systemImage: "arrow.down.circle")
+            }
+            Button { Task { await model.pull(identity: settings.identity, rebase: true) } } label: {
+                Label("Pull (Rebase)", systemImage: "arrow.down.to.line.circle")
+            }
+            Button { Task { await model.push() } } label: {
+                Label("Push", systemImage: "arrow.up.circle")
+            }
+            Button(role: .destructive) { confirmForcePush = true } label: {
+                Label("Force-Push …", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+            }
+        }
+        .disabled(model.isBusy || model.remotes.isEmpty)
+    }
+
+    private var moreSection: some View {
+        Section {
+            Button { showCommit = true } label: {
+                Label("Commit …", systemImage: "checkmark.circle")
+            }
+            NavigationLink(value: RepositoryRoute.reflog) {
+                Label("Rückgängig-Verlauf", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+            }
+            if hasWebsite {
+                NavigationLink(value: RepositoryRoute.webPreview("")) {
+                    Label("Website-Vorschau", systemImage: "safari")
+                }
+            }
+            Button { showShare = true } label: {
+                Label("Offline teilen (AirDrop, in der Nähe) …", systemImage: "airplayaudio")
+            }
+            if supportsMultipleWindows {
+                Button { openWindow(id: "repository", value: model.url) } label: {
+                    Label("In neuem Fenster öffnen", systemImage: "macwindow.badge.plus")
+                }
+            }
+            Button { showTargets = true } label: {
+                Label("Sync-Ziele …", systemImage: "point.3.connected.trianglepath.dotted")
+            }
+            Button { showRemotes = true } label: {
+                Label("Remotes, Submodule & LFS", systemImage: "network")
+            }
+            Button { helpTopic = section.helpTopic } label: {
+                Label("Was ist „\(section.title)“?", systemImage: "questionmark.circle")
+            }
+            stateActions
+        }
+    }
+
+    @ViewBuilder
+    private var stateActions: some View {
+        if !model.submodules.isEmpty {
+            Button { Task { await model.updateSubmodules() } } label: {
+                Label("Submodule aktualisieren", systemImage: "square.stack.3d.down.right")
+            }
+        }
+        if model.interactiveRebase != nil {
+            Button { Task { await model.continueInteractiveRebase(identity: settings.identity) } } label: {
+                Label("Rebase fortsetzen", systemImage: "play.circle")
+            }
+            .disabled(!model.conflicted.isEmpty)
+        } else if model.head.state == .rebase {
+            Button { Task { await model.rebaseContinue(identity: settings.identity) } } label: {
+                Label("Rebase fortsetzen", systemImage: "play.circle")
+            }
+            Button { Task { await model.rebaseSkip(identity: settings.identity) } } label: {
+                Label("Commit überspringen", systemImage: "forward.circle")
+            }
+        }
+        if model.head.state != .none {
+            Button(role: .destructive) { Task { await model.abortMerge() } } label: {
+                Label("Laufenden Vorgang abbrechen", systemImage: "xmark.octagon")
+            }
+        }
+    }
+}

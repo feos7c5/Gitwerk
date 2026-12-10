@@ -1,0 +1,140 @@
+import SwiftUI
+
+/// „Konten“: alles rund um Anmeldung an einem Ort, klar getrennt.
+/// - Verbundene Konten (GitHub, GitLab, Codeberg, eigene Server) – per Browser oder Zugangsschlüssel
+/// - Konto verbinden
+/// - SSH-Schlüssel (nur für Adressen wie git@github.com:…)
+/// - Commit-Autor (wird bei der Anmeldung automatisch ausgefüllt)
+struct AccountsView: View {
+    @Environment(\.credentialStore) private var credentials
+    @Environment(\.appSettings) private var settings
+    @State private var pendingRemoval: HostAccount?
+
+    var body: some View {
+        List {
+            connectedSection
+            connectSection
+            sshSection
+            authorSection
+        }
+        .navigationTitle("Konten")
+        .confirmationDialog("Abmelden?", isPresented: removalBinding, titleVisibility: .visible,
+                            presenting: pendingRemoval) { account in
+            Button("Von \(account.host) abmelden", role: .destructive) { credentials.delete(account) }
+        } message: { account in
+            Text("Gitwerk vergisst die Anmeldung für \(account.username) auf \(account.host). Deine Projekte bleiben erhalten.")
+        }
+    }
+
+    private var removalBinding: Binding<Bool> {
+        Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } })
+    }
+
+    // MARK: Abschnitte
+
+    @ViewBuilder
+    private var connectedSection: some View {
+        if !credentials.accounts.isEmpty {
+            Section("Verbunden") {
+                ForEach(credentials.accounts) { account in
+                    ConnectedAccountRow(account: account, hasSecret: credentials.hasToken(account))
+                        .swipeActions {
+                            Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                pendingRemoval = account
+                            }
+                        }
+                        .contextMenu {
+                            Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                                pendingRemoval = account
+                            }
+                        }
+                }
+            }
+        }
+    }
+
+    private var connectSection: some View {
+        Section {
+            ForEach(AccountProvider.allCases) { provider in
+                NavigationLink {
+                    ConnectAccountView(provider: provider)
+                } label: {
+                    ProviderRow(provider: provider)
+                }
+            }
+        } header: {
+            Text("Konto verbinden")
+        } footer: {
+            Text("Für öffentliche Projekte brauchst du kein Konto. Mit einem Konto lädst du private Projekte und lädst Änderungen hoch.")
+        }
+    }
+
+    private var sshKeyCount: Int { SSHKeyStore.all().count }
+
+    private var sshSection: some View {
+        Section {
+            NavigationLink {
+                SSHKeysView()
+            } label: {
+                LabeledContent {
+                    Text(sshKeyCount == 0 ? "keiner" : "\(sshKeyCount)")
+                } label: {
+                    Label("SSH-Schlüssel", systemImage: "key.horizontal")
+                }
+            }
+        } header: {
+            Text("SSH")
+        } footer: {
+            Text("Nur nötig, wenn du Adressen wie git@github.com:name/projekt.git verwendest. Für https://-Adressen reicht ein verbundenes Konto.")
+        }
+    }
+
+    @ViewBuilder
+    private var authorSection: some View {
+        @Bindable var settings = settings
+        Section {
+            TextField("Name", text: $settings.authorName)
+                .textContentType(.name)
+            TextField("E-Mail", text: $settings.authorEmail)
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } header: {
+            Text("Commit-Autor")
+        } footer: {
+            Text("So erscheinst du in der Versionsgeschichte. Wird beim Verbinden eines Kontos automatisch ausgefüllt.")
+        }
+    }
+}
+
+private struct ConnectedAccountRow: View {
+    let account: HostAccount
+    let hasSecret: Bool
+
+    private var provider: AccountProvider { AccountProvider.detect(host: account.host) }
+    private var method: String { account.isOAuth ? "Browser-Anmeldung" : "Zugangsschlüssel" }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ProviderBadge(provider: provider)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.username.isEmpty ? account.host : account.username)
+                Text("\(account.host) · \(method)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if hasSecret {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .accessibilityLabel("Verbunden")
+            } else {
+                Label("Neu anmelden", systemImage: "exclamationmark.triangle.fill")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}

@@ -1,0 +1,11 @@
+build/
+build-ios/
+build-mac/
+.spm/
+*.log
+Gitwerk-Simulator.zip
+Gitwerk-macOS.zip
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store

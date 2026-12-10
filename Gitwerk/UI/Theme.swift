@@ -1,0 +1,136 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Farbpalette
+
+extension Color {
+    /// Farbe aus Hex-Werten, die sich automatisch an Hell/Dunkel anpasst.
+    init(light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        let red = CGFloat((hex >> 16) & 0xFF) / 255
+        let green = CGFloat((hex >> 8) & 0xFF) / 255
+        let blue = CGFloat(hex & 0xFF) / 255
+        self.init(red: red, green: green, blue: blue, alpha: 1)
+    }
+}
+
+/// Zentrale Farben von Gitwerk – angelehnt an die bewährten Git-Farben (Grün = neu, Rot = gelöscht …),
+/// in Hell und Dunkel jeweils mit ausreichend Kontrast.
+enum Theme {
+    // Git-Bedeutungen
+    static let added = Color(light: 0x1A7F37, dark: 0x3FB950)
+    static let deleted = Color(light: 0xCF222E, dark: 0xF85149)
+    static let modified = Color(light: 0x9A6700, dark: 0xD29922)
+    static let renamed = Color(light: 0x0969DA, dark: 0x58A6FF)
+    static let untracked = Color(light: 0x1B7C83, dark: 0x39C5CF)
+    static let conflicted = Color(light: 0xBF3989, dark: 0xF778BA)
+    static let typeChange = Color(light: 0x8250DF, dark: 0xA371F7)
+
+    // Flächen
+    /// Hintergrund der Seitenleiste (iPad/Mac) – leicht abgesetzt vom Inhalt.
+    static let sidebar = Color(light: 0xF6F8FA, dark: 0x151B23)
+    /// Ruhiger Hintergrund für leere Seiten und Platzhalter.
+    static let canvas = Color(light: 0xFFFFFF, dark: 0x0D1117)
+    static let hairline = Color(light: 0xD1D9E0, dark: 0x3D444D)
+}
+
+// MARK: - Akzentfarben
+
+/// Wählbare Akzentfarbe der App (Einstellungen → Darstellung).
+enum AccentTheme: String, CaseIterable, Identifiable {
+    case ocean, violet, emerald, coral, magenta, graphite
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .ocean: "Ozean"
+        case .violet: "Violett"
+        case .emerald: "Smaragd"
+        case .coral: "Koralle"
+        case .magenta: "Magenta"
+        case .graphite: "Graphit"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .ocean: Color(light: 0x0969DA, dark: 0x4493F8)
+        case .violet: Color(light: 0x6E40C9, dark: 0xA371F7)
+        case .emerald: Color(light: 0x1A7F37, dark: 0x3FB950)
+        case .coral: Color(light: 0xC4432B, dark: 0xFF7B5C)
+        case .magenta: Color(light: 0xBF3989, dark: 0xF778BA)
+        case .graphite: Color(light: 0x57606A, dark: 0x9198A1)
+        }
+    }
+}
+
+// MARK: - Projektfarben
+
+/// Jedes Projekt bekommt automatisch eine eigene, gleichbleibende Farbe –
+/// so erkennt man auf einen Blick, in welchem Projekt (oder Fenster) man gerade ist.
+enum ProjectColor {
+    private static let palette: [Color] = [
+        Color(light: 0x0969DA, dark: 0x4493F8), // Blau
+        Color(light: 0x8250DF, dark: 0xA371F7), // Violett
+        Color(light: 0x1A7F37, dark: 0x3FB950), // Grün
+        Color(light: 0xBC4C00, dark: 0xF0883E), // Orange
+        Color(light: 0xBF3989, dark: 0xF778BA), // Pink
+        Color(light: 0x1B7C83, dark: 0x39C5CF), // Türkis
+        Color(light: 0x9A6700, dark: 0xD29922), // Gold
+        Color(light: 0xCF222E, dark: 0xFF7B72), // Rot
+    ]
+
+    static func color(for name: String) -> Color {
+        palette[index(for: name)]
+    }
+
+    /// Stabiler Hash (FNV-1a) – `hashValue` ändert sich bei jedem Start.
+    private static func index(for name: String) -> Int {
+        var hash: UInt32 = 2_166_136_261
+        for byte in name.lowercased().utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16_777_619
+        }
+        return Int(hash % UInt32(palette.count))
+    }
+
+    /// Ein bis zwei Buchstaben für das Projekt-Symbol, z. B. „my-app“ → „MA“.
+    static func monogram(for name: String) -> String {
+        let separators = CharacterSet(charactersIn: " -_.")
+        let parts = name.components(separatedBy: separators).filter { !$0.isEmpty }
+        if parts.count >= 2, let first = parts[0].first, let second = parts[1].first {
+            return String([first, second]).uppercased()
+        }
+        return String(name.prefix(2)).uppercased()
+    }
+}
+
+/// Farbiges Projekt-Symbol mit Initialen.
+struct ProjectMonogram: View {
+    let name: String
+    var size: CGFloat = 32
+
+    var body: some View {
+        let color = ProjectColor.color(for: name)
+        Text(ProjectColor.monogram(for: name))
+            .font(.system(size: size * 0.4, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(color.gradient, in: .rect(cornerRadius: size * 0.28))
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Setzt die Akzentfarbe für Knöpfe (`tint`) und für `Color.accentColor` in allen Unteransichten.
+    func gitwerkTint(_ color: Color) -> some View {
+        tint(color).accentColor(color)
+    }
+}
