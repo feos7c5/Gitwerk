@@ -12,7 +12,7 @@ rm -rf "$OUT" "$STATUS_DIR" && mkdir -p "$OUT" "$STATUS_DIR"
 ROOT="$GITHUB_WORKSPACE/"
 
 # Newest installed Xcode (26 or later)
-XCODE=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+XCODE=$(ls -d /Applications/Xcode_2[6-9]*.app /Applications/Xcode.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
 [ -z "$XCODE" ] && XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
 echo "Using $XCODE"
 sudo xcode-select -s "$XCODE/Contents/Developer"
