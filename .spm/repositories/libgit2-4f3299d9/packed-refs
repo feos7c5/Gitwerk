@@ -1,0 +1,14 @@
+# pack-refs with: peeled fully-peeled sorted 
+d41e7d9b38186c61a34f447f241c5d12bd912367 refs/heads/add-swiftgitx
+58d9363f02f1fa39e46d49b604f27008e75b72f2 refs/heads/main
+6e627a8d345d9de7df6f69c134ec5dfa81e75ade refs/heads/v1.8.0
+a75bab85c48cef6583841ff2a435744f206fcff9 refs/heads/v1.9.1
+52287b0914f300f916b58fec80e13d8dd8f6824f refs/heads/v1.9.2
+36201d5e7135b2aaba2854d9d8107d6572f38b6a refs/pull/1/head
+bf20b12cde6584d107cbb343994c9023f84efd6c refs/pull/2/head
+f45cdcdc8f55dd1121f1e39dbc2cc95b061b7b55 refs/pull/3/head
+f41cdac8dcb6bbdc774550557de8990bb35d6a4b refs/pull/3/merge
+e894c8fbe28dfad9c94904dc9b55d9fce212f267 refs/tags/1.8.0
+^6e627a8d345d9de7df6f69c134ec5dfa81e75ade
+a75bab85c48cef6583841ff2a435744f206fcff9 refs/tags/1.9.1
+52287b0914f300f916b58fec80e13d8dd8f6824f refs/tags/1.9.2
