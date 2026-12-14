@@ -24,11 +24,46 @@ final class CredentialStore {
 
     init() {
         accounts = Self.loadAccounts()
+        removeDuplicates()
+    }
+
+    /// Ein Konto ist dasselbe, wenn Server und Benutzername übereinstimmen.
+    nonisolated static func isSameAccount(_ lhs: HostAccount, _ rhs: HostAccount) -> Bool {
+        normalizeHost(lhs.host) == normalizeHost(rhs.host)
+            && lhs.username.lowercased() == rhs.username.lowercased()
+    }
+
+    /// Ältere Versionen haben bei jedem erneuten Verbinden einen weiteren Eintrag angelegt.
+    /// Behalten wird jeweils der neueste.
+    private func removeDuplicates() {
+        var kept: [HostAccount] = []
+        var removed: [HostAccount] = []
+        for account in accounts.reversed() {
+            if kept.contains(where: { Self.isSameAccount($0, account) }) {
+                removed.append(account)
+            } else {
+                kept.insert(account, at: 0)
+            }
+        }
+        guard !removed.isEmpty else { return }
+        for account in removed {
+            Self.deleteToken(for: account.id)
+            OAuthService.deleteToken(for: account.id)
+        }
+        accounts = kept
+        persist()
     }
 
     func save(account: HostAccount, token: String?) {
         var normalized = account
         normalized.host = Self.normalizeHost(account.host)
+        // Dasselbe Konto erneut verbunden: den alten Eintrag ersetzen statt einen weiteren anzulegen.
+        let replaced = accounts.filter { $0.id != normalized.id && Self.isSameAccount($0, normalized) }
+        for old in replaced {
+            Self.deleteToken(for: old.id)
+            OAuthService.deleteToken(for: old.id)
+        }
+        accounts.removeAll { old in replaced.contains { $0.id == old.id } }
         if let index = accounts.firstIndex(where: { $0.id == account.id }) {
             accounts[index] = normalized
         } else {
@@ -55,7 +90,9 @@ final class CredentialStore {
     /// Speichert einen per OAuth angemeldeten Zugang.
     func saveOAuth(kind: OAuthKind, host: String, login: String, token: OAuthToken) {
         let normalizedHost = Self.normalizeHost(host)
-        let existing = accounts.first { Self.normalizeHost($0.host) == normalizedHost && $0.isOAuth }
+        let existing = accounts.first {
+            Self.normalizeHost($0.host) == normalizedHost && $0.username.lowercased() == login.lowercased() && $0.isOAuth
+        }
         let account = HostAccount(id: existing?.id ?? UUID(), host: normalizedHost, username: login, oauthKind: kind)
         OAuthService.saveToken(token, for: account.id)
         save(account: account, token: nil)
@@ -91,6 +128,12 @@ final class CredentialStore {
         }
         guard let token = readToken(for: account.id) else { return nil }
         return GitCredential(username: account.username, secret: token)
+    }
+
+    /// Gibt es für diesen Server ein verbundenes Konto? Darf von jedem Thread aufgerufen werden.
+    nonisolated static func hasAccount(forHost host: String) -> Bool {
+        let normalized = normalizeHost(host)
+        return loadAccounts().contains { normalizeHost($0.host) == normalized }
     }
 
     nonisolated static func normalizeHost(_ input: String) -> String {
