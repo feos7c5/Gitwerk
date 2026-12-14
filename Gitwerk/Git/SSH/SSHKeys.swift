@@ -48,6 +48,22 @@ struct SSHURL: Hashable, Sendable {
     var hostID: String { port == 22 ? host : "[\(host)]:\(port)" }
 
     static func isSSH(_ string: String) -> Bool { SSHURL(string) != nil }
+
+    /// Dieselbe Adresse über HTTPS, z. B. git@codeberg.org:nutzer/projekt.git → https://codeberg.org/nutzer/projekt.git.
+    /// So reicht ein verbundenes Konto (Token), ein SSH-Schlüssel ist nicht nötig.
+    var httpsURL: String {
+        var cleanPath = path
+        while cleanPath.hasPrefix("/") { cleanPath.removeFirst() }
+        return "https://\(host)/\(cleanPath)"
+    }
+
+    /// HTTPS statt SSH verwenden, wenn für den Server ein Konto verbunden ist und kein SSH-Schlüssel existiert –
+    /// oder generell, wenn `preferAccount` gesetzt ist.
+    static func preferredURL(for string: String, preferAccount: Bool) -> String {
+        guard let ssh = SSHURL(string), CredentialStore.hasAccount(forHost: ssh.host) else { return string }
+        if preferAccount || SSHKeyStore.all().isEmpty { return ssh.httpsURL }
+        return string
+    }
 }
 
 // MARK: - Schlüssel

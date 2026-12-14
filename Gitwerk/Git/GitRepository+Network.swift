@@ -186,7 +186,12 @@ extension GitRepository {
 
     /// Öffnet bei Ordner-Zielen den Zugriff und korrigiert den Pfad, falls er sich geändert hat.
     private func withRemoteAccess(_ name: String, _ work: () throws -> Void) throws {
-        let configured = remoteURL(named: name) ?? ""
+        var configured = remoteURL(named: name) ?? ""
+        // SSH-Adresse ohne Schlüssel, aber mit verbundenem Konto: dauerhaft auf HTTPS umstellen.
+        let preferred = SSHURL.preferredURL(for: configured, preferAccount: false)
+        if preferred != configured, (try? setRemoteURL(name: name, url: preferred)) != nil {
+            configured = preferred
+        }
         try LocalRemoteAccess.withAccess(to: configured) { current in
             if current != configured && LocalRemoteAccess.isLocal(configured) {
                 try? setRemoteURL(name: name, url: current)

@@ -221,6 +221,8 @@ final class RepositoryStore {
                 || LocalRemoteAccess.isLocal(trimmedURL) else {
             throw GitError("Bitte eine HTTPS- oder SSH-Adresse angeben (z. B. https://codeberg.org/nutzer/projekt.git oder git@github.com:nutzer/projekt.git).")
         }
+        // git@-Adresse, aber ein Konto für den Server ist verbunden: über HTTPS mit dem Token laden.
+        let sourceURL = SSHURL.preferredURL(for: trimmedURL, preferAccount: true)
         let destination = try makeDestination(for: name, in: location)
         let job = CloneJob(name: destination.lastPathComponent)
         cloneJob = job
@@ -242,7 +244,7 @@ final class RepositoryStore {
         do {
             try await cloneWorker.run {
                 try Self.withFolderAccess(location) {
-                    try GitRepository.clone(from: trimmedURL, to: destination, session: session)
+                    try GitRepository.clone(from: sourceURL, to: destination, session: session)
                     if withSubmodules {
                         let repo = try GitRepository(at: destination)
                         if !repo.submodules().isEmpty {

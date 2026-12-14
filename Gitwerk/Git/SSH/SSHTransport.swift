@@ -18,7 +18,7 @@ enum SSHTransportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noKey:
-            "Kein SSH-Schlüssel vorhanden. Bitte unter Einstellungen → Konten → SSH-Schlüssel einen erzeugen und beim Server hinterlegen."
+            "Für diese git@-Adresse fehlt ein SSH-Schlüssel. Einfacher: Konto unter Einstellungen → Konten verbinden – dann lädt Gitwerk über HTTPS. Alternativ einen SSH-Schlüssel erzeugen und beim Server hinterlegen."
         case .authenticationFailed(let host):
             "SSH-Anmeldung bei \(host) abgelehnt. Ist der öffentliche Schlüssel beim Server hinterlegt?"
         case .hostKeyMismatch(let host):

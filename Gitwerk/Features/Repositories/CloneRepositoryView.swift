@@ -18,7 +18,9 @@ struct CloneRepositoryView: View {
     @State private var location: StorageLocation = .app
 
     private var host: String? {
-        URLComponents(string: remoteURL.trimmingCharacters(in: .whitespaces))?.host?.lowercased()
+        let trimmed = remoteURL.trimmingCharacters(in: .whitespaces)
+        if let ssh = SSHURL(trimmed) { return ssh.host.lowercased() }
+        return URLComponents(string: trimmed)?.host?.lowercased()
     }
 
     private var hasAccount: Bool {
@@ -90,17 +92,28 @@ struct CloneRepositoryView: View {
         }
     }
 
+    @ViewBuilder
     private func sshSection(_ ssh: SSHURL) -> some View {
-        Section("SSH") {
-            if SSHKeyStore.load() != nil {
-                Label("SSH-Schlüssel vorhanden · \(ssh.host)", systemImage: "key.horizontal.fill")
-                    .foregroundStyle(.green)
+        Section {
+            if hasAccount {
+                Label("Wird über dein Konto bei \(ssh.host) geladen – kein SSH-Schlüssel nötig", systemImage: "checkmark.circle.fill")
+            } else if !SSHKeyStore.all().isEmpty {
+                Label("SSH-Schlüssel vorhanden", systemImage: "key.horizontal.fill")
             } else {
+                Button("Mit \(ssh.host) verbinden", systemImage: "person.crop.circle.badge.plus") {
+                    showAccountEditor = true
+                }
                 NavigationLink {
                     SSHKeysView()
                 } label: {
                     Label("SSH-Schlüssel erzeugen", systemImage: "key.horizontal")
                 }
+            }
+        } header: {
+            Text("Anmeldung")
+        } footer: {
+            if !hasAccount && SSHKeyStore.all().isEmpty {
+                Text("Am einfachsten: Konto verbinden. Dann lädt Gitwerk diese Adresse über HTTPS. Ein SSH-Schlüssel muss zusätzlich beim Server hinterlegt werden.")
             }
         }
     }
