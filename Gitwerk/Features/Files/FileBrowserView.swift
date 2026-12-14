@@ -129,9 +129,10 @@ struct FileBrowserView: View {
                 Button("Abbrechen", role: .cancel) {}
                 Button("Speichern") { renameItem() }
             }
-            .confirmationDialog("Löschen?", isPresented: Binding(
+            .alert("Löschen?", isPresented: Binding(
                 get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
-            ), titleVisibility: .visible, presenting: pendingDelete) { item in
+            ), presenting: pendingDelete) { item in
+                Button("Abbrechen", role: .cancel) {}
                 Button("„\(item.name)“ löschen", role: .destructive) { delete(item) }
             })
     }

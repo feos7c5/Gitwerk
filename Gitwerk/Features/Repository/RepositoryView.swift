@@ -275,7 +275,8 @@ struct RepositoryView: View {
                     showCommit = true
                 }
             }
-            .confirmationDialog("Force-Push ausführen?", isPresented: $confirmForcePush, titleVisibility: .visible) {
+            .alert("Force-Push ausführen?", isPresented: $confirmForcePush) {
+                Button("Abbrechen", role: .cancel) {}
                 Button("Force-Push", role: .destructive) { Task { await model.push(force: true) } }
             } message: {
                 Text("Überschreibt den Branch auf dem Remote. Commits anderer können verloren gehen.")

@@ -320,9 +320,10 @@ struct CommitGraphView: View {
         content
             .task(id: model.head) { await load() }
             .refreshable { await load() }
-            .confirmationDialog("Was soll passieren?", isPresented: Binding(
-                get: { dropAction != nil }, set: { if !$0 { dropAction = nil } }), titleVisibility: .visible,
+            .alert("Was soll passieren?", isPresented: Binding(
+                get: { dropAction != nil }, set: { if !$0 { dropAction = nil } }),
                 presenting: dropAction) { action in
+                Button("Abbrechen", role: .cancel) {}
                 dropButtons(action)
             } message: { action in
                 Text(dropMessage(action))

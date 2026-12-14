@@ -128,9 +128,10 @@ struct DiffView: View {
                 }
             }
             .animation(.spring(duration: 0.3), value: selected.isEmpty)
-            .confirmationDialog("Ausgewählte Änderungen verwerfen?", isPresented: Binding(
+            .alert("Ausgewählte Änderungen verwerfen?", isPresented: Binding(
                 get: { confirmDiscard != nil }, set: { if !$0 { confirmDiscard = nil } }
-            ), titleVisibility: .visible) {
+            )) {
+                Button("Abbrechen", role: .cancel) {}
                 Button("Verwerfen", role: .destructive) {
                     if let lines = confirmDiscard { apply(lines, .discard) }
                 }

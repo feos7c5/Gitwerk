@@ -202,9 +202,9 @@ struct RepositoryListView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-            .confirmationDialog(pendingDelete?.isLinked == true ? "Projekt entfernen?" : "Projekt löschen?",
-                                isPresented: deleteDialogShown,
-                                titleVisibility: .visible, presenting: pendingDelete) { repo in
+            .alert(pendingDelete?.isLinked == true ? "Projekt entfernen?" : "Projekt löschen?",
+                   isPresented: deleteDialogShown, presenting: pendingDelete) { repo in
+                Button("Abbrechen", role: .cancel) {}
                 Button(repo.isLinked ? "„\(repo.name)“ aus Gitwerk entfernen" : "„\(repo.name)“ endgültig löschen",
                        role: .destructive) {
                     delete(repo)

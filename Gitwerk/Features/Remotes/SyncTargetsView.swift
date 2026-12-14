@@ -105,8 +105,8 @@ struct SyncTargetsView: View {
             .navigationDestination(for: SyncTargetKind.self) { kind in
                 AddSyncTargetView(model: model, kind: kind)
             }
-            .confirmationDialog("Ziel entfernen?", isPresented: deleteShown, titleVisibility: .visible,
-                                presenting: pendingDelete) { remote in
+            .alert("Ziel entfernen?", isPresented: deleteShown, presenting: pendingDelete) { remote in
+                Button("Abbrechen", role: .cancel) {}
                 Button("„\(remote.name)“ entfernen", role: .destructive) {
                     Task { await model.deleteRemote(remote) }
                 }

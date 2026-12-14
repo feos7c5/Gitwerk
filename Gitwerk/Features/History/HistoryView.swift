@@ -160,9 +160,10 @@ struct HistoryView: View {
                     }
                 }
             }
-            .confirmationDialog(resetTitle, isPresented: Binding(
+            .alert(resetTitle, isPresented: Binding(
                 get: { resetTarget != nil }, set: { if !$0 { resetTarget = nil } }
-            ), titleVisibility: .visible, presenting: resetTarget) { commit in
+            ), presenting: resetTarget) { commit in
+                Button("Abbrechen", role: .cancel) {}
                 ForEach(ResetMode.allCases) { mode in
                     Button(mode.label, role: resetRole(mode)) {
                         Task { await model.reset(to: commit, mode: mode) }
@@ -178,21 +179,24 @@ struct HistoryView: View {
             .sheet(item: $rebasePlan) { plan in
                 InteractiveRebaseView(model: model, base: plan.base, items: plan.items)
             }
-            .confirmationDialog("Interaktiven Rebase rückgängig machen?", isPresented: $confirmUndo, titleVisibility: .visible) {
+            .alert("Interaktiven Rebase rückgängig machen?", isPresented: $confirmUndo) {
+                Button("Abbrechen", role: .cancel) {}
                 Button("Alten Stand wiederherstellen", role: .destructive) { Task { await model.undoInteractiveRebase() } }
             } message: {
                 Text("Der Branch wird auf den Stand vor dem letzten interaktiven Rebase zurückgesetzt. Spätere Änderungen gehen verloren.")
             }
-            .confirmationDialog("Commits zusammenfassen?", isPresented: Binding(
+            .alert("Commits zusammenfassen?", isPresented: Binding(
                 get: { squashTarget != nil }, set: { if !$0 { squashTarget = nil } }
-            ), titleVisibility: .visible, presenting: squashTarget) { commit in
+            ), presenting: squashTarget) { commit in
+                Button("Abbrechen", role: .cancel) {}
                 Button("Ab \(commit.shortID) bis HEAD zusammenfassen") { Task { await model.squash(from: commit) } }
             } message: { _ in
                 Text("Die Commits werden zu einem neuen Commit zusammengefasst. Bereits gepushte Commits erfordern danach einen Force-Push.")
             }
-            .confirmationDialog("Commit rückgängig machen?", isPresented: Binding(
+            .alert("Commit rückgängig machen?", isPresented: Binding(
                 get: { revertTarget != nil }, set: { if !$0 { revertTarget = nil } }
-            ), titleVisibility: .visible, presenting: revertTarget) { commit in
+            ), presenting: revertTarget) { commit in
+                Button("Abbrechen", role: .cancel) {}
                 Button("Revert vorbereiten") { Task { await model.revert(commit) } }
             } message: { commit in
                 Text("Erzeugt Gegenänderungen zu „\(commit.summary)“, die du anschließend committest.")

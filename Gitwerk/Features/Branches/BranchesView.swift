@@ -143,32 +143,36 @@ struct BranchesView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-        .confirmationDialog("Branch löschen?", isPresented: Binding(
+        .alert("Branch löschen?", isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
-        ), titleVisibility: .visible, presenting: pendingDelete) { branch in
+        ), presenting: pendingDelete) { branch in
+            Button("Abbrechen", role: .cancel) {}
             Button("„\(branch.name)“ löschen", role: .destructive) { Task { await model.deleteBranch(branch) } }
         } message: { branch in
             Text(deleteMessage(branch))
         }
-        .confirmationDialog("Mergen?", isPresented: Binding(
+        .alert("Mergen?", isPresented: Binding(
             get: { pendingMerge != nil }, set: { if !$0 { pendingMerge = nil } }
-        ), titleVisibility: .visible, presenting: pendingMerge) { branch in
+        ), presenting: pendingMerge) { branch in
+            Button("Abbrechen", role: .cancel) {}
             Button("„\(branch.name)“ in „\(model.head.displayName)“ mergen") {
                 Task { await model.merge(branch, identity: settings.identity) }
             }
         }
-        .confirmationDialog("Rebase?", isPresented: Binding(
+        .alert("Rebase?", isPresented: Binding(
             get: { pendingRebase != nil }, set: { if !$0 { pendingRebase = nil } }
-        ), titleVisibility: .visible, presenting: pendingRebase) { branch in
+        ), presenting: pendingRebase) { branch in
+            Button("Abbrechen", role: .cancel) {}
             Button("„\(model.head.displayName)“ auf „\(branch.name)“ neu aufsetzen") {
                 Task { await model.rebase(onto: branch, identity: settings.identity) }
             }
         } message: { _ in
             Text("Deine Commits werden neu angewendet. Bereits gepushte Commits erfordern danach einen Force-Push.")
         }
-        .confirmationDialog("Tag löschen?", isPresented: Binding(
+        .alert("Tag löschen?", isPresented: Binding(
             get: { pendingTagDelete != nil }, set: { if !$0 { pendingTagDelete = nil } }
-        ), titleVisibility: .visible, presenting: pendingTagDelete) { tag in
+        ), presenting: pendingTagDelete) { tag in
+            Button("Abbrechen", role: .cancel) {}
             Button("„\(tag.name)“ löschen", role: .destructive) { Task { await model.deleteTag(tag) } }
         }
     }

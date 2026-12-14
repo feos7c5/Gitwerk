@@ -242,8 +242,8 @@ struct RemotesView: View {
             } message: {
                 Text("Dateimuster wie in .gitattributes, z. B. *.zip oder assets/**")
             }
-            .confirmationDialog("Remote löschen?", isPresented: deleteDialogShown,
-                                titleVisibility: .visible, presenting: pendingDelete) { remote in
+            .alert("Remote löschen?", isPresented: deleteDialogShown, presenting: pendingDelete) { remote in
+                Button("Abbrechen", role: .cancel) {}
                 Button("„\(remote.name)“ löschen", role: .destructive) { Task { await model.deleteRemote(remote) } }
             }
             .banner(bannerBinding)

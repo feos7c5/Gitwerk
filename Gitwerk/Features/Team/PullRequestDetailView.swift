@@ -139,7 +139,8 @@ struct PullRequestDetailView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-            .confirmationDialog("\(kind.pullRequestName) mergen?", isPresented: mergeDialogShown, titleVisibility: .visible) {
+            .alert("\(kind.pullRequestName) mergen?", isPresented: mergeDialogShown) {
+                Button("Abbrechen", role: .cancel) {}
                 if let method = pendingMerge {
                     Button(method.label) { Task { await merge(method) } }
                 }

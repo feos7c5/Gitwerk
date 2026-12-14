@@ -152,8 +152,8 @@ struct SSHKeysView: View {
                 if isWorking { ProgressView("Schlüssel wird verarbeitet …").padding().glassEffect(.regular, in: .rect(cornerRadius: 16)) }
             }
             .onAppear { reload() }
-            .confirmationDialog("Schlüssel löschen?", isPresented: deleteDialogShown,
-                                titleVisibility: .visible, presenting: pendingDelete) { key in
+            .alert("Schlüssel löschen?", isPresented: deleteDialogShown, presenting: pendingDelete) { key in
+                Button("Abbrechen", role: .cancel) {}
                 Button("„\(key.displayName)“ löschen", role: .destructive) {
                     SSHKeyStore.delete(key)
                     reload()

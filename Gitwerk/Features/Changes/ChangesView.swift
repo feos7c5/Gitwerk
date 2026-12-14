@@ -317,9 +317,10 @@ struct ChangesView: View {
 
     private func withSheets(_ content: some View) -> some View {
         content
-        .confirmationDialog("Änderungen verwerfen?", isPresented: Binding(
+        .alert("Änderungen verwerfen?", isPresented: Binding(
             get: { !pendingDiscard.isEmpty }, set: { if !$0 { pendingDiscard = [] } }
-        ), titleVisibility: .visible) {
+        )) {
+            Button("Abbrechen", role: .cancel) {}
             Button(discardTitle, role: .destructive) {
                 let entries = pendingDiscard
                 Task { await model.discard(entries) }

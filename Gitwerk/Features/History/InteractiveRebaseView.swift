@@ -93,7 +93,8 @@ struct InteractiveRebaseView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-            .confirmationDialog("Verlauf neu schreiben?", isPresented: $confirm, titleVisibility: .visible) {
+            .alert("Verlauf neu schreiben?", isPresented: $confirm) {
+                Button("Abbrechen", role: .cancel) {}
                 Button("Rebase ausführen") { run() }
             } message: {
                 Text("Die Commits erhalten neue IDs. Der vorherige Stand wird gesichert und kann im Verlauf rückgängig gemacht werden. Bereits gepushte Commits erfordern danach einen Force-Push.")

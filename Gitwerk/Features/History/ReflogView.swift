@@ -96,8 +96,9 @@ struct ReflogView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
             .refreshable { await load() }
-            .confirmationDialog("Zu diesem Stand zurückkehren?", isPresented: Binding(
-                get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible, presenting: pending) { jump in
+            .alert("Zu diesem Stand zurückkehren?", isPresented: Binding(
+                get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { jump in
+                Button("Abbrechen", role: .cancel) {}
                 Button("Zurück zu: \(jump.description)") {
                     Task {
                         await model.travel(to: jump.sha, identity: settings.identity, description: jump.description)

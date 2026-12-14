@@ -57,7 +57,8 @@ struct TimeTravelView: View {
     private func withDialogs(_ content: some View) -> some View {
         content
             .task(id: isPlaying) { await play() }
-            .confirmationDialog("Diese Version wiederherstellen?", isPresented: $confirmRestore, titleVisibility: .visible) {
+            .alert("Diese Version wiederherstellen?", isPresented: $confirmRestore) {
+                Button("Abbrechen", role: .cancel) {}
                 if let current {
                     Button(restoreTitle(for: current)) {
                         Task { await model.restoreFile(path: path, from: current) }

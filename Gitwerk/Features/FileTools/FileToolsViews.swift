@@ -181,9 +181,10 @@ struct FileHistoryView: View {
             .navigationDestination(item: $shownCommit) { commit in
                 CommitDetailView(model: model, commit: commit)
             }
-            .confirmationDialog("Version wiederherstellen?", isPresented: Binding(
+            .alert("Version wiederherstellen?", isPresented: Binding(
                 get: { restoreTarget != nil }, set: { if !$0 { restoreTarget = nil } }
-            ), titleVisibility: .visible, presenting: restoreTarget) { commit in
+            ), presenting: restoreTarget) { commit in
+                Button("Abbrechen", role: .cancel) {}
                 Button("Stand aus \(commit.shortID) übernehmen", role: .destructive) {
                     Task { await model.restoreFile(path: path, from: commit) }
                 }
@@ -254,7 +255,8 @@ struct FileAtCommitView: View {
                 }
             }
         }
-        .confirmationDialog("Version wiederherstellen?", isPresented: $confirmRestore, titleVisibility: .visible) {
+        .alert("Version wiederherstellen?", isPresented: $confirmRestore) {
+            Button("Abbrechen", role: .cancel) {}
             Button("Überschreiben", role: .destructive) {
                 Task { await model.restoreFile(path: path, from: commit) }
             }

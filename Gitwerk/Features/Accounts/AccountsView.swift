@@ -18,8 +18,9 @@ struct AccountsView: View {
             authorSection
         }
         .navigationTitle("Konten")
-        .confirmationDialog("Abmelden?", isPresented: removalBinding, titleVisibility: .visible,
-                            presenting: pendingRemoval) { account in
+        .alert("Abmelden?", isPresented: removalBinding,
+               presenting: pendingRemoval) { account in
+            Button("Abbrechen", role: .cancel) {}
             Button("Von \(account.host) abmelden", role: .destructive) { credentials.delete(account) }
         } message: { account in
             Text("Gitwerk vergisst die Anmeldung für \(account.username) auf \(account.host). Deine Projekte bleiben erhalten.")

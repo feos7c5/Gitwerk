@@ -111,7 +111,7 @@ private struct OpenFolderFlow: ViewModifier {
                 guard case .success(let folder) = result else { return }
                 inspect(folder)
             }
-            .confirmationDialog(dialogTitle, isPresented: dialogShown, titleVisibility: .visible, presenting: pending) { folder in
+            .alert(dialogTitle, isPresented: dialogShown, presenting: pending) { folder in
                 switch folder.contents {
                 case .backup:
                     Button("Projekt daraus holen") { run { try await store.cloneFromBackup(folder.url) } }
