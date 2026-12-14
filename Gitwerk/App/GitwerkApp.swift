@@ -9,6 +9,11 @@ struct GitwerkApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // Einmalig: Tokens, SSH-Schlüssel und Einstellungs-Sicherung über den iCloud-Schlüsselbund teilen.
+        SSHKeyStore.separateDeviceKeys()
+        Keychain.migrateToSynchronizable(
+            services: [CredentialStore.keychainService, "de.gitwerk.oauth", "de.gitwerk.ssh", "de.gitwerk.vault"],
+            keepLocal: ["de.gitwerk.ssh/\(SSHKeyStore.localAccount)"])
         GitRuntime.ensureInitialized()
         FileProviderBridge.register()
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared

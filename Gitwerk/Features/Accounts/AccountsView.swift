@@ -16,6 +16,7 @@ struct AccountsView: View {
             connectSection
             sshSection
             authorSection
+            devicesSection
         }
         .navigationTitle("Konten")
         .alert("Abmelden?", isPresented: removalBinding,
@@ -108,6 +109,27 @@ struct AccountsView: View {
             Text("So erscheinst du in der Versionsgeschichte. Wird beim Verbinden eines Kontos automatisch ausgefüllt.")
         }
     }
+
+    /// Ob Konten und Schlüssel über den iCloud-Schlüsselbund auf andere Geräte gehen.
+    private var devicesSection: some View {
+        let state = Keychain.syncDescription
+        return Section {
+            HStack {
+                Label(state.ok == false ? "Nur auf diesem Gerät" : "iCloud-Schlüsselbund",
+                      systemImage: state.ok == false ? "iphone" : "icloud")
+                Spacer()
+                if let ok = state.ok {
+                    Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(ok ? Theme.added : Theme.modified)
+                }
+            }
+        } header: {
+            Text("Andere Geräte")
+        } footer: {
+            Text(state.text)
+        }
+    }
+
 }
 
 private struct ConnectedAccountRow: View {

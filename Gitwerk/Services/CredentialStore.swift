@@ -18,7 +18,7 @@ struct HostAccount: Identifiable, Codable, Hashable, Sendable {
 @Observable
 final class CredentialStore {
     nonisolated private static let defaultsKey = "gitwerk.accounts"
-    nonisolated private static let keychainService = "de.gitwerk.tokens"
+    nonisolated static let keychainService = "de.gitwerk.tokens"
 
     private(set) var accounts: [HostAccount] = []
 
@@ -150,38 +150,15 @@ final class CredentialStore {
 
     // MARK: Keychain
 
-    private nonisolated static func baseQuery(for id: UUID) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: keychainService,
-            kSecAttrAccount as String: id.uuidString,
-        ]
-    }
-
     nonisolated static func readToken(for id: UUID) -> String? {
-        var query = baseQuery(for: id)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        Keychain.read(service: keychainService, account: id.uuidString).flatMap { String(data: $0, encoding: .utf8) }
     }
 
     nonisolated static func writeToken(_ token: String, for id: UUID) {
-        let data = Data(token.utf8)
-        let query = baseQuery(for: id)
-        let update: [String: Any] = [kSecValueData as String: data]
-        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
-        if status == errSecItemNotFound {
-            var insert = query
-            insert[kSecValueData as String] = data
-            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(insert as CFDictionary, nil)
-        }
+        Keychain.write(Data(token.utf8), service: keychainService, account: id.uuidString)
     }
 
     nonisolated static func deleteToken(for id: UUID) {
-        SecItemDelete(baseQuery(for: id) as CFDictionary)
+        Keychain.delete(service: keychainService, account: id.uuidString)
     }
 }

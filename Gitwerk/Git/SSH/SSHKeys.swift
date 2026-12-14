@@ -185,13 +185,21 @@ struct SSHKeyRecord: Codable, Sendable, Equatable, Identifiable {
 enum SSHKeyStore {
     private static let service = "de.gitwerk.ssh"
     private static let legacyAccount = "default"
+    /// Übertragbare Schlüssel – synchronisiert über den iCloud-Schlüsselbund.
     private static let account = "keys"
+    /// Secure-Enclave-Schlüssel funktionieren nur auf ihrem eigenen Gerät und bleiben deshalb lokal.
+    static let localAccount = "keys.local"
+
+    private static func decode(_ account: String) -> [SSHKeyRecord] {
+        guard let data = Keychain.read(service: service, account: account),
+              let records = try? JSONDecoder().decode([SSHKeyRecord].self, from: data) else { return [] }
+        return records
+    }
 
     static func all() -> [SSHKeyRecord] {
-        if let data = Keychain.read(service: service, account: account),
-           let records = try? JSONDecoder().decode([SSHKeyRecord].self, from: data) {
-            return records
-        }
+        // Secure-Enclave-Schlüssel eines anderen Geräts (aus einer älteren Sicherung) ausblenden.
+        let records = decode(account).filter { $0.type != .secureEnclave } + decode(localAccount)
+        if !records.isEmpty { return records }
         // Migration vom früheren Einzelschlüssel.
         if let data = Keychain.read(service: service, account: legacyAccount),
            let record = try? JSONDecoder().decode(SSHKeyRecord.self, from: data) {
@@ -206,9 +214,27 @@ enum SSHKeyStore {
     static func load() -> SSHKeyRecord? { all().first }
 
     private static func saveAll(_ records: [SSHKeyRecord]) {
-        if let data = try? JSONEncoder().encode(records) {
-            Keychain.write(data, service: service, account: account)
+        let portable = records.filter { $0.type != .secureEnclave }
+        let enclave = records.filter { $0.type == .secureEnclave }
+        save(portable, account: account, synchronizable: true)
+        save(enclave, account: localAccount, synchronizable: false)
+    }
+
+    private static func save(_ records: [SSHKeyRecord], account: String, synchronizable: Bool) {
+        guard !records.isEmpty else {
+            Keychain.delete(service: service, account: account)
+            return
         }
+        if let data = try? JSONEncoder().encode(records) {
+            Keychain.write(data, service: service, account: account, synchronizable: synchronizable)
+        }
+    }
+
+    /// Einmalig beim Start: Secure-Enclave-Schlüssel vom übertragbaren Eintrag trennen.
+    static func separateDeviceKeys() {
+        let stored = decode(account)
+        guard stored.contains(where: { $0.type == .secureEnclave }) else { return }
+        saveAll(stored + decode(localAccount))
     }
 
     static func add(_ record: SSHKeyRecord) {
@@ -231,6 +257,7 @@ enum SSHKeyStore {
 
     static func deleteAll() {
         Keychain.delete(service: service, account: account)
+        Keychain.delete(service: service, account: localAccount)
     }
 
     @discardableResult
