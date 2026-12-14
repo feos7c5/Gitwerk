@@ -33,6 +33,7 @@ enum LinkedRepositories {
         if active[path] == nil, url.startAccessingSecurityScopedResource() {
             active[path] = url
         }
+        SettingsVault.backup()
     }
 
     /// Verknüpfung lösen – die Dateien bleiben, wo sie sind.

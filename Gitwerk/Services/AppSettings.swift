@@ -54,6 +54,8 @@ final class AppSettings {
     }
 
     init() {
+        // Nach einer Neuinstallation Einstellungen aus dem Schlüsselbund zurückholen.
+        SettingsVault.restoreIfNeeded()
         let defaults = UserDefaults.standard
         authorName = defaults.string(forKey: "authorName") ?? ""
         authorEmail = defaults.string(forKey: "authorEmail") ?? ""

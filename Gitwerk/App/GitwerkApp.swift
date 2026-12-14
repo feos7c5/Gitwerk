@@ -31,7 +31,11 @@ struct GitwerkApp: App {
             GitCommands(settings: settings)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { BackgroundRefresh.schedule() }
+            if phase == .background {
+                BackgroundRefresh.schedule()
+                // Einstellungen für eine spätere Neuinstallation im Schlüsselbund sichern.
+                SettingsVault.backup()
+            }
         }
         #if targetEnvironment(macCatalyst)
         .defaultSize(width: 1180, height: 780)

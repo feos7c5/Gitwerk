@@ -23,6 +23,7 @@ final class CredentialStore {
     private(set) var accounts: [HostAccount] = []
 
     init() {
+        SettingsVault.restoreIfNeeded()
         accounts = Self.loadAccounts()
         removeDuplicates()
     }
@@ -102,6 +103,8 @@ final class CredentialStore {
         if let data = try? JSONEncoder().encode(accounts) {
             UserDefaults.standard.set(data, forKey: Self.defaultsKey)
         }
+        // Konten sofort sichern, damit sie auch eine Neuinstallation überstehen.
+        SettingsVault.backup()
     }
 
     // MARK: Thread-sicherer Zugriff für Git-Callbacks
