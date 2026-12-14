@@ -97,6 +97,7 @@ struct TimeTravelView: View {
         if let current {
             let annotated = annotation(for: current)
             commitHeader(current, annotated: annotated)
+            Divider()
             if let annotated {
                 linesView(annotated.lines)
             } else {
@@ -107,7 +108,7 @@ struct TimeTravelView: View {
 
     private func commitHeader(_ current: CommitInfo, annotated: Annotation?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(current.summary).font(.subheadline.weight(.semibold)).lineLimit(2)
+            Text(current.summary).font(.detailTitle).lineLimit(2)
             HStack(spacing: 6) {
                 Text(current.authorName)
                 Text("·")
@@ -118,13 +119,11 @@ struct TimeTravelView: View {
                     Text("−\(annotated.removed)").foregroundStyle(Theme.deleted)
                 }
             }
-            .font(.caption.monospacedDigit())
+            .font(.rowDetail.monospacedDigit())
             .foregroundStyle(.secondary)
         }
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .padding(.horizontal)
-        .padding(.top, 8)
+        .padding(.vertical, 10)
         .contentTransition(.opacity)
     }
 
@@ -143,7 +142,7 @@ struct TimeTravelView: View {
 
     private func lineRow(_ line: AnnotatedLine, number: Int) -> some View {
         let text = line.text.isEmpty ? " " : line.text
-        let background: Color = line.isNew ? Color.green.opacity(0.18) : .clear
+        let background: Color = line.isNew ? Theme.added.opacity(0.18) : .clear
         return HStack(spacing: 0) {
             Text("\(number)")
                 .frame(width: 40, alignment: .trailing)
@@ -152,7 +151,7 @@ struct TimeTravelView: View {
                 .padding(.leading, 10)
                 .fixedSize()
         }
-        .font(.system(size: 12, design: .monospaced))
+        .font(.code)
         .padding(.vertical, 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(background)
@@ -163,44 +162,43 @@ struct TimeTravelView: View {
     }
 
     private var controls: some View {
-        GlassEffectContainer(spacing: 10) {
-            VStack(spacing: 8) {
-                HStack {
-                    Text(firstDateText)
-                    Spacer()
-                    Text("Version \(index + 1) von \(history.count)").bold()
-                    Spacer()
-                    Text("Heute")
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                Slider(value: $position, in: 0...Double(history.count - 1), step: 1)
-                HStack(spacing: 12) {
-                    Button {
-                        withAnimation { position = max(position - 1, 0) }
-                    } label: { Image(systemName: "backward.fill") }
-                    .buttonStyle(.glass)
-                    .disabled(index == 0)
-                    Button {
-                        isPlaying.toggle()
-                    } label: { Image(systemName: isPlaying ? "pause.fill" : "play.fill") }
-                    .buttonStyle(.glassProminent)
-                    Button {
-                        withAnimation { position = min(position + 1, Double(history.count - 1)) }
-                    } label: { Image(systemName: "forward.fill") }
-                    .buttonStyle(.glass)
-                    .disabled(index == history.count - 1)
-                    Spacer()
-                    Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { confirmRestore = true }
-                        .buttonStyle(.glass)
-                        .disabled(index == history.count - 1)
-                }
+        VStack(spacing: 8) {
+            HStack {
+                Text(firstDateText)
+                Spacer()
+                Text("Version \(index + 1) von \(history.count)").bold()
+                Spacer()
+                Text("Heute")
             }
-            .padding(14)
-            .glassEffect(.regular, in: .rect(cornerRadius: 24))
+            .font(.rowMeta)
+            .foregroundStyle(.secondary)
+            Slider(value: $position, in: 0...Double(history.count - 1), step: 1)
+            HStack(spacing: 12) {
+                Button {
+                    withAnimation { position = max(position - 1, 0) }
+                } label: { Image(systemName: "backward.fill") }
+                .buttonStyle(.bordered)
+                .disabled(index == 0)
+                Button {
+                    isPlaying.toggle()
+                } label: { Image(systemName: isPlaying ? "pause.fill" : "play.fill") }
+                .buttonStyle(.borderedProminent)
+                Button {
+                    withAnimation { position = min(position + 1, Double(history.count - 1)) }
+                } label: { Image(systemName: "forward.fill") }
+                .buttonStyle(.bordered)
+                .disabled(index == history.count - 1)
+                Spacer()
+                Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { confirmRestore = true }
+                    .buttonStyle(.bordered)
+                    .disabled(index == history.count - 1)
+            }
+            .buttonBorderShape(.capsule)
         }
         .padding(.horizontal)
-        .padding(.bottom, 6)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
     private func ensureLoaded(_ position: Int) async {

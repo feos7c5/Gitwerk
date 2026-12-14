@@ -41,7 +41,7 @@ struct CreatePullRequestView: View {
             textSection
             optionsSection
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted) }
             }
         }
     }
@@ -62,7 +62,6 @@ struct CreatePullRequestView: View {
     private var textSection: some View {
         Section {
             TextField("Titel", text: $title, axis: .vertical)
-                .font(.headline)
                 .lineLimit(1...3)
             TextField("Beschreibung (Markdown)", text: $details, axis: .vertical)
                 .lineLimit(5...14)
@@ -179,7 +178,6 @@ struct CreateIssueView: View {
             Form {
                 Section {
                     TextField("Titel", text: $title, axis: .vertical)
-                        .font(.headline)
                         .lineLimit(1...3)
                     TextField("Beschreibung (Markdown)", text: $details, axis: .vertical)
                         .lineLimit(6...16)
@@ -187,7 +185,7 @@ struct CreateIssueView: View {
                     Text("Tipp: Beschreibe, was passiert, was du erwartet hättest und wie man es nachstellen kann.")
                 }
                 if let error {
-                    Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+                    Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted) }
                 }
             }
             .navigationTitle("Neues Issue")

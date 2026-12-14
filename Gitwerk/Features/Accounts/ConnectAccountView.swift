@@ -84,14 +84,14 @@ struct ConnectAccountView: View {
         Section {
             HStack(spacing: 14) {
                 ProviderBadge(provider: provider, size: 48)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Mit \(provider.title) verbinden").font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Mit \(provider.title) verbinden")
+                        .font(.detailTitle)
                     Text(headerText)
-                        .font(.subheadline)
+                        .font(.note)
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 
@@ -119,28 +119,28 @@ struct ConnectAccountView: View {
     private func errorSection(_ message: String) -> some View {
         Section {
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
-                .font(.subheadline)
+                .foregroundStyle(Theme.deleted)
         }
     }
 
+    /// Die eine Hauptaktion dieses Bildschirms.
     private var browserSection: some View {
         Section {
             Button {
                 startBrowserLogin()
             } label: {
-                HStack {
-                    Spacer()
-                    if isWorking { ProgressView().padding(.trailing, 6) }
+                HStack(spacing: 8) {
+                    if isWorking { ProgressView() }
                     Label("Im Browser anmelden", systemImage: "safari")
-                        .font(.headline)
-                    Spacer()
                 }
-                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
             .disabled(isWorking)
             .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         } header: {
             Text("Empfohlen")
         } footer: {
@@ -200,7 +200,7 @@ struct ConnectAccountView: View {
         }
         .disabled(pastedToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isWorking || normalizedHost.isEmpty)
         Text(OAuthDefaults.tokenHint(for: kind))
-            .font(.footnote)
+            .font(.note)
             .foregroundStyle(.secondary)
     }
 
@@ -214,7 +214,7 @@ struct ConnectAccountView: View {
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
                     Text(kind.registrationHint)
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(.secondary)
                 }
             } footer: {
@@ -311,7 +311,7 @@ struct ProviderBadge: View {
             .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .glassEffect(.regular.tint(tint.opacity(0.18)), in: .circle)
+            .background(tint.opacity(0.15), in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -372,10 +372,9 @@ struct ProviderRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(provider.title)
                 Text(provider.subtitle)
-                    .font(.caption)
+                    .font(.rowDetail)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
     }
 }

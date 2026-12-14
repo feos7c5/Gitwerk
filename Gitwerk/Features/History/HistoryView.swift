@@ -253,13 +253,13 @@ struct CommitRow: View {
             .frame(width: 20)
             .padding(.top, 4)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 if !labels.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 4) {
                             ForEach(labels, id: \.self) { label in
                                 Text(verbatim: label)
-                                    .font(.caption2.weight(.semibold))
+                                    .font(.badge)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
                                     .glassEffect(.regular.tint(Color.accentColor.opacity(0.2)), in: .capsule)
@@ -268,7 +268,6 @@ struct CommitRow: View {
                     }
                 }
                 Text(commit.summary)
-                    .font(.subheadline.weight(.medium))
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     Text(commit.authorName)
@@ -276,12 +275,11 @@ struct CommitRow: View {
                     Text(commit.date.relativeDescription)
                     Spacer()
                     Text(commit.shortID)
-                        .monospaced()
+                        .font(.code)
                 }
-                .font(.caption)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
     }
 }

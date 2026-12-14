@@ -64,13 +64,13 @@ struct AIResultSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Label(isError ? "Nicht möglich" : "Auf deinem Gerät erstellt – nichts hat dein iPhone verlassen.",
                           systemImage: isError ? "exclamationmark.triangle" : "lock.shield")
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                     Text(text)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
-                        .glassEffect(.regular.tint((isError ? Color.red : Color.purple).opacity(0.1)), in: .rect(cornerRadius: 18))
+                        .background((isError ? Theme.deleted : Color.purple).opacity(0.1), in: .rect(cornerRadius: 18))
                 }
                 .padding()
             }

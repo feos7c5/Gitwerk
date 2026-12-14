@@ -247,7 +247,7 @@ struct CommitGraphView: View {
         let symbol = branch.isHead ? "checkmark.circle.fill" : "arrow.triangle.branch"
         let tint: Color = branch.isHead ? Color.accentColor.opacity(0.35) : .clear
         return Label(branch.name, systemImage: symbol)
-            .font(.caption.weight(.semibold))
+            .font(.badge)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
@@ -260,7 +260,7 @@ struct CommitGraphView: View {
             ? Color.secondary.opacity(0.2)
             : GraphCell.palette[row.color % GraphCell.palette.count]
         return Text(branch.name)
-            .font(.system(size: 10, weight: .bold))
+            .font(.badge)
             .lineLimit(1)
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
@@ -280,14 +280,13 @@ struct CommitGraphView: View {
                 }
             }
             Text(commit.summary)
-                .font(.subheadline.weight(isHead ? .semibold : .regular))
+                .fontWeight(isHead ? .semibold : .regular)
                 .lineLimit(1)
             Text(details)
-                .font(.caption2)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(.vertical, 4)
     }
 
     private func graphRow(_ commit: CommitInfo, row: GraphRow, tips: [BranchInfo]) -> some View {
@@ -297,7 +296,7 @@ struct CommitGraphView: View {
                 GraphCell(row: row, isHead: commit.id == headID, isMerge: commit.isMerge, maxLanes: maxLanes)
                 commitInfo(commit, row: row, tips: tips)
             }
-            .frame(height: 52)
+            .frame(height: 60)
         }
         .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 12))
         .listRowSeparator(.hidden)

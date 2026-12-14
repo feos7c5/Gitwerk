@@ -62,18 +62,15 @@ struct StorageLocationSection: View {
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(.primary)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(subtitle).font(.rowDetail).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.tint)
                 }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -175,8 +172,8 @@ struct LinkedPlaceLabel: View {
 
     var body: some View {
         Label(place, systemImage: "link")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+            .font(.rowMeta)
+            .foregroundStyle(.tertiary)
             .lineLimit(1)
             .accessibilityLabel("Liegt in \(place)")
     }

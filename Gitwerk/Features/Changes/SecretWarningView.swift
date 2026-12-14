@@ -15,14 +15,13 @@ struct SecretWarningView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Image(systemName: "exclamationmark.lock.fill")
                             .font(.system(size: 40))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Theme.modified)
                         Text("Mögliche Geheimnisse gefunden")
-                            .font(.title3.weight(.semibold))
+                            .font(.detailTitle)
                         Text("In deinen Änderungen sieht etwas aus wie ein Passwort, ein Zugangsschlüssel oder ein privater Schlüssel. Einmal hochgeladen, kann es jeder mit Zugriff auf das Repository lesen – auch, wenn du es später wieder löschst.")
-                            .font(.subheadline)
+                            .font(.note)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 6)
                 }
 
                 Section("Fundstellen (\(findings.count))") {
@@ -40,7 +39,7 @@ struct SecretWarningView: View {
                     }
                     Label("War es ein echtes Passwort, es beim Anbieter vorsichtshalber ändern.", systemImage: "3.circle")
                 }
-                .font(.subheadline)
+                .font(.note)
             }
             .navigationTitle("Achtung")
             .navigationBarTitleDisplayMode(.inline)
@@ -56,21 +55,20 @@ struct SecretWarningView: View {
     }
 
     private func findingRow(_ finding: SecretFinding) -> some View {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Label(finding.kind, systemImage: "key.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.orange)
+                                    .foregroundStyle(Theme.modified)
                                 Spacer()
                                 if let commit = finding.commit {
                                     SHAChip(sha: commit)
                                 }
                             }
                             Text(location(of: finding))
-                                .font(.caption.monospaced())
+                                .font(.code)
                                 .foregroundStyle(.secondary)
                             Text(finding.preview)
-                                .font(.caption.monospaced())
+                                .font(.code)
                                 .lineLimit(2)
                         }
     }
@@ -82,7 +80,7 @@ struct SecretWarningView: View {
                     } label: {
                         Text("Abbrechen und prüfen").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     Button(role: .destructive) {
                         dismiss()
@@ -90,8 +88,10 @@ struct SecretWarningView: View {
                     } label: {
                         Text("Trotzdem \(actionTitle) – ist kein Geheimnis").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                 }
+                .buttonBorderShape(.capsule)
                 .padding()
+                .background(.bar)
     }
 }

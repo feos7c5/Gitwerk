@@ -129,8 +129,39 @@ struct ProjectMonogram: View {
 }
 
 extension View {
-    /// Setzt die Akzentfarbe für Knöpfe (`tint`) und für `Color.accentColor` in allen Unteransichten.
+    /// Wie in Apples eigenen Apps (und Quill): Schaltflächen in Listen in Textfarbe statt Blau.
+    /// Die Akzentfarbe bleibt für wenige Hervorhebungen (`Color.accentColor`), Schalter sind grün.
     func gitwerkTint(_ color: Color) -> some View {
-        tint(color).accentColor(color)
+        tint(.primary)
+            .accentColor(color)
+            .toggleStyle(GitwerkSwitchStyle())
     }
+}
+
+/// Schalter immer grün – unabhängig von der Textfarbe-Tönung.
+struct GitwerkSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration)
+            .toggleStyle(.switch)
+            .tint(.green)
+    }
+}
+
+// MARK: - Schriftgrößen
+
+/// Einheitliche Schriftgrößen für die ganze App (alle mit Dynamic Type).
+/// Zeilentitel in Listen bekommen keine eigene Schrift (Standard: `.body`).
+extension Font {
+    /// Zweite Zeile in Listen: Server, Pfad, Branch, Datum.
+    static let rowDetail = Font.caption
+    /// Dritte, unwichtige Zeile.
+    static let rowMeta = Font.caption2
+    /// Kleine Zähler und Markierungen („3“, „Haupt-Ziel“).
+    static let badge = Font.caption2.weight(.semibold)
+    /// Code, Diffs, Commit-IDs, Pfade.
+    static let code = Font.caption.monospaced()
+    /// Titel in Detailansichten, z. B. Commit-Nachricht oder Pull-Request-Titel.
+    static let detailTitle = Font.headline
+    /// Fließtext in Hinweisen und Karten.
+    static let note = Font.subheadline
 }

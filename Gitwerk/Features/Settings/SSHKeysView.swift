@@ -34,7 +34,7 @@ struct SSHKeysView: View {
 
             if let errorMessage {
                 Section {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted)
                 }
             }
 
@@ -42,17 +42,10 @@ struct SSHKeysView: View {
         }
     }
 
+    /// Nur ein Hinweis – Erzeugen und Importieren stehen direkt darunter.
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Kein SSH-Schlüssel", systemImage: "key.horizontal")
-        } description: {
-            Text("Erzeuge einen Schlüssel oder importiere einen vorhandenen, um Repositories per SSH zu klonen und zu pushen.")
-        } actions: {
-            Button("Ed25519-Schlüssel erzeugen") { generate(.ed25519) }
-                .buttonStyle(.glassProminent)
-            Button("Schlüssel importieren") { startImport() }
-                .buttonStyle(.glass)
-        }
+        ContentUnavailableView("Kein SSH-Schlüssel", systemImage: "key.horizontal",
+                               description: Text("Erzeuge einen Schlüssel oder importiere einen vorhandenen, um Repositories per SSH zu klonen und zu pushen."))
     }
 
     private func keySection(_ key: SSHKeyRecord) -> some View {
@@ -64,11 +57,11 @@ struct SSHKeysView: View {
                     reload()
                 }
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Label(key.displayName, systemImage: icon)
-                        .font(.headline)
+                        .lineLimit(1)
                     Text(key.fingerprint)
-                        .font(.caption2.monospaced())
+                        .font(.code)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -76,8 +69,9 @@ struct SSHKeysView: View {
             Button("Öffentlichen Schlüssel kopieren", systemImage: "doc.on.doc") {
                 UIPasteboard.general.string = key.publicKeyString
             }
-            .swipeActions {
+            .swipeActions(allowsFullSwipe: false) {
                 Button(role: .destructive) { pendingDelete = key } label: { Label("Löschen", systemImage: "trash") }
+                    .tint(.red)
             }
         }
     }
@@ -123,8 +117,9 @@ struct SSHKeysView: View {
             ForEach(knownHosts.keys.sorted(), id: \.self) { host in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(host)
+                        .lineLimit(1)
                     Text(hostKeyPreview(host))
-                        .font(.caption2.monospaced())
+                        .font(.code)
                         .foregroundStyle(.secondary)
                 }
                 .swipeActions {
@@ -132,6 +127,7 @@ struct SSHKeysView: View {
                         KnownHosts.remove(host: host)
                         knownHosts = KnownHosts.all()
                     } label: { Label("Entfernen", systemImage: "trash") }
+                    .tint(.red)
                 }
             }
         } header: {
@@ -184,7 +180,7 @@ struct SSHKeysView: View {
             Form {
                 Section {
                     TextEditor(text: $importText)
-                        .font(.caption.monospaced())
+                        .font(.code)
                         .frame(minHeight: 200)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -199,7 +195,7 @@ struct SSHKeysView: View {
                 }
                 if let errorMessage {
                     Section {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted)
                     }
                 }
             }
@@ -288,23 +284,19 @@ struct SSHKeyDetailView: View {
                     .onSubmit { onChange(record) }
             }
             Section {
-                Text(record.fingerprint).font(.caption.monospaced()).textSelection(.enabled)
+                Text(record.fingerprint).font(.code).textSelection(.enabled)
             } header: {
                 Text("Fingerprint")
             }
             Section {
                 Text(record.publicKeyString)
-                    .font(.caption.monospaced())
+                    .font(.code)
                     .textSelection(.enabled)
-                HStack {
-                    Button(copyTitle, systemImage: copied ? "checkmark" : "doc.on.doc") {
-                        UIPasteboard.general.string = record.publicKeyString
-                        copied = true
-                    }
-                    .buttonStyle(.glassProminent)
-                    ShareLink(item: record.publicKeyString) { Label("Teilen", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.glass)
+                Button(copyTitle, systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    UIPasteboard.general.string = record.publicKeyString
+                    copied = true
                 }
+                ShareLink(item: record.publicKeyString) { Label("Teilen", systemImage: "square.and.arrow.up") }
             } header: {
                 Text("Öffentlicher Schlüssel")
             } footer: {

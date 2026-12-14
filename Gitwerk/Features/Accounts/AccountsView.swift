@@ -39,10 +39,11 @@ struct AccountsView: View {
             Section("Verbunden") {
                 ForEach(credentials.accounts) { account in
                     ConnectedAccountRow(account: account, hasSecret: credentials.hasToken(account))
-                        .swipeActions {
+                        .swipeActions(allowsFullSwipe: false) {
                             Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                                 pendingRemoval = account
                             }
+                            .tint(.red)
                         }
                         .contextMenu {
                             Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -121,21 +122,22 @@ private struct ConnectedAccountRow: View {
             ProviderBadge(provider: provider)
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.username.isEmpty ? account.host : account.username)
+                    .lineLimit(1)
                 Text("\(account.host) · \(method)")
-                    .font(.caption)
+                    .font(.rowDetail)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer()
             if hasSecret {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.added)
                     .accessibilityLabel("Verbunden")
             } else {
                 Label("Neu anmelden", systemImage: "exclamationmark.triangle.fill")
                     .labelStyle(.iconOnly)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.modified)
             }
         }
-        .padding(.vertical, 2)
     }
 }

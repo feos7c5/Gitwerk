@@ -102,11 +102,11 @@ struct FileEditorView: View {
             pushed = .conflict(relativePath)
         } label: {
             Label("Konflikt lösen", systemImage: "arrow.triangle.merge")
-                .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
-        .tint(.pink)
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(Theme.conflicted)
         .padding(.horizontal)
         .padding(.top, 4)
     }
@@ -118,20 +118,21 @@ struct FileEditorView: View {
             Text(sizeText(size))
         } actions: {
             ShareLink(item: fileURL) { Label("Teilen / Öffnen in …", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
         }
     }
 
     private func tooLargeContent(_ size: Int64) -> some View {
+        // Teilen gibt es zusätzlich im „Mehr“-Menü der Symbolleiste.
         ContentUnavailableView {
             Label("Große Datei", systemImage: "doc.text.magnifyingglass")
         } description: {
             Text("Die Datei ist \(sizeText(size)) groß. Das Bearbeiten kann langsam sein.")
         } actions: {
             Button("Trotzdem öffnen") { forceOpenLarge = true; load() }
-                .buttonStyle(.glassProminent)
-            ShareLink(item: fileURL) { Label("Teilen", systemImage: "square.and.arrow.up") }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
         }
     }
 
@@ -511,7 +512,7 @@ struct MarkdownPreview: View {
         case .code(let value, _):
             ScrollView(.horizontal) {
                 Text(value)
-                    .font(.callout.monospaced())
+                    .font(.code)
                     .padding(12)
             }
             .background(Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))

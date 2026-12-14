@@ -56,18 +56,18 @@ struct RemotesView: View {
             url = remote.url
             editing = remote
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(remote.name)
-                    .font(.headline)
                     .foregroundStyle(.primary)
                 Text(remote.url)
-                    .font(.caption)
+                    .font(.rowDetail)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
         }
-        .swipeActions {
+        .swipeActions(allowsFullSwipe: false) {
             Button(role: .destructive) { pendingDelete = remote } label: { Label("Löschen", systemImage: "trash") }
+                .tint(.red)
         }
         .contextMenu {
             Button { UIPasteboard.general.string = remote.url } label: {
@@ -117,7 +117,7 @@ struct RemotesView: View {
             Button { Task { await model.updateSubmodules(only: submodule.name) } } label: {
                 Label("Aktualisieren", systemImage: "arrow.clockwise")
             }
-            .tint(.blue)
+            .tint(.accentColor)
         }
     }
 
@@ -131,6 +131,7 @@ struct RemotesView: View {
                         Button(role: .destructive) { Task { await model.untrackLFS(pattern: pattern) } } label: {
                             Label("Entfernen", systemImage: "trash")
                         }
+                        .tint(.red)
                     }
             }
             Button {
@@ -263,22 +264,22 @@ private struct SubmoduleRowLabel: View {
     let submodule: SubmoduleInfo
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(submodule.path).font(.headline)
+                Text(submodule.path)
                 if !submodule.isInitialized {
                     Text("nicht initialisiert")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.orange)
+                        .font(.badge)
+                        .foregroundStyle(Theme.modified)
                 } else if submodule.isModified {
                     Text("geändert")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.orange)
+                        .font(.badge)
+                        .foregroundStyle(Theme.modified)
                 }
             }
-            Text(submodule.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(submodule.url).font(.rowDetail).foregroundStyle(.secondary).lineLimit(1)
             if let head = submodule.headID {
-                Text(String(head.prefix(7))).font(.caption2.monospaced()).foregroundStyle(.tertiary)
+                Text(String(head.prefix(7))).font(.code).foregroundStyle(.tertiary)
             }
         }
     }

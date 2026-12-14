@@ -53,30 +53,21 @@ struct RepositoryListView: View {
         store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading
     }
 
+    /// Leere Liste: nur ein Hinweis – Klonen, Anlegen und Ordner öffnen stehen im „+“-Menü der Toolbar.
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("Noch keine Projekte", systemImage: "square.stack.3d.up.slash")
-        } description: {
-            Text("Hol dir ein Projekt vom Server, leg ein neues an oder öffne einen Ordner, in dem deine Dateien schon liegen.")
-        } actions: {
-            Button("Vom Server klonen") { showClone = true }
-                .buttonStyle(.glassProminent)
-                .coachMarkTarget("clone")
-            Button("Neues Projekt") { showCreate = true }
-                .buttonStyle(.glass)
-            Button("Vorhandenen Ordner öffnen") { showOpenFolder = true }
-                .buttonStyle(.glass)
-        }
+        ContentUnavailableView("Noch keine Projekte", systemImage: "square.stack.3d.up.slash",
+                               description: Text("Über „+“ holst du ein Projekt vom Server, legst ein neues an oder öffnest einen Ordner."))
     }
 
     private func repositoryRow(_ repo: RepositorySummary) -> some View {
         NavigationLink(value: repo.url) {
             RepositoryRow(summary: repo)
         }
-        .swipeActions(edge: .trailing) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) { pendingDelete = repo } label: {
                 Label("Löschen", systemImage: "trash")
             }
+            .tint(.red)
         }
         .contextMenu {
             repositoryMenu(repo)
@@ -283,18 +274,19 @@ struct RepositoryRow: View {
     @Environment(\.appSettings) private var settings
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             icon
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(summary.name)
-                    .font(.headline)
-                HStack(spacing: 6) {
+                    .lineLimit(1)
+                HStack(spacing: 4) {
                     Image(systemName: "arrow.triangle.branch")
                     Text(summary.head.displayName)
+                        .lineLimit(1)
                     AheadBehindView(ahead: summary.head.ahead, behind: summary.head.behind)
                 }
-                .font(.subheadline)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     if let remote = summary.remoteURL {
@@ -308,21 +300,20 @@ struct RepositoryRow: View {
                         LinkedPlaceLabel(place: place)
                     }
                 }
-                .font(.caption)
+                .font(.rowMeta)
                 .foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
             if summary.changeCount > 0 {
                 Text("\(summary.changeCount)")
-                    .font(.caption.weight(.bold).monospacedDigit())
+                    .font(.badge.monospacedDigit())
                     .foregroundStyle(Theme.modified)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .glassEffect(.regular.tint(Theme.modified.opacity(0.18)), in: .capsule)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Theme.modified.opacity(0.15), in: .capsule)
                     .accessibilityLabel("\(summary.changeCount) Änderungen")
             }
         }
-        .padding(.vertical, 4)
     }
 }
 
@@ -330,13 +321,13 @@ extension RepositoryRow {
     @ViewBuilder
     fileprivate var icon: some View {
         if settings.projectColors {
-            ProjectMonogram(name: summary.name, size: 44)
+            ProjectMonogram(name: summary.name, size: 40)
         } else {
             Image(systemName: "externaldrive.connected.to.line.below.fill")
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 44, height: 44)
-                .glassEffect(.regular.tint(Color.accentColor.opacity(0.15)), in: .rect(cornerRadius: 12))
+                .frame(width: 40, height: 40)
+                .background(Color.accentColor.opacity(0.15), in: .rect(cornerRadius: 10))
         }
     }
 }
@@ -353,17 +344,18 @@ struct CloneProgressRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("Klone „\(job.name)“", systemImage: "arrow.down.circle")
-                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
                 Spacer()
+                // Eigener Stil nötig: sonst würde ein Tipp irgendwo in der Zeile abbrechen.
                 Button("Abbrechen", role: .cancel) { job.token.cancel() }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.small)
             }
             ProgressView(value: job.stats.fraction)
             Text(progressText)
-                .font(.caption.monospacedDigit())
+                .font(.rowDetail.monospacedDigit())
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
     }
 }

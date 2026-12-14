@@ -41,24 +41,25 @@ struct CommitDetailView: View {
     private var authorText: String { "\(commit.authorName) <\(commit.authorEmail)>" }
     private var shareText: String { "\(commit.id)\n\n\(commit.message)" }
 
+    private var parentTitle: String { commit.parentIDs.count > 1 ? "Parents" : "Parent" }
+
     private var infoSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(commit.summary)
-                .font(.title3.weight(.semibold))
-            if !commit.body.isEmpty {
-                Text(commit.body)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        Group {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(commit.summary)
+                    .font(.detailTitle)
+                if !commit.body.isEmpty {
+                    Text(commit.body)
+                        .font(.note)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Divider()
-            infoRow("Autor", authorText)
-            infoRow("Datum", commit.date.formatted(date: .abbreviated, time: .shortened))
+            LabeledContent("Autor", value: authorText)
+            LabeledContent("Datum", value: commit.date.formatted(date: .abbreviated, time: .shortened))
             if commit.committerName != commit.authorName {
-                infoRow("Committer", commit.committerName)
+                LabeledContent("Committer", value: commit.committerName)
             }
-            HStack {
-                Text("SHA").foregroundStyle(.secondary)
-                Spacer()
+            LabeledContent("SHA") {
                 Button {
                     UIPasteboard.general.string = commit.id
                     model.show(message: "SHA kopiert.")
@@ -68,17 +69,16 @@ struct CommitDetailView: View {
                 .buttonStyle(.plain)
             }
             if !commit.parentIDs.isEmpty {
-                HStack {
-                    Text(commit.parentIDs.count > 1 ? "Parents" : "Parent").foregroundStyle(.secondary)
-                    Spacer()
-                    ForEach(commit.parentIDs, id: \.self) { parent in
-                        SHAChip(sha: parent)
+                LabeledContent(parentTitle) {
+                    HStack {
+                        ForEach(commit.parentIDs, id: \.self) { parent in
+                            SHAChip(sha: parent)
+                        }
                     }
                 }
             }
         }
         .textSelection(.enabled)
-        .padding(.vertical, 6)
     }
 
     private func fileRow(_ file: FileDiff) -> some View {
@@ -89,20 +89,22 @@ struct CommitDetailView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
                     Text(file.displayPath)
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
                 }
                 Spacer()
-                if file.isBinary {
-                    Text("binär").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    Text("+\(file.additions)").foregroundStyle(Theme.added)
-                    Text("−\(file.deletions)").foregroundStyle(Theme.deleted)
+                Group {
+                    if file.isBinary {
+                        Text("binär").foregroundStyle(.secondary)
+                    } else {
+                        Text("+\(file.additions)").foregroundStyle(Theme.added)
+                        Text("−\(file.deletions)").foregroundStyle(Theme.deleted)
+                    }
                 }
+                .font(.rowDetail.monospacedDigit())
             }
-            .font(.subheadline.monospacedDigit())
         }
     }
 
@@ -124,14 +126,5 @@ struct CommitDetailView: View {
                 files = await model.diff(forCommit: commit.id)
                 isLoading = false
             }
-    }
-
-    private func infoRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).foregroundStyle(.secondary)
-            Spacer()
-            Text(value).multilineTextAlignment(.trailing)
-        }
-        .font(.subheadline)
     }
 }

@@ -62,7 +62,7 @@ struct DiffView: View {
             }
             if diff.isTruncated {
                 Text("Diff gekürzt – die Datei enthält sehr viele Änderungen.")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(.secondary)
                     .padding()
             }
@@ -141,33 +141,34 @@ struct DiffView: View {
     }
 
     private var selectionBar: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                Text("\(selected.count) Zeilen")
-                    .font(.subheadline.monospacedDigit())
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
-                if mode == .unstaged {
-                    Button("Stagen", systemImage: "plus.circle.fill") { apply(selected, .stage) }
-                        .buttonStyle(.glassProminent)
-                    Button("Verwerfen", systemImage: "arrow.uturn.backward", role: .destructive) {
-                        confirmDiscard = selected
-                    }
-                    .buttonStyle(.glass)
-                } else if mode == .staged {
-                    Button("Unstagen", systemImage: "minus.circle.fill") { apply(selected, .unstage) }
-                        .buttonStyle(.glassProminent)
+        HStack(spacing: 10) {
+            Text("\(selected.count) Zeilen")
+                .font(.rowDetail.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            if mode == .unstaged {
+                Button("Stagen", systemImage: "plus.circle.fill") { apply(selected, .stage) }
+                    .buttonStyle(.borderedProminent)
+                Button("Verwerfen", systemImage: "arrow.uturn.backward", role: .destructive) {
+                    confirmDiscard = selected
                 }
+                .buttonStyle(.bordered)
+            } else if mode == .staged {
+                Button("Unstagen", systemImage: "minus.circle.fill") { apply(selected, .unstage) }
+                    .buttonStyle(.borderedProminent)
             }
         }
-        .padding(.bottom, 8)
+        .buttonBorderShape(.capsule)
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
     private func hunkHeader(_ hunk: DiffHunk) -> some View {
         HStack {
             Text(hunk.header)
-                .font(.caption.monospaced())
+                .font(.code)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer(minLength: 8)
@@ -215,7 +216,7 @@ struct DiffView: View {
         HStack(spacing: 10) {
             StatusBadge(kind: diff.kind)
             Text(diff.displayPath)
-                .font(.subheadline.monospaced())
+                .font(.code)
                 .lineLimit(2)
                 .truncationMode(.middle)
             Spacer(minLength: 8)
@@ -226,9 +227,7 @@ struct DiffView: View {
                 Text("−\(diff.deletions)").foregroundStyle(Theme.deleted)
             }
         }
-        .font(.subheadline.monospacedDigit().weight(.semibold))
-        .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .font(.rowDetail.monospacedDigit())
     }
 }
 
@@ -289,7 +288,7 @@ private struct DiffLineRow: View {
                 .frame(maxWidth: wrap ? .infinity : nil, alignment: .leading)
                 .padding(.trailing, 12)
         }
-        .font(.system(size: 12, design: .monospaced))
+        .font(.code)
         .foregroundStyle(.secondary)
         .padding(.vertical, 1)
         .background(background)

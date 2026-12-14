@@ -294,7 +294,7 @@ private struct StatusTileLabel: View {
             }
             if showsChevron {
                 Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
+                    .font(.rowMeta.weight(.bold))
                     .opacity(0.6)
             }
         }
@@ -308,7 +308,7 @@ private struct StatusTileLabel: View {
         VStack(alignment: .leading, spacing: 1) {
             if !isCompact {
                 Text(caption)
-                    .font(.caption2)
+                    .font(.rowMeta)
                     .opacity(0.7)
                     .lineLimit(1)
             }

@@ -50,7 +50,6 @@ struct BranchesView: View {
                     Text("Tags")
                     Spacer()
                     Button("Neuer Tag") { tagName = ""; tagMessage = ""; showNewTag = true }
-                        .font(.caption.weight(.semibold))
                         .textCase(nil)
                         .disabled(model.head.isUnborn)
                 }
@@ -75,8 +74,9 @@ struct BranchesView: View {
 
     private func tagRow(_ tag: TagInfo) -> some View {
         TagRowLabel(tag: tag)
-            .swipeActions {
+            .swipeActions(allowsFullSwipe: false) {
                 Button(role: .destructive) { pendingTagDelete = tag } label: { Label("Löschen", systemImage: "trash") }
+                    .tint(.red)
             }
             .contextMenu {
                 Button { UIPasteboard.general.string = tag.name } label: { Label("Name kopieren", systemImage: "doc.on.doc") }
@@ -184,9 +184,10 @@ struct BranchesView: View {
             BranchRowLabel(branch: branch)
         }
         .disabled(model.isBusy)
-        .swipeActions(edge: .trailing) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !branch.isRemote && !branch.isHead {
                 Button(role: .destructive) { pendingDelete = branch } label: { Label("Löschen", systemImage: "trash") }
+                    .tint(.red)
             }
             if !branch.isHead {
                 Button { pendingMerge = branch } label: { Label("Mergen", systemImage: "arrow.triangle.merge") }
@@ -240,33 +241,33 @@ private struct BranchRowLabel: View {
     let branch: BranchInfo
 
     private var symbol: String {
-        if branch.isHead { return "checkmark.circle.fill" }
-        return branch.isRemote ? "cloud" : "arrow.triangle.branch"
+        branch.isRemote ? "cloud" : "arrow.triangle.branch"
     }
-
-    private var symbolColor: Color { branch.isHead ? Color.accentColor : Color.secondary }
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .foregroundStyle(symbolColor)
+                .foregroundStyle(.secondary)
                 .frame(width: 24)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(branch.name)
-                        .font(.body.weight(branch.isHead ? .semibold : .regular))
+                        .fontWeight(branch.isHead ? .semibold : .regular)
                         .foregroundStyle(.primary)
                     AheadBehindView(ahead: branch.ahead, behind: branch.behind)
                 }
                 if let summary = branch.lastSummary {
                     Text(summary)
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 details
             }
             Spacer(minLength: 0)
+            if branch.isHead {
+                Image(systemName: "checkmark")
+            }
         }
     }
 
@@ -281,7 +282,7 @@ private struct BranchRowLabel: View {
                 Text(date.relativeDescription)
             }
         }
-        .font(.caption2)
+        .font(.rowMeta)
         .foregroundStyle(.tertiary)
     }
 }

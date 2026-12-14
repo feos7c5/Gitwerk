@@ -76,9 +76,10 @@ struct WhatsNewView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Weiter").font(.headline).frame(maxWidth: .infinity)
+                    Text("Weiter").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .frame(maxWidth: 520)
             }
@@ -91,10 +92,9 @@ struct WhatsNewView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 36, height: 36)
+                    .fontWeight(.semibold)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
             .buttonBorderShape(.circle)
             .accessibilityLabel("Schließen")
             .padding(16)
@@ -107,7 +107,8 @@ struct WhatsNewView: View {
                 .font(.system(size: 40, weight: .semibold))
                 .foregroundStyle(.tint)
                 .frame(width: 84, height: 84)
-                .glassEffect(.regular.tint(Color.accentColor.opacity(0.2)), in: .circle)
+                .background(Color(uiColor: .tertiarySystemFill), in: .circle)
+                .accessibilityHidden(true)
             Text("Neu in Gitwerk \(version)")
                 .font(.largeTitle.weight(.bold))
                 .multilineTextAlignment(.center)
@@ -124,10 +125,10 @@ private struct WhatsNewRow: View {
                 .font(.title2)
                 .foregroundStyle(.tint)
                 .frame(width: 36)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.title).font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
                 Text(item.text)
-                    .font(.subheadline)
+                    .font(.note)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -41,38 +41,29 @@ struct ChangesView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Pause bei Schritt \(paused.step) von \(paused.total)", systemImage: "pause.circle.fill")
-                            .font(.headline)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Theme.modified)
                         Text("„\(paused.summary)“ passt nicht automatisch auf die neue Reihenfolge.")
-                            .font(.subheadline)
+                            .font(.note)
                         VStack(alignment: .leading, spacing: 6) {
                             GuideStep(number: 1, text: interactiveRebaseFirstStep)
                             GuideStep(number: 2, text: "Wähle für jede Stelle, welche Version gelten soll.")
                             GuideStep(number: 3, text: "Tippe auf „Weiter“ – der Rest läuft automatisch.")
                         }
-                        GlassEffectContainer(spacing: 8) {
-                            HStack(spacing: 8) {
-                                Button("Weiter", systemImage: "play.fill") {
-                                    Task { await model.continueInteractiveRebase(identity: settings.identity) }
-                                }
-                                .buttonStyle(.glassProminent)
-                                .disabled(!model.conflicted.isEmpty || model.isBusy)
-                                Menu {
-                                    Button("Diesen Commit weglassen", systemImage: "forward.fill") {
-                                        Task { await model.skipInteractiveRebaseStep(identity: settings.identity) }
-                                    }
-                                    Button("Alles abbrechen", systemImage: "xmark.circle", role: .destructive) {
-                                        Task { await model.abortInteractiveRebase() }
-                                    }
-                                } label: {
-                                    Label("Andere Optionen", systemImage: "ellipsis.circle")
-                                }
-                                .buttonStyle(.glass)
-                            }
-                            .controlSize(.regular)
-                        }
                     }
-                    .padding(.vertical, 4)
+                    Button("Weiter", systemImage: "play.fill") {
+                        Task { await model.continueInteractiveRebase(identity: settings.identity) }
+                    }
+                    .disabled(!model.conflicted.isEmpty || model.isBusy)
+                    Menu {
+                        Button("Diesen Commit weglassen", systemImage: "forward.fill") {
+                            Task { await model.skipInteractiveRebaseStep(identity: settings.identity) }
+                        }
+                        Button("Alles abbrechen", systemImage: "xmark.circle", role: .destructive) {
+                            Task { await model.abortInteractiveRebase() }
+                        }
+                    } label: {
+                        Label("Andere Optionen", systemImage: "ellipsis.circle")
+                    }
                 } footer: {
                     Text("Abbrechen stellt den Stand von vor dem Rebase wieder her – es geht nichts verloren.")
                 }
@@ -80,30 +71,21 @@ struct ChangesView: View {
 
     private var rebaseSection: some View {
                 Section {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Label(rebaseTitle, systemImage: "arrow.triangle.branch")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Theme.modified)
                         if let summary = model.rebaseProgress?.currentSummary {
-                            Text(summary).font(.caption).foregroundStyle(.secondary)
-                        }
-                        GlassEffectContainer(spacing: 8) {
-                            HStack(spacing: 8) {
-                                Button("Fortsetzen", systemImage: "play.fill") {
-                                    Task { await model.rebaseContinue(identity: settings.identity) }
-                                }
-                                .buttonStyle(.glassProminent)
-                                .disabled(!model.conflicted.isEmpty || model.isBusy)
-                                Button("Überspringen", systemImage: "forward.fill") {
-                                    Task { await model.rebaseSkip(identity: settings.identity) }
-                                }
-                                .buttonStyle(.glass)
-                                Button("Abbrechen", role: .destructive) { Task { await model.abortMerge() } }
-                                    .buttonStyle(.glass)
-                            }
-                            .controlSize(.small)
+                            Text(summary).font(.rowDetail).foregroundStyle(.secondary)
                         }
                     }
+                    Button("Fortsetzen", systemImage: "play.fill") {
+                        Task { await model.rebaseContinue(identity: settings.identity) }
+                    }
+                    .disabled(!model.conflicted.isEmpty || model.isBusy)
+                    Button("Überspringen", systemImage: "forward.fill") {
+                        Task { await model.rebaseSkip(identity: settings.identity) }
+                    }
+                    Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
                 } footer: {
                     Text("Konflikte lösen, Dateien stagen und dann „Fortsetzen“ wählen.")
                 }
@@ -111,14 +93,9 @@ struct ChangesView: View {
 
     private func mergeStateSection(_ state: String) -> some View {
                 Section {
-                    HStack {
-                        Label(state, systemImage: "arrow.triangle.merge")
-                            .foregroundStyle(.orange)
-                        Spacer()
-                        Button("Abbrechen", role: .destructive) { Task { await model.abortMerge() } }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
-                    }
+                    Label(state, systemImage: "arrow.triangle.merge")
+                        .foregroundStyle(Theme.modified)
+                    Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
                 } footer: {
                     Text("Konflikte in den Dateien beheben, Dateien stagen und anschließend committen.")
                 }
@@ -151,7 +128,7 @@ struct ChangesView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.fileName)
                                     if !entry.directory.isEmpty {
-                                        Text(entry.directory).font(.caption).foregroundStyle(.secondary)
+                                        Text(entry.directory).font(.rowDetail).foregroundStyle(.secondary)
                                     }
                                 }
                             }
@@ -168,7 +145,7 @@ struct ChangesView: View {
                                 Button { Task { await model.stage([entry]) } } label: {
                                     Label("Gelöst", systemImage: "checkmark")
                                 }
-                                .tint(.green)
+                                .tint(Theme.added)
                             }
     }
 
@@ -182,7 +159,7 @@ struct ChangesView: View {
                                 Button { Task { await model.unstage([entry]) } } label: {
                                     Label("Unstagen", systemImage: "minus.circle")
                                 }
-                                .tint(.orange)
+                                .tint(Theme.modified)
                             }
                     }
                 } header: {
@@ -206,12 +183,13 @@ struct ChangesView: View {
                                 Button { Task { await model.stage([entry]) } } label: {
                                     Label("Stagen", systemImage: "plus.circle")
                                 }
-                                .tint(.green)
+                                .tint(Theme.added)
                             }
-                            .swipeActions(edge: .trailing) {
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) { pendingDiscard = [entry] } label: {
                                     Label("Verwerfen", systemImage: "arrow.uturn.backward")
                                 }
+                                .tint(.red)
                             }
                     }
                 } header: {
@@ -245,12 +223,13 @@ struct ChangesView: View {
                             Button { Task { await model.popStash(stash) } } label: {
                                 Label("Anwenden", systemImage: "tray.and.arrow.up")
                             }
-                            .tint(.blue)
+                            .tint(.accentColor)
                         }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { Task { await model.dropStash(stash) } } label: {
                                 Label("Löschen", systemImage: "trash")
                             }
+                            .tint(.red)
                         }
                         .contextMenu {
                             Button { Task { await model.popStash(stash) } } label: {
@@ -266,11 +245,8 @@ struct ChangesView: View {
         content
         .overlay {
             if model.status.isEmpty && model.isLoaded {
-                ContentUnavailableView {
-                    Label("Keine Änderungen", systemImage: "checkmark.seal")
-                } description: {
-                    Text("Das Arbeitsverzeichnis entspricht dem letzten Commit.")
-                }
+                ContentUnavailableView("Keine Änderungen", systemImage: "checkmark.seal",
+                                       description: Text("Das Arbeitsverzeichnis entspricht dem letzten Commit."))
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -280,11 +256,10 @@ struct ChangesView: View {
                         showCommit = true
                     } label: {
                         Label(commitButtonTitle, systemImage: "checkmark.circle.fill")
-                            .font(.headline)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
                     .disabled(model.isBusy)
                     .coachMarkTarget("commit")
                 }
@@ -378,7 +353,6 @@ struct ChangesView: View {
             HelpButton(topic: .stage)
             Spacer()
             Button(action, action: perform)
-                .font(.caption.weight(.semibold))
                 .textCase(nil)
                 .disabled(model.isBusy)
         }
@@ -414,7 +388,7 @@ struct ChangesView: View {
                         .foregroundStyle(.primary)
                     if !entry.directory.isEmpty || entry.oldPath != nil {
                         Text(subtitle(for: entry))
-                            .font(.caption)
+                            .font(.rowDetail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.head)
@@ -422,7 +396,7 @@ struct ChangesView: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.rowDetail.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
         }

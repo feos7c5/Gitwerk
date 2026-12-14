@@ -148,12 +148,12 @@ struct InteractiveRebaseView: View {
                             .labelStyle(.titleAndIcon)
                             .foregroundStyle(.indigo)
                     }
-                    Text(value.commit.shortID).monospaced()
+                    Text(value.commit.shortID).font(.code)
                     Text("·")
                     Text(value.commit.authorName)
                     Text(value.action.label).foregroundStyle(color(for: value.action))
                 }
-                .font(.caption)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -163,30 +163,29 @@ struct InteractiveRebaseView: View {
                     editing = value
                 } label: {
                     Image(systemName: "text.cursor")
+                        .frame(width: 34, height: 34)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.borderless)
             }
         }
-        .padding(.vertical, 2)
     }
 
     private func actionIcon(_ action: RebaseAction) -> some View {
-        let tint = color(for: action)
-        return Image(systemName: action.symbol)
+        Image(systemName: action.symbol)
             .font(.title3)
-            .foregroundStyle(tint)
+            .foregroundStyle(color(for: action))
             .frame(width: 34, height: 34)
-            .glassEffect(.regular.tint(tint.opacity(0.18)).interactive(), in: .circle)
+            .contentShape(.rect)
     }
 
     private func color(for action: RebaseAction) -> Color {
         switch action {
-        case .pick: .green
-        case .reword: .blue
+        case .pick: Theme.added
+        case .reword: Theme.renamed
         case .squash: .purple
         case .fixup: .indigo
-        case .drop: .red
+        case .drop: Theme.deleted
         }
     }
 

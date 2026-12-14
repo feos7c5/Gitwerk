@@ -75,7 +75,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Im Hintergrund nach Neuem suchen")
                     Text("Meldet neue Commits auf dem Server per Mitteilung")
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -144,12 +144,13 @@ struct SettingsView: View {
     }
 
     private var infoSection: some View {
-        Section("Info") {
+        Section {
             LabeledContent("Version", value: appVersion)
             LabeledContent("libgit2", value: libgit2Version)
+        } header: {
+            Text("Info")
+        } footer: {
             Text("Gitwerk verwendet libgit2 (GPLv2 mit Linking Exception).")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -173,7 +174,6 @@ private struct AccentPicker: View {
                 }
             }
         }
-        .padding(.vertical, 4)
     }
 
     private func swatch(_ theme: AccentTheme) -> some View {
@@ -196,6 +196,7 @@ private struct AccentPicker: View {
                     Circle().stroke(isSelected ? theme.color : Color.clear, lineWidth: 2)
                 }
         }
+        // Mehrere Knöpfe in einer Zeile: ohne eigenen Stil würde ein Tipp alle auslösen.
         .buttonStyle(.plain)
         .accessibilityLabel(theme.label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

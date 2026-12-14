@@ -115,7 +115,7 @@ struct SideBySideEditorView: View {
                 .fixedSize()
                 .foregroundStyle(textColor)
         }
-        .font(.system(size: 12, design: .monospaced))
+        .font(.code)
         .padding(.vertical, 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(line.kind.background)
@@ -169,16 +169,16 @@ enum LineDiff {
 
         var color: Color {
             switch self {
-            case .addition: .green
-            case .deletion: .red
+            case .addition: Theme.added
+            case .deletion: Theme.deleted
             default: .secondary
             }
         }
 
         var background: Color {
             switch self {
-            case .addition: .green.opacity(0.16)
-            case .deletion: .red.opacity(0.16)
+            case .addition: Theme.added.opacity(0.16)
+            case .deletion: Theme.deleted.opacity(0.16)
             default: .clear
             }
         }

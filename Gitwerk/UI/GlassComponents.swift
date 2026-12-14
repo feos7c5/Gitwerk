@@ -16,16 +16,16 @@ extension ChangeKind {
     }
 }
 
-/// Kleines Status-Badge (A, M, D …) im Glas-Look.
+/// Kleines Status-Badge (A, M, D …) mit dezent getönter Fläche.
 struct StatusBadge: View {
     let kind: ChangeKind
 
     var body: some View {
         Text(kind.letter)
-            .font(.caption2.weight(.bold).monospaced())
+            .font(.badge)
             .foregroundStyle(kind.color)
             .frame(width: 22, height: 22)
-            .glassEffect(.regular.tint(kind.color.opacity(0.18)), in: .rect(cornerRadius: 7))
+            .background(kind.color.opacity(0.15), in: .rect(cornerRadius: 6))
             .accessibilityLabel(kind.label)
     }
 }
@@ -46,7 +46,7 @@ struct AheadBehindView: View {
                 }
             }
             .labelStyle(.titleAndIcon)
-            .font(.caption.monospacedDigit())
+            .font(.rowDetail.monospacedDigit())
             .foregroundStyle(.secondary)
         }
     }
@@ -58,10 +58,10 @@ struct SHAChip: View {
 
     var body: some View {
         Text(String(sha.prefix(7)))
-            .font(.caption.monospaced())
+            .font(.code)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .glassEffect(.regular, in: .capsule)
+            .background(Color(uiColor: .tertiarySystemFill), in: .capsule)
     }
 }
 
@@ -99,11 +99,11 @@ struct GlassSectionPicker<Item: Hashable & Identifiable>: View {
         let count = badge(item)
         if count > 0 {
             Text(badgeText(count))
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .font(.badge.monospacedDigit())
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 1)
-                .background(Color.red, in: .capsule)
+                .background(Theme.deleted, in: .capsule)
                 .offset(x: 12, y: -8)
         }
     }
@@ -120,7 +120,7 @@ struct GlassSectionPicker<Item: Hashable & Identifiable>: View {
                     badgeView(item)
                 }
             Text(title(item))
-                .font(.caption2.weight(weight))
+                .font(.rowMeta.weight(weight))
         }
         .foregroundStyle(color)
         .frame(minWidth: 64)
@@ -179,7 +179,7 @@ struct BannerModifier: ViewModifier {
             Image(systemName: icon)
                 .foregroundStyle(color)
             Text(banner.message)
-                .font(.subheadline)
+                .font(.note)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -230,7 +230,7 @@ struct ActivityCapsule: View {
                 Text(title).font(.subheadline.weight(.semibold))
                 if let transfer, transfer.totalObjects > 0 {
                     Text(Self.transferText(transfer))
-                        .font(.caption.monospacedDigit())
+                        .font(.rowDetail.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -312,11 +312,11 @@ struct GuideStep: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number)")
-                .font(.caption.weight(.bold).monospacedDigit())
+                .font(.badge.monospacedDigit())
                 .frame(width: 22, height: 22)
-                .glassEffect(.regular.tint(Color.accentColor.opacity(0.25)), in: .circle)
+                .background(Color(uiColor: .tertiarySystemFill), in: .circle)
             Text(text)
-                .font(.subheadline)
+                .font(.note)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

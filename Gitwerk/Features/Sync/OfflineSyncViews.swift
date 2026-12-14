@@ -20,7 +20,7 @@ struct ShareRepositoryView: View {
             fileSection
             nearbySection
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted) }
             }
         }
     }
@@ -148,8 +148,6 @@ struct ReceiveNearbyView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
                 NearbyPhaseView(phase: nearby.phase)
-                    .padding()
-                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
                     .padding(.horizontal)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -190,9 +188,9 @@ struct NearbyPhaseView: View {
         case .receiving(let name, let value):
             ProgressView("Empfange „\(name)“ …", value: value)
         case .done(let message):
-            Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.added)
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted)
         }
     }
 }

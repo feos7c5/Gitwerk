@@ -61,12 +61,10 @@ struct HelpView: View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Git in 30 Sekunden")
-                    .font(.headline)
                 GuideStep(number: 1, text: "Du änderst Dateien in deinem Projekt.")
                 GuideStep(number: 2, text: "Mit einem Commit legst du einen Speicherpunkt an.")
                 GuideStep(number: 3, text: "Mit Push lädst du ihn hoch, mit Pull holst du die Arbeit der anderen.")
             }
-            .padding(.vertical, 4)
         }
     }
 
@@ -88,10 +86,10 @@ struct HelpView: View {
                 NavigationLink {
                     HelpTopicView(topic: topic)
                 } label: {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Label(topic.title, systemImage: topic.symbol)
                         Text(topic.short)
-                            .font(.caption)
+                            .font(.rowDetail)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
@@ -109,7 +107,6 @@ struct HelpGuideView: View {
             Section {
                 ForEach(Array(guide.steps.enumerated()), id: \.offset) { item in
                     GuideStep(number: item.offset + 1, text: item.element)
-                        .padding(.vertical, 4)
                 }
             }
         }
@@ -128,11 +125,12 @@ struct HelpTopicView: View {
                     .font(.system(size: 40))
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 80, height: 80)
-                    .glassEffect(.regular.tint(Color.accentColor.opacity(0.15)), in: .rect(cornerRadius: 22))
+                    .background(Color.accentColor.opacity(0.15), in: .rect(cornerRadius: 22))
+                    .accessibilityHidden(true)
                 Text(topic.short)
-                    .font(.title3.weight(.semibold))
+                    .font(.detailTitle)
                 Text(topic.details)
-                    .font(.body)
+                    .font(.note)
                     .foregroundStyle(.secondary)
             }
             .padding()
@@ -155,15 +153,16 @@ struct HelpButton: View {
             Image(systemName: "questionmark.circle")
                 .accessibilityLabel("Was bedeutet \(topic.title)?")
         }
+        // Steht auch in Listenzeilen – nur der Knopf selbst soll reagieren, nicht die ganze Zeile.
         .buttonStyle(.borderless)
         .popover(isPresented: $isPresented) {
             VStack(alignment: .leading, spacing: 10) {
                 Label(topic.title, systemImage: topic.symbol)
-                    .font(.headline)
+                    .font(.detailTitle)
                 Text(topic.short)
-                    .font(.subheadline)
+                    .font(.note)
                 Text(topic.details)
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(.secondary)
             }
             .padding()

@@ -50,19 +50,16 @@ struct ReflogView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.uturn.backward.circle.fill")
-                        .font(.largeTitle)
                         .foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Letzte Aktion rückgängig").font(.headline)
+                        Text("Letzte Aktion rückgängig")
                         Text(last.title)
-                            .font(.subheadline)
+                            .font(.rowDetail)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
                 }
-                .padding(.vertical, 4)
             }
-            .buttonStyle(.plain)
         } footer: {
             Text("Gitwerk merkt sich jede Aktion. Du kannst zu jedem früheren Stand zurückspringen – auch nach einem missglückten Merge, Rebase oder Reset. Offene Änderungen werden vorher automatisch gesichert.")
         }
@@ -135,14 +132,14 @@ private struct TimelineRow: View {
                         .frame(maxHeight: .infinity)
                 }
             }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(entry.title)
-                        .font(.subheadline.weight(isCurrent ? .semibold : .regular))
+                        .fontWeight(isCurrent ? .semibold : .regular)
                         .lineLimit(2)
                     if isCurrent {
                         Text("Jetzt")
-                            .font(.caption2.weight(.bold))
+                            .font(.badge)
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .foregroundStyle(.white)
                             .background(Color.accentColor, in: .capsule)
@@ -151,9 +148,9 @@ private struct TimelineRow: View {
                 HStack(spacing: 6) {
                     Text(entry.date, format: .relative(presentation: .named))
                     Text("·")
-                    Text(String(entry.newID.prefix(7))).monospaced()
+                    Text(String(entry.newID.prefix(7))).font(.code)
                 }
-                .font(.caption)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
             }
             .padding(.bottom, 6)

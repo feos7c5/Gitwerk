@@ -30,7 +30,7 @@ struct PullRequestDetailView: View {
             headerSection
 
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.footnote) }
+                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted).font(.note) }
             }
 
             if pull.state == .open {
@@ -81,14 +81,15 @@ struct PullRequestDetailView: View {
             HStack(spacing: 10) {
                 StatusBadge(kind: file.kind)
                 Text(file.displayPath)
-                    .font(.subheadline)
                     .lineLimit(1)
                     .truncationMode(.head)
                 Spacer()
-                Text("+\(file.additions)").foregroundStyle(Theme.added)
-                Text("−\(file.deletions)").foregroundStyle(Theme.deleted)
+                Group {
+                    Text("+\(file.additions)").foregroundStyle(Theme.added)
+                    Text("−\(file.deletions)").foregroundStyle(Theme.deleted)
+                }
+                .font(.rowDetail.monospacedDigit())
             }
-            .font(.subheadline.monospacedDigit())
         }
     }
 
@@ -161,26 +162,26 @@ struct PullRequestDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Label(pull.state.label, systemImage: pull.state.systemImage)
-                        .font(.caption.weight(.semibold))
+                        .font(.badge)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .foregroundStyle(.white)
                         .background(pull.state.color, in: .capsule)
                     if pull.isDraft {
-                        Text("Entwurf").font(.caption.weight(.semibold))
+                        Text("Entwurf").font(.badge)
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(.gray.opacity(0.2), in: .capsule)
                     }
                     Spacer()
                 }
-                Text(pull.title).font(.title3.weight(.semibold))
+                Text(pull.title).font(.detailTitle)
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.triangle.branch")
                     Text(pull.sourceBranch).bold()
                     Image(systemName: "arrow.right")
                     Text(pull.targetBranch).bold()
                 }
-                .font(.caption.monospaced())
+                .font(.code)
                 .foregroundStyle(.secondary)
                 HStack {
                     Text(pull.author)
@@ -188,41 +189,31 @@ struct PullRequestDetailView: View {
                         Text("· \(created, format: .relative(presentation: .named))")
                     }
                 }
-                .font(.caption)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
                 if !pull.body.isEmpty {
                     Divider()
                     MarkdownText(pull.body)
-                        .font(.subheadline)
+                        .font(.note)
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 
     private var actionsSection: some View {
         Section {
-            HStack(spacing: 10) {
-                Button {
-                    Task { await review(.approve, body: "") }
-                } label: {
-                    Label("Genehmigen", systemImage: "hand.thumbsup.fill").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.green)
-                Menu {
-                    ForEach(MergeMethod.allCases) { method in
-                        Button(method.label) { pendingMerge = method }
-                    }
-                } label: {
-                    Label("Mergen", systemImage: "arrow.triangle.merge").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.purple)
+            Button {
+                Task { await review(.approve, body: "") }
+            } label: {
+                Label("Genehmigen", systemImage: "hand.thumbsup")
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-
+            Menu {
+                ForEach(MergeMethod.allCases) { method in
+                    Button(method.label) { pendingMerge = method }
+                }
+            } label: {
+                Label("Mergen", systemImage: "arrow.triangle.merge")
+            }
             Button {
                 reviewText = ""
                 showRequestChanges = true
@@ -231,7 +222,7 @@ struct PullRequestDetailView: View {
             }
             if pull.isFromFork {
                 Label("Stammt aus einem Fork – zum Auschecken bitte im Browser öffnen.", systemImage: "tuningfork")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(.secondary)
             } else {
                 Button {
@@ -334,17 +325,16 @@ struct CommentRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "person.circle.fill").foregroundStyle(.secondary)
-                Text(comment.author).font(.subheadline.weight(.semibold))
+                Text(comment.author)
                 Spacer()
                 if let date = comment.createdAt {
                     Text(date, format: .relative(presentation: .named))
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                 }
             }
-            MarkdownText(comment.body).font(.subheadline)
+            MarkdownText(comment.body).font(.note)
         }
-        .padding(.vertical, 4)
     }
 }
 

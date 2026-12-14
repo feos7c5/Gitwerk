@@ -55,7 +55,7 @@ struct TeamView: View {
             Section {
                 Label("Ohne Anmeldung kannst du öffentliche Inhalte lesen. Zum Kommentieren, Genehmigen und Mergen verbinde dein Konto.",
                       systemImage: "info.circle")
-                    .font(.footnote)
+                    .font(.note)
                 Button {
                     showConnect = true
                 } label: {
@@ -66,8 +66,8 @@ struct TeamView: View {
         if let error = team.error {
             Section {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                    .font(.footnote)
+                    .foregroundStyle(Theme.deleted)
+                    .font(.note)
             }
         }
 
@@ -234,12 +234,11 @@ struct TeamView: View {
                     SHAChip(sha: head.id)
                     Text(head.summary).lineLimit(1)
                 }
-                .font(.subheadline)
                 if let ci = team.ci {
                     if ci.checks.isEmpty {
                         Text("Für diesen Commit gibt es (noch) keine automatischen Prüfungen. Wurde er schon gepusht?")
                             .foregroundStyle(.secondary)
-                            .font(.subheadline)
+                            .font(.note)
                     } else {
                         CIOverviewRow(status: ci)
                         ForEach(ci.checks) { CheckRow(check: $0) }
@@ -275,39 +274,38 @@ struct PullRequestRow: View {
     let kind: ForgeKind
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: pull.state.systemImage)
-                    .foregroundStyle(pull.state.color)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: pull.state.systemImage)
+                .foregroundStyle(pull.state.color)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(pull.title)
-                    .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
-            }
-            HStack(spacing: 6) {
-                Text("\(kind.numberPrefix)\(pull.number)")
-                Text("·")
-                Text(pull.author)
-                if pull.isDraft {
-                    Text("Entwurf")
-                        .padding(.horizontal, 6)
-                        .background(.gray.opacity(0.2), in: .capsule)
+                HStack(spacing: 6) {
+                    Text("\(kind.numberPrefix)\(pull.number)")
+                    Text("·")
+                    Text(pull.author)
+                    if pull.isDraft {
+                        Text("Entwurf")
+                            .font(.badge)
+                            .padding(.horizontal, 6)
+                            .background(.gray.opacity(0.2), in: .capsule)
+                    }
+                    Spacer()
+                    if pull.commentCount > 0 {
+                        Label("\(pull.commentCount)", systemImage: "bubble.left")
+                    }
+                    if let updated = pull.updatedAt {
+                        Text(updated, format: .relative(presentation: .named))
+                    }
                 }
-                Spacer()
-                if pull.commentCount > 0 {
-                    Label("\(pull.commentCount)", systemImage: "bubble.left")
-                }
-                if let updated = pull.updatedAt {
-                    Text(updated, format: .relative(presentation: .named))
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            Text("\(pull.sourceBranch) → \(pull.targetBranch)")
-                .font(.caption.monospaced())
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text("\(pull.sourceBranch) → \(pull.targetBranch)")
+                    .font(.code)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -315,30 +313,29 @@ struct IssueRow: View {
     let issue: ForgeIssue
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: issue.state == .open ? "smallcircle.filled.circle" : "checkmark.circle")
-                    .foregroundStyle(issue.state == .open ? Color.green : Color.purple)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: issue.state == .open ? "smallcircle.filled.circle" : "checkmark.circle")
+                .foregroundStyle(issue.state == .open ? Theme.added : Color.purple)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(issue.title)
-                    .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
-            }
-            HStack(spacing: 6) {
-                Text("#\(issue.number) · \(issue.author)")
-                ForEach(issue.labels.prefix(3), id: \.self) { label in
-                    Text(label)
-                        .padding(.horizontal, 6)
-                        .background(Color.accentColor.opacity(0.15), in: .capsule)
+                HStack(spacing: 6) {
+                    Text("#\(issue.number) · \(issue.author)")
+                    ForEach(issue.labels.prefix(3), id: \.self) { label in
+                        Text(label)
+                            .font(.badge)
+                            .padding(.horizontal, 6)
+                            .background(Color.accentColor.opacity(0.15), in: .capsule)
+                    }
+                    Spacer()
+                    if issue.commentCount > 0 {
+                        Label("\(issue.commentCount)", systemImage: "bubble.left")
+                    }
                 }
-                Spacer()
-                if issue.commentCount > 0 {
-                    Label("\(issue.commentCount)", systemImage: "bubble.left")
-                }
+                .font(.rowDetail)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -350,12 +347,11 @@ struct CIOverviewRow: View {
             HStack {
                 Image(systemName: overall.systemImage)
                     .foregroundStyle(overall.color)
-                    .font(.title3)
                     .symbolEffect(.rotate, isActive: overall == .running)
-                VStack(alignment: .leading) {
-                    Text(overall.label).font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(overall.label)
                     Text("\(status.finishedCount) von \(status.checks.count) Prüfungen fertig")
-                        .font(.caption)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -380,14 +376,14 @@ struct CheckRow: View {
             Image(systemName: check.status.systemImage)
                 .foregroundStyle(check.status.color)
             VStack(alignment: .leading, spacing: 2) {
-                Text(check.name).font(.subheadline).lineLimit(2)
+                Text(check.name).lineLimit(2)
                 HStack(spacing: 4) {
                     Text(check.status.label)
                     if let duration = check.duration, duration > 0 {
                         Text("· \(Self.format(duration))")
                     }
                 }
-                .font(.caption)
+                .font(.rowDetail)
                 .foregroundStyle(.secondary)
             }
             Spacer()
@@ -429,9 +425,9 @@ struct CIWatchButton: View {
 extension CheckStatus {
     var color: Color {
         switch self {
-        case .success: .green
-        case .failure: .red
-        case .running, .pending: .orange
+        case .success: Theme.added
+        case .failure: Theme.deleted
+        case .running, .pending: Theme.modified
         case .cancelled, .skipped, .neutral: .gray
         }
     }
@@ -440,8 +436,8 @@ extension CheckStatus {
 extension ForgeItemState {
     var color: Color {
         switch self {
-        case .open: .green
-        case .closed: .red
+        case .open: Theme.added
+        case .closed: Theme.deleted
         case .merged: .purple
         }
     }

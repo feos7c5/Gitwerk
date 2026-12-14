@@ -63,7 +63,7 @@ struct CloneRepositoryView: View {
             if let errorMessage {
                 Section {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.deleted)
                 }
             }
         }
@@ -122,7 +122,7 @@ struct CloneRepositoryView: View {
         Section("Konto") {
             if hasAccount {
                 Label("Mit \(host) verbunden", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.added)
             } else {
                 Button {
                     showAccountEditor = true
@@ -221,7 +221,7 @@ struct NewRepositoryView: View {
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.deleted)
                     }
                 }
                 Section {

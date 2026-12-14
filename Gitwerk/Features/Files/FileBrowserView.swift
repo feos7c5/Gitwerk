@@ -72,7 +72,6 @@ struct FileBrowserView: View {
                 Section {
                     NavigationLink(value: RepositoryRoute.file(readme.relativePath)) {
                         Label(readme.name, systemImage: "book.closed")
-                            .font(.subheadline.weight(.medium))
                     }
                 }
             }
@@ -93,12 +92,8 @@ struct FileBrowserView: View {
         content
             .overlay {
                 if items.isEmpty {
-                    ContentUnavailableView {
-                        Label("Leerer Ordner", systemImage: "folder")
-                    } actions: {
-                        Button("Neue Datei") { startNew(.file) }
-                            .buttonStyle(.glass)
-                    }
+                    ContentUnavailableView("Leerer Ordner", systemImage: "folder",
+                                           description: Text("Über „+“ legst du eine neue Datei oder einen Ordner an."))
                 }
             }
             .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Dateien filtern")
@@ -182,24 +177,25 @@ struct FileBrowserView: View {
                         .lineLimit(1)
                     if !item.isDirectory {
                         Text(detailText(for: item))
-                            .font(.caption)
+                            .font(.rowDetail)
                             .foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
                 if item.isDirectory {
                     if model.directoryHasChanges(item.relativePath) {
-                        Circle().fill(.orange).frame(width: 8, height: 8)
+                        Circle().fill(Theme.modified).frame(width: 8, height: 8)
                     }
                 } else if let status = model.statusFor(relativePath: item.relativePath) {
                     StatusBadge(kind: status.displayKind)
                 }
             }
         }
-        .swipeActions(edge: .trailing) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) { pendingDelete = item } label: { Label("Löschen", systemImage: "trash") }
+                .tint(.red)
             Button { renameText = item.name; renaming = item } label: { Label("Umbenennen", systemImage: "pencil") }
-                .tint(.blue)
+                .tint(.accentColor)
         }
         .contextMenu {
             Button { renameText = item.name; renaming = item } label: { Label("Umbenennen", systemImage: "pencil") }

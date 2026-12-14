@@ -86,20 +86,20 @@ struct WorkspaceView: View {
         .coachMarks(.sidebar)
     }
 
+    /// Wirkt wie ein Toolbar-Knopf: Glas, aber Textfarbe statt Akzentfarbe.
     private var sidebarHeader: some View {
         Menu {
             addMenuItems
         } label: {
             Label("Projekt hinzufügen", systemImage: "plus")
-                .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 38)
                 .contentShape(.capsule)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .capsule)
+        .foregroundStyle(.primary)
+        .glassEffect(.regular.interactive(), in: .capsule)
         .coachMarkTarget("sidebarAdd")
         .padding(.horizontal, 14)
         .padding(.top, 4)
@@ -145,16 +145,18 @@ struct WorkspaceView: View {
 
     private func footerButton(_ item: SidebarItem, symbol: String, title: String, showsTitle: Bool = false) -> some View {
         let isSelected = selection == item
-        let glass: Glass = isSelected ? .regular.tint(Color.accentColor).interactive() : .regular.interactive()
+        // Ausgewählt: leicht abgedunkeltes Glas statt Akzentfarbe – Text bleibt in Textfarbe.
+        let glass: Glass = isSelected ? .regular.tint(Color.primary.opacity(0.15)).interactive() : .regular.interactive()
         return Button {
             selection = item
         } label: {
             footerLabel(symbol: symbol, title: title, showsTitle: showsTitle)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isSelected ? Color.white : Color.primary)
+        .foregroundStyle(.primary)
         .glassEffect(glass, in: .capsule)
         .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .help(title)
     }
 
@@ -162,13 +164,11 @@ struct WorkspaceView: View {
     private func footerLabel(symbol: String, title: String, showsTitle: Bool) -> some View {
         if showsTitle {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .frame(height: 38)
                 .contentShape(.capsule)
         } else {
             Image(systemName: symbol)
-                .font(.subheadline.weight(.semibold))
                 .frame(width: 38, height: 38)
                 .contentShape(.circle)
         }
@@ -396,7 +396,6 @@ struct SidebarRepositoryRow: View {
             icon
             VStack(alignment: .leading, spacing: 2) {
                 Text(summary.name)
-                    .font(.body.weight(.medium))
                     .lineLimit(1)
                 branchLine
                 if summary.isLinked, let place = summary.place {
@@ -406,7 +405,7 @@ struct SidebarRepositoryRow: View {
             Spacer(minLength: 0)
             if summary.changeCount > 0 {
                 Text("\(summary.changeCount)")
-                    .font(.caption2.weight(.bold).monospacedDigit())
+                    .font(.badge.monospacedDigit())
                     .foregroundStyle(Theme.modified)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -414,7 +413,6 @@ struct SidebarRepositoryRow: View {
                     .accessibilityLabel("\(summary.changeCount) Änderungen")
             }
         }
-        .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -440,7 +438,7 @@ struct SidebarRepositoryRow: View {
                 Text("↓\(summary.head.behind)")
             }
         }
-        .font(.caption.monospacedDigit())
+        .font(.rowDetail.monospacedDigit())
         .foregroundStyle(.secondary)
     }
 }
@@ -490,16 +488,15 @@ struct WorkspaceOverview: View {
                 Button(action: onClone) {
                     Label("Vom Server klonen", systemImage: "arrow.down.circle")
                 }
-                .buttonStyle(.glassProminent)
                 Button(action: onCreate) {
                     Label("Neues Projekt", systemImage: "plus")
                 }
-                .buttonStyle(.glass)
                 Button(action: onOpenFolder) {
                     Label("Ordner öffnen", systemImage: "folder")
                 }
-                .buttonStyle(.glass)
             }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .padding(.top, 4)
         }
@@ -521,10 +518,9 @@ struct WorkspaceOverview: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(repo.name)
-                            .font(.headline)
                             .lineLimit(1)
                         Label(repo.head.displayName, systemImage: "arrow.triangle.branch")
-                            .font(.caption)
+                            .font(.rowDetail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -551,6 +547,6 @@ struct WorkspaceOverview: View {
             Spacer(minLength: 0)
             AheadBehindView(ahead: repo.head.ahead, behind: repo.head.behind)
         }
-        .font(.caption.weight(.medium))
+        .font(.rowDetail)
     }
 }

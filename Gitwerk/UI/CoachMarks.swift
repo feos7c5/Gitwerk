@@ -261,12 +261,12 @@ private struct DimShape: Shape {
 extension CoachTour {
     static func repositories(isEmpty: Bool) -> CoachTour {
         CoachTour(id: "repositories", steps: [
-            CoachStep(target: isEmpty ? .anchor("clone") : .toolbarTrailing,
-                      symbol: "square.and.arrow.down",
-                      title: "Projekt holen",
+            CoachStep(target: .toolbarTrailing,
+                      symbol: "plus",
+                      title: "Projekt hinzufügen",
                       text: isEmpty
-                        ? "Hier holst du ein Projekt vom Server – oder legst daneben ein neues an."
-                        : "Über „+“ holst du ein weiteres Projekt vom Server oder legst ein neues an."),
+                        ? "Über „+“ holst du ein Projekt vom Server, legst ein neues an oder öffnest einen Ordner."
+                        : "Über „+“ holst du ein weiteres Projekt vom Server, legst ein neues an oder öffnest einen Ordner."),
             CoachStep(target: .toolbarLeading,
                       symbol: "questionmark.circle",
                       title: "Hilfe",

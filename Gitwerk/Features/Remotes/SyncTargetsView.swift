@@ -166,10 +166,11 @@ struct SyncTargetsView: View {
             SyncTargetRow(remote: remote, isPrimary: isPrimary, isMirror: isMirror && !isPrimary)
         }
         .disabled(model.isBusy)
-        .swipeActions {
+        .swipeActions(allowsFullSwipe: false) {
             Button(role: .destructive) { pendingDelete = remote } label: {
                 Label("Entfernen", systemImage: "trash")
             }
+            .tint(.red)
         }
     }
 
@@ -190,7 +191,6 @@ struct SyncTargetsView: View {
                                title: "Gerät in der Nähe",
                                subtitle: "AirDrop oder direkt an iPhone, iPad, Mac – ohne Internet")
             }
-            .buttonStyle(.plain)
         } footer: {
             Text("Schickt das ganze Projekt einmalig an ein anderes Gerät.")
         }
@@ -213,11 +213,10 @@ private struct SyncTargetRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(info.title)
-                        .font(.headline)
                         .foregroundStyle(.primary)
                     if isPrimary {
                         Text("Haupt-Ziel")
-                            .font(.caption2.weight(.bold))
+                            .font(.badge)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -225,7 +224,7 @@ private struct SyncTargetRow: View {
                     }
                 }
                 Text("\(remote.name) · \(info.detail)")
-                    .font(.caption)
+                    .font(.rowDetail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -261,8 +260,8 @@ private struct KindRowContent: View {
                 .frame(width: 36, height: 36)
                 .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium))
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title)
+                Text(subtitle).font(.rowDetail).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }

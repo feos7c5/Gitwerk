@@ -40,12 +40,12 @@ struct BlameView: View {
                 .frame(width: 3)
 
             Text("\(line.lineNumber)")
-                .font(.caption.monospacedDigit())
+                .font(.rowDetail.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 42, alignment: .trailing)
                 .padding(.trailing, 8)
             Text(content)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.code)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.trailing, 16)
         }
@@ -63,13 +63,13 @@ struct BlameView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(String(line.commitID.prefix(7)))
-                        .font(.caption2.monospaced().weight(.semibold))
+                        .font(.code.weight(.semibold))
                         .foregroundStyle(color(for: line.commitID))
                     Text(line.author)
-                        .font(.caption2)
+                        .font(.rowMeta)
                         .lineLimit(1)
                     Text(line.date.relativeDescription)
-                        .font(.caption2)
+                        .font(.rowMeta)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -330,7 +330,6 @@ struct ConflictResolverView: View {
                         if await model.resolveConflict(path: path, content: text) { dismiss() }
                     }
                 }
-                .buttonStyle(.glassProminent)
             }
         }
     }
@@ -341,7 +340,7 @@ struct ConflictResolverView: View {
         case .text(_, let lines):
             Section {
                 Text(preview(lines))
-                    .font(.caption.monospaced())
+                    .font(.code)
                     .foregroundStyle(.secondary)
                     .lineLimit(6)
             }
@@ -453,11 +452,10 @@ struct ConflictResolverView: View {
             }
         } label: {
             Label(saveTitle, systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
         .disabled(!allResolved || model.isBusy)
         .padding(.bottom, 8)
     }
@@ -478,19 +476,16 @@ struct ConflictResolverView: View {
     private func conflictSide(title: String, lines: [String], color: Color, isChosen: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(color)
+                Text(title).foregroundStyle(color)
                 Spacer()
-                if isChosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(color) }
+                if isChosen { Image(systemName: "checkmark") }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(sideText(lines))
-                    .font(.caption.monospaced())
+                    .font(.code)
                     .fixedSize()
             }
         }
-        .padding(10)
-        .glassEffect(.regular.tint(color.opacity(isChosen ? 0.2 : 0.06)), in: .rect(cornerRadius: 12))
-        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
     }
 
     private func sideText(_ lines: [String]) -> String {

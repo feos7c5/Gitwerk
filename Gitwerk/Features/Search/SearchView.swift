@@ -138,26 +138,25 @@ private struct SearchHitRow: View {
     let hit: SearchHit
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Image(systemName: FileIcon.systemImage(for: hit.relativePath, isDirectory: false))
-                    .foregroundStyle(FileIcon.color(for: hit.relativePath, isDirectory: false))
+        HStack(alignment: .firstTextBaseline) {
+            Image(systemName: FileIcon.systemImage(for: hit.relativePath, isDirectory: false))
+                .foregroundStyle(FileIcon.color(for: hit.relativePath, isDirectory: false))
+            VStack(alignment: .leading, spacing: 2) {
                 Text(hit.relativePath)
-                    .font(.subheadline)
                     .lineLimit(1)
                     .truncationMode(.head)
-                if let line = hit.lineNumber {
-                    Spacer()
-                    Text("Z. \(line)")
-                        .font(.caption.monospacedDigit())
+                if let snippet = hit.snippet {
+                    Text(snippet)
+                        .font(.code)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
             }
-            if let snippet = hit.snippet {
-                Text(snippet)
-                    .font(.caption.monospaced())
+            if let line = hit.lineNumber {
+                Spacer()
+                Text("Z. \(line)")
+                    .font(.rowDetail.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
         }
     }

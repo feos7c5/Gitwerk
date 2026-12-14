@@ -20,7 +20,7 @@ struct IssueDetailView: View {
             headerSection
 
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.footnote) }
+                Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted).font(.note) }
             }
 
             conversationSection
@@ -31,11 +31,11 @@ struct IssueDetailView: View {
     private var stateBadge: some View {
         Label(isOpen ? "Offen" : "Erledigt",
               systemImage: isOpen ? "smallcircle.filled.circle" : "checkmark.circle")
-            .font(.caption.weight(.semibold))
+            .font(.badge)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .foregroundStyle(.white)
-            .background(isOpen ? Color.green : Color.purple, in: .capsule)
+            .background(isOpen ? Theme.added : Color.purple, in: .capsule)
     }
 
     private var headerSection: some View {
@@ -44,21 +44,20 @@ struct IssueDetailView: View {
                 HStack {
                     stateBadge
                     ForEach(issue.labels, id: \.self) { label in
-                        Text(label).font(.caption)
+                        Text(label).font(.badge)
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(Color.accentColor.opacity(0.15), in: .capsule)
                     }
                 }
-                Text(issue.title).font(.title3.weight(.semibold))
+                Text(issue.title).font(.detailTitle)
                 Text("#\(issue.number) · \(issue.author)")
-                    .font(.caption)
+                    .font(.rowDetail)
                     .foregroundStyle(.secondary)
                 if !issue.body.isEmpty {
                     Divider()
-                    MarkdownText(issue.body).font(.subheadline)
+                    MarkdownText(issue.body).font(.note)
                 }
             }
-            .padding(.vertical, 4)
         }
     }
 

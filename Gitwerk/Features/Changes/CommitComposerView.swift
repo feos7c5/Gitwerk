@@ -40,8 +40,8 @@ struct CommitComposerView: View {
     }
 
     private var counterColor: Color {
-        if summary.count > 72 { return .red }
-        if summary.count > 50 { return .orange }
+        if summary.count > 72 { return Theme.deleted }
+        if summary.count > 50 { return Theme.modified }
         return .secondary
     }
 
@@ -86,7 +86,6 @@ struct CommitComposerView: View {
     private var messageSection: some View {
         Section {
             TextField("Zusammenfassung", text: $summary, axis: .vertical)
-                .font(.headline)
                 .focused($summaryFocused)
                 .lineLimit(1...3)
             TextField("Beschreibung (optional)", text: $details, axis: .vertical)
@@ -104,7 +103,7 @@ struct CommitComposerView: View {
             }
             .disabled(isSuggesting || !AIAssistant.isAvailable)
             if let reason = AIAssistant.unavailableReason {
-                Text(reason).font(.caption).foregroundStyle(.secondary)
+                Text(reason).font(.rowDetail).foregroundStyle(.secondary)
             }
         } header: {
             HStack {
@@ -151,7 +150,6 @@ struct CommitComposerView: View {
                     HStack {
                         StatusBadge(kind: entry.indexStatus ?? .modified)
                         Text(entry.path)
-                            .font(.subheadline)
                             .lineLimit(1)
                             .truncationMode(.head)
                     }
