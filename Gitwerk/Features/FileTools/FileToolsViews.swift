@@ -150,7 +150,7 @@ struct FileHistoryView: View {
                 Label("Commit anzeigen", systemImage: "doc.text.magnifyingglass")
             }
             Button { restoreTarget = commit } label: {
-                Label("Diese Version wiederherstellen", systemImage: "clock.arrow.circlepath")
+                Label("Wiederherstellen", systemImage: "clock.arrow.circlepath")
             }
             Button { UIPasteboard.general.string = commit.id } label: {
                 Label("SHA kopieren", systemImage: "doc.on.doc")
@@ -217,8 +217,7 @@ struct FileAtCommitView: View {
     private var mainContent: some View {
         Group {
             if let text {
-                CodeTextView(text: .constant(text), fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
-                             language: editorLanguage, isEditable: false)
+                CodeEditor(text: .constant(text), fileName: (path as NSString).lastPathComponent, isEditable: false)
             } else if isLoading {
                 ProgressView()
             } else {
@@ -243,7 +242,7 @@ struct FileAtCommitView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { confirmRestore = true } label: {
-                        Label("Diese Version wiederherstellen", systemImage: "clock.arrow.circlepath")
+                        Label("Wiederherstellen", systemImage: "clock.arrow.circlepath")
                     }
                     if let text {
                         Button { UIPasteboard.general.string = text } label: {
@@ -311,7 +310,7 @@ struct ConflictResolverView: View {
         if fileMissing {
             Section {
                 Text("Die Datei wurde auf einer Seite gelöscht und auf der anderen geändert.")
-                Button("Datei behalten (aktueller Stand)") {
+                Button("Datei behalten") {
                     Task {
                         if let entry = model.statusFor(relativePath: path) { await model.stage([entry]) }
                         dismiss()
@@ -454,6 +453,7 @@ struct ConflictResolverView: View {
             Label(saveTitle, systemImage: "checkmark.circle.fill")
         }
         .buttonStyle(.borderedProminent)
+        .tint(Theme.accent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!allResolved || model.isBusy)

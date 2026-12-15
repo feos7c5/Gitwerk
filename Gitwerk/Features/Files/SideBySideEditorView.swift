@@ -55,6 +55,7 @@ struct SideBySideEditorView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sichern", systemImage: "checkmark") { save() }
                         .buttonStyle(.glassProminent)
+                        .tint(Theme.accent)
                         .keyboardShortcut("s", modifiers: .command)
                 }
             }
@@ -71,8 +72,7 @@ struct SideBySideEditorView: View {
     }
 
     private var editor: some View {
-        CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
-                     language: editorLanguage)
+        CodeEditor(text: $text, fileName: fileName)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

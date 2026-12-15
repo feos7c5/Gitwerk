@@ -85,8 +85,7 @@ struct FileEditorView: View {
                     .padding()
             }
         } else {
-            CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
-                         language: editorLanguage)
+            CodeEditor(text: $text, fileName: fileName)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .safeAreaInset(edge: .top) {
                     if showsConflictButton {
@@ -117,7 +116,7 @@ struct FileEditorView: View {
         } description: {
             Text(sizeText(size))
         } actions: {
-            ShareLink(item: fileURL) { Label("Teilen / Öffnen in …", systemImage: "square.and.arrow.up") }
+            ShareLink(item: fileURL) { Label("Teilen", systemImage: "square.and.arrow.up") }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
         }
@@ -167,6 +166,7 @@ struct FileEditorView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Sichern", systemImage: "checkmark") { save() }
                     .buttonStyle(.glassProminent)
+                    .tint(Theme.accent)
                     .keyboardShortcut("s", modifiers: .command)
             }
         }
@@ -178,10 +178,10 @@ struct FileEditorView: View {
                 Label("Verlauf der Datei", systemImage: "clock.arrow.circlepath")
             }
             Button { pushed = .timeTravel(relativePath) } label: {
-                Label("Zeitreise durch Versionen", systemImage: "slider.horizontal.below.rectangle")
+                Label("Zeitreise", systemImage: "slider.horizontal.below.rectangle")
             }
             Button { pushed = .blame(relativePath) } label: {
-                Label("Blame (Zeilen-Autoren)", systemImage: "person.text.rectangle")
+                Label("Blame", systemImage: "person.text.rectangle")
             }
             if WebPreviewServer.isPreviewable(relativePath) {
                 Button {
@@ -196,7 +196,7 @@ struct FileEditorView: View {
                     if isDirty { save() }
                     pushed = .sideBySide(relativePath)
                 } label: {
-                    Label("Editor & Diff nebeneinander", systemImage: "rectangle.split.2x1")
+                    Label("Nebeneinander", systemImage: "rectangle.split.2x1")
                 }
             }
             if showsConflictButton {

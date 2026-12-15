@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  :root { color-scheme: light dark; --bar: rgba(242, 242, 247, 0.92); --key: #ffffff; --ink: #1f2328; }
+  :root.dark { --bar: rgba(28, 28, 30, 0.92); --key: #3a3a3c; --ink: #f2f2f7; }
+  html, body { margin: 0; height: 100%; background: transparent; -webkit-text-size-adjust: 100%; }
+  #editor { height: 100%; }
+  #keys {
+    position: fixed; left: 0; right: 0; bottom: 0; display: none; gap: 6px; padding: 6px 8px;
+    overflow-x: auto; background: var(--bar); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border-top: 0.5px solid rgba(128, 128, 128, 0.3); z-index: 10; scrollbar-width: none;
+  }
+  #keys::-webkit-scrollbar { display: none; }
+  body.editing:not(.read-only) #keys { display: flex; }
+  #keys button {
+    flex: 0 0 auto; min-width: 38px; height: 36px; padding: 0 10px; border: none; border-radius: 8px;
+    background: var(--key); color: var(--ink); font: 17px ui-monospace, SFMono-Regular, Menlo, monospace;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  }
+  #keys button.word { font: 15px -apple-system, system-ui, sans-serif; }
+  @media (hover: hover) { #keys { display: none !important; } }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<div id="keys">
+  <button data-action="tab" class="word">⇥</button>
+  <button data-action="untab" class="word">⇤</button>
+  <button data-action="complete" class="word">Vorschläge</button>
+  <button>{</button><button>}</button><button>(</button><button>)</button>
+  <button>[</button><button>]</button><button>&lt;</button><button>&gt;</button>
+  <button>=</button><button>;</button><button>:</button><button>"</button><button>'</button>
+  <button>/</button><button>\</button><button>|</button><button>&amp;</button><button>$</button><button>#</button>
+  <button>_</button><button>-</button><button>+</button><button>*</button><button>!</button><button>?</button>
+  <button data-action="undo" class="word">↶</button>
+  <button data-action="redo" class="word">↷</button>
+  <button data-action="search" class="word">Suchen</button>
+  <button data-action="hide" class="word">⌄</button>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

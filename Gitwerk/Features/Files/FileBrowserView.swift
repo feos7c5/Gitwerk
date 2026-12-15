@@ -195,7 +195,7 @@ struct FileBrowserView: View {
             Button(role: .destructive) { pendingDelete = item } label: { Label("Löschen", systemImage: "trash") }
                 .tint(.red)
             Button { renameText = item.name; renaming = item } label: { Label("Umbenennen", systemImage: "pencil") }
-                .tint(.accentColor)
+                .tint(Theme.accent)
         }
         .contextMenu {
             Button { renameText = item.name; renaming = item } label: { Label("Umbenennen", systemImage: "pencil") }
