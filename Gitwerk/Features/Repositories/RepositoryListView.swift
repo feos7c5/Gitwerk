@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 
 struct RepositoryListView: View {
     @Environment(\.repositoryStore) private var store
-    @State private var path = NavigationPath()
     @State private var showClone = false
     @State private var showCreate = false
     @State private var showOpenFolder = false
@@ -21,7 +20,7 @@ struct RepositoryListView: View {
 
     var body: some View {
         withStoreObservers(
-            NavigationStack(path: $path) {
+            NavigationStack {
                 withBanner(withDialogs(withSheets(withToolbar(listContent))))
             }
         )
@@ -59,8 +58,15 @@ struct RepositoryListView: View {
     }
 
     private func repositoryRow(_ repo: RepositorySummary) -> some View {
-        NavigationLink(value: repo.url) {
-            RepositoryRow(summary: repo)
+        Button {
+            store.openRepository = repo.url
+        } label: {
+            HStack {
+                RepositoryRow(summary: repo)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) { pendingDelete = repo } label: {
@@ -140,9 +146,6 @@ struct RepositoryListView: View {
                 }
             }
             .refreshable { await store.refresh() }
-            .navigationDestination(for: URL.self) { url in
-                RepositoryView(url: url)
-            }
     }
 
     private static let archiveTypes: [UTType] = [UTType(filenameExtension: "tar") ?? .data]
@@ -162,12 +165,12 @@ struct RepositoryListView: View {
                 handleImport(result)
             }
             .sheet(isPresented: $showClone) {
-                CloneRepositoryView { url in path = NavigationPath([url]) }
+                CloneRepositoryView { url in store.openRepository = url }
             }
             .sheet(isPresented: $showCreate) {
-                NewRepositoryView { url in path = NavigationPath([url]) }
+                NewRepositoryView { url in store.openRepository = url }
             }
-            .openFolderFlow(isPresented: $showOpenFolder) { url in path = NavigationPath([url]) }
+            .openFolderFlow(isPresented: $showOpenFolder) { url in store.openRepository = url }
     }
 
     private func handleImport(_ result: Result<URL, Error>) {
@@ -250,15 +253,6 @@ struct RepositoryListView: View {
                     banner = notice
                     store.notice = nil
                 }
-            }
-            .onChange(of: store.pendingOpen) { _, target in
-                if let target {
-                    path = NavigationPath([target])
-                    store.pendingOpen = nil
-                }
-            }
-            .onChange(of: path) { _, newValue in
-                if newValue.isEmpty { Task { await store.refresh() } }
             }
     }
 

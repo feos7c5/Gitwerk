@@ -59,6 +59,8 @@ final class RepositoryStore {
     var cloneJob: CloneJob?
     /// Vom Widget oder per Link angefordertes Repository.
     var pendingOpen: URL?
+    /// iPhone: das gerade geöffnete Projekt (ersetzt die Projektliste samt Tab-Leiste).
+    var openRepository: URL?
     /// Von der Einführung angeforderte Aktionen.
     var requestClone = false
     var requestCreate = false

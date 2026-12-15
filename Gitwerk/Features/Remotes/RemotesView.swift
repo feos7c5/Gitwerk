@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RemotesView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.repositoryStore) private var store
     @Environment(\.openURL) private var openURL
     let model: RepositoryModel
 
@@ -107,8 +108,11 @@ struct RemotesView: View {
     }
 
     private func submoduleRow(_ submodule: SubmoduleInfo) -> some View {
-        NavigationLink {
-            RepositoryView(url: model.url.appendingPathComponent(submodule.path))
+        Button {
+            // Submodul als eigenes Projekt öffnen.
+            let url = model.url.appendingPathComponent(submodule.path)
+            dismiss()
+            store.pendingOpen = url
         } label: {
             SubmoduleRowLabel(submodule: submodule)
         }

@@ -53,9 +53,7 @@ struct GitwerkApp: App {
         // iPad: Repositories in eigenen Fenstern nebeneinander öffnen
         WindowGroup("Repository", id: "repository", for: URL.self) { $url in
             if let url {
-                NavigationStack {
-                    RepositoryView(url: url)
-                }
+                RepositoryView(url: url)
                 .environment(store)
                 .environment(settings)
                 .environment(credentials)
@@ -112,8 +110,30 @@ struct RootView: View {
         if sizeClass == .regular {
             WorkspaceView()
         } else {
-            tabs
+            ZStack {
+                if let url = store.openRepository {
+                    // Ein Projekt bringt seine eigene Tab-Leiste mit (Dateien, Änderungen, Verlauf …).
+                    RepositoryView(url: url, onClose: closeRepository)
+                        .id(url)
+                        .transition(.move(edge: .trailing))
+                } else {
+                    tabs
+                        .transition(.move(edge: .leading))
+                }
+            }
+            .animation(.snappy(duration: 0.3), value: store.openRepository)
+            .onChange(of: store.pendingOpen) { _, target in
+                if let target {
+                    store.pendingOpen = nil
+                    store.openRepository = target
+                }
+            }
         }
+    }
+
+    private func closeRepository() {
+        store.openRepository = nil
+        Task { await store.refresh() }
     }
 
     private var tabs: some View {

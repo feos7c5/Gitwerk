@@ -210,10 +210,8 @@ struct WorkspaceView: View {
     private var detail: some View {
         switch selection {
         case .repository(let url):
-            NavigationStack {
-                RepositoryView(url: url)
-            }
-            .id(url)
+            RepositoryView(url: url)
+                .id(url)
         case .search:
             SearchView()
         case .settings:

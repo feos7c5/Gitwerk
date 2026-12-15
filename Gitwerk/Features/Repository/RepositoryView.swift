@@ -107,19 +107,41 @@ struct RepositoryView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
-    init(url: URL) {
+    /// Zurück zur Projektliste (iPhone). Auf iPad und Mac wählt man in der Seitenleiste.
+    var onClose: (() -> Void)? = nil
+
+    init(url: URL, onClose: (() -> Void)? = nil) {
         _model = State(initialValue: RepositoryModel(url: url))
+        self.onClose = onClose
     }
 
     var body: some View {
-        withLifecycle(withDialogs(withSheets(withChrome(sectionContent))))
+        withLifecycle(withDialogs(withSheets(tabs)))
             .focusedSceneValue(\.repositoryModel, model)
             .gitwerkStyle()
     }
 
-    /// Mit „Projektfarben“ bekommt jedes Projekt seine eigene Akzentfarbe.
+    /// Die Bereiche als echte Tab-Leiste von iOS – sieht aus und verhält sich wie die Leiste der Projektliste.
+    /// Jeder Bereich hat seinen eigenen Navigationsstapel.
+    private var tabs: some View {
+        TabView(selection: $section) {
+            ForEach(RepositorySection.allCases) { item in
+                Tab(item.title, systemImage: item.systemImage, value: item) {
+                    NavigationStack {
+                        withChrome(sectionContent(item))
+                    }
+                }
+                .badge(badge(for: item))
+            }
+        }
+        #if !targetEnvironment(macCatalyst)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
+        .background { shortcutButtons }
+    }
+
     @ViewBuilder
-    private var sectionContent: some View {
+    private func sectionContent(_ section: RepositorySection) -> some View {
         switch section {
         case .files:
             FileBrowserView(model: model, relativePath: "")
@@ -146,19 +168,14 @@ struct RepositoryView: View {
         item == .changes ? model.status.count : 0
     }
 
-    private var bottomBar: some View {
-        VStack(spacing: 10) {
-            if let activity = model.activity {
-                ActivityCapsule(title: activity, transfer: model.transfer, onCancel: cancelAction(for: activity))
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-            GlassSectionPicker(items: RepositorySection.allCases, selection: $section,
-                               title: { $0.title }, systemImage: { $0.systemImage },
-                               badge: { badge(for: $0) })
-                .background { shortcutButtons }
+    /// Fortschritt laufender Vorgänge – schwebt direkt über der Tab-Leiste.
+    @ViewBuilder
+    private var activityBar: some View {
+        if let activity = model.activity {
+            ActivityCapsule(title: activity, transfer: model.transfer, onCancel: cancelAction(for: activity))
+                .padding(.bottom, 6)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
-        .padding(.bottom, 6)
-        .animation(.spring(duration: 0.3), value: model.activity)
     }
 
     /// Tastaturkürzel ⌘1 … ⌘5 für die Bereiche
@@ -182,14 +199,14 @@ struct RepositoryView: View {
             .navigationTitle(model.name)
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
             .toolbar { toolbarContent }
             .safeAreaInset(edge: .top, spacing: 0) {
                 RepositoryStatusBar(model: model,
                                     onCommit: { section = .changes; showCommit = true },
                                     onTargets: { showTargets = true })
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            .safeAreaInset(edge: .bottom, spacing: 0) { activityBar }
+            .animation(.spring(duration: 0.3), value: model.activity)
             .navigationDestination(for: RepositoryRoute.self) { route in
                 RepositoryRouteView(model: model, route: route)
             }
@@ -306,7 +323,12 @@ struct RepositoryView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        // Pull/Push sitzen jetzt gut sichtbar in der Leiste oben im Inhalt (RepositoryStatusBar).
+        if let onClose {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Projekte", systemImage: "chevron.backward", action: onClose)
+            }
+        }
+        // Pull/Push sitzen gut sichtbar in der Leiste oben im Inhalt (RepositoryStatusBar).
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 syncSection
