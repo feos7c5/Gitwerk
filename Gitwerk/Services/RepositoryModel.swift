@@ -827,6 +827,25 @@ final class RepositoryModel {
         return result != nil
     }
 
+    /// Beide Fassungen einer Konfliktdatei (für Bilder, Binärdateien und „gelöscht vs. geändert“).
+    func conflictVersions(path: String) async -> ConflictVersions? {
+        let url = self.url
+        return try? await worker.run { try GitRepository(at: url).conflictVersions(path: path) }
+    }
+
+    /// Übernimmt eine komplette Fassung (z. B. ein Bild) und markiert den Konflikt als gelöst.
+    func resolveConflict(path: String, data: Data) async -> Bool {
+        let fileURL = url.appendingPathComponent(path)
+        let result = await perform("Konflikt lösen", success: "Konflikt in \((path as NSString).lastPathComponent) gelöst.",
+                                   fullRefresh: false) { repo in
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try data.write(to: fileURL, options: .atomic)
+            try repo.stage(paths: [path])
+        }
+        return result != nil
+    }
+
     func resolveByDeleting(path: String) async {
         await perform("Konflikt lösen", success: "Datei entfernt und als gelöst markiert.", fullRefresh: false) {
             try $0.resolveByDeleting(path: path)

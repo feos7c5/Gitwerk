@@ -98,13 +98,17 @@ struct ChangesView: View {
     private var interactiveRebaseHint: String {
         model.conflicted.isEmpty
             ? "Alle Konflikte sind gelöst – mit „Weiter“ läuft der Rest automatisch."
-            : "Öffne unten unter „Konflikte“ jede Datei, wähle die passende Version und tippe dann auf „Weiter“."
+            : "Tippe unten auf „Konflikte lösen“, wähle pro Stelle die passende Fassung und tippe dann auf „Weiter“."
     }
 
     @ViewBuilder
     private var conflictsSection: some View {
             if !model.conflicted.isEmpty {
                 Section {
+                    NavigationLink(value: RepositoryRoute.conflict(model.conflicted.first?.path ?? "")) {
+                        Label(model.conflicted.count == 1 ? "Konflikt lösen" : "\(model.conflicted.count) Konflikte lösen",
+                              systemImage: "arrow.triangle.merge")
+                    }
                     ForEach(model.conflicted) { entry in
                         conflictRow(entry)
                     }

@@ -84,6 +84,14 @@ enum ConflictChoice: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Beide Fassungen einer Datei im Konflikt; `nil` = auf dieser Seite gelöscht.
+struct ConflictVersions: Sendable {
+    var base: Data?
+    var ours: Data?
+    var theirs: Data?
+    var isConflicted: Bool
+}
+
 enum ConflictParser {
     /// Zerlegt Text mit `<<<<<<<`, `|||||||`, `=======`, `>>>>>>>` in Abschnitte.
     static func parse(_ text: String) -> [ConflictSegment] {

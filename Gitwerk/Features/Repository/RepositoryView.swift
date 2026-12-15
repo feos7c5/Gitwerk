@@ -73,7 +73,7 @@ struct RepositoryRouteView: View {
         case .fileHistory(let path):
             FileHistoryView(model: model, path: path)
         case .conflict(let path):
-            ConflictResolverView(model: model, path: path)
+            ConflictsView(model: model, focusPath: path)
         case .fileAtCommit(let path, let commit):
             FileAtCommitView(model: model, path: path, commit: commit)
         case .pullRequest(let pull):

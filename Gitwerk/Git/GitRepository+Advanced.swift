@@ -383,6 +383,30 @@ extension GitRepository {
 
     // MARK: - Konflikte
 
+    /// Beide Fassungen einer Datei im Konflikt aus dem Index (Stufe 2 = unsere, 3 = ihre).
+    /// `nil` heißt: Auf dieser Seite wurde die Datei gelöscht.
+    func conflictVersions(path: String) throws -> ConflictVersions {
+        var index: OpaquePointer?
+        try gitCheck(git_repository_index(&index, pointer), "Index")
+        defer { git_index_free(index) }
+        var ancestor: UnsafePointer<git_index_entry>?
+        var ours: UnsafePointer<git_index_entry>?
+        var theirs: UnsafePointer<git_index_entry>?
+        guard git_index_conflict_get(&ancestor, &ours, &theirs, index, path) == 0 else {
+            return ConflictVersions(base: nil, ours: nil, theirs: nil, isConflicted: false)
+        }
+        func content(_ entry: UnsafePointer<git_index_entry>?) -> Data? {
+            guard let entry else { return nil }
+            var oid = entry.pointee.id
+            var blob: OpaquePointer?
+            guard git_blob_lookup(&blob, pointer, &oid) == 0, let blob else { return nil }
+            defer { git_blob_free(blob) }
+            guard let raw = git_blob_rawcontent(blob) else { return Data() }
+            return Data(bytes: raw, count: Int(git_blob_rawsize(blob)))
+        }
+        return ConflictVersions(base: content(ancestor), ours: content(ours), theirs: content(theirs), isConflicted: true)
+    }
+
     /// Löst einen Konflikt durch Löschen der Datei (z. B. bei „gelöscht vs. geändert“).
     func resolveByDeleting(path: String) throws {
         try? FileManager.default.removeItem(at: workingDirectory.appendingPathComponent(path))
