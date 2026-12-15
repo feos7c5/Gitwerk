@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct FileItem: Identifiable, Hashable {
+struct FileItem: Identifiable, Hashable, Sendable {
     var id: String { relativePath }
     let name: String
     let relativePath: String
@@ -18,6 +18,8 @@ struct FileBrowserView: View {
 
     @State private var items: [FileItem] = []
     @State private var filter = ""
+    @State private var searchResults: [FileItem] = []
+    @State private var isSearchRunning = false
     @State private var newItem: NewItemKind?
     @State private var newItemName = ""
     @State private var renaming: FileItem?
@@ -34,9 +36,13 @@ struct FileBrowserView: View {
         relativePath.isEmpty ? model.url : model.url.appendingPathComponent(relativePath, isDirectory: true)
     }
 
+    /// Im Suchmodus: Treffer aus allen Unterordnern, sonst der Inhalt dieses Ordners.
     private var filtered: [FileItem] {
-        guard !filter.isEmpty else { return items }
-        return items.filter { $0.name.localizedCaseInsensitiveContains(filter) }
+        isSearching ? searchResults : items
+    }
+
+    private var isSearching: Bool {
+        !filter.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     var body: some View {
@@ -68,7 +74,7 @@ struct FileBrowserView: View {
 
     private var listContent: some View {
         List {
-            if let readme {
+            if let readme, !isSearching {
                 Section {
                     NavigationLink(value: RepositoryRoute.file(readme.relativePath)) {
                         Label(readme.name, systemImage: "book.closed")
@@ -81,7 +87,13 @@ struct FileBrowserView: View {
                         .draggable(item.url)
                 }
             } footer: {
-                if !items.isEmpty {
+                if isSearching {
+                    if !searchResults.isEmpty {
+                        Text(searchResults.count >= Self.searchLimit
+                             ? "Mehr als \(Self.searchLimit) Treffer – Suche genauer eingeben."
+                             : "\(searchResults.count) Treffer")
+                    }
+                } else if !items.isEmpty {
                     Text(countSummary)
                 }
             }
@@ -91,12 +103,18 @@ struct FileBrowserView: View {
     private func withToolbar(_ content: some View) -> some View {
         content
             .overlay {
-                if items.isEmpty {
+                if isSearching {
+                    if searchResults.isEmpty && !isSearchRunning {
+                        ContentUnavailableView.search(text: filter)
+                    }
+                } else if items.isEmpty {
                     ContentUnavailableView("Leerer Ordner", systemImage: "folder",
                                            description: Text("Über „+“ legst du eine neue Datei oder einen Ordner an."))
                 }
             }
-            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Dateien filtern")
+            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .automatic),
+                        prompt: relativePath.isEmpty ? "Im Projekt suchen" : "In diesem Ordner suchen")
+            .task(id: filter) { await search() }
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: addMenuPlacement) { addMenu }
@@ -175,7 +193,13 @@ struct FileBrowserView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
                         .lineLimit(1)
-                    if !item.isDirectory {
+                    if isSearching {
+                        Text(searchDetail(for: item))
+                            .font(.rowDetail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    } else if !item.isDirectory {
                         Text(detailText(for: item))
                             .font(.rowDetail)
                             .foregroundStyle(.secondary)
@@ -211,6 +235,74 @@ struct FileBrowserView: View {
     }
 
     // MARK: Aktionen
+
+    // MARK: Suche
+
+    static let searchLimit = 300
+
+    /// Ordner, in dem ein Treffer liegt (relativ zum aktuellen Ordner).
+    private func searchDetail(for item: FileItem) -> String {
+        let folder = (item.relativePath as NSString).deletingLastPathComponent
+        var shown = folder
+        if !relativePath.isEmpty, shown.hasPrefix(relativePath) {
+            shown = String(shown.dropFirst(relativePath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        }
+        return shown.isEmpty ? "Hier" : shown
+    }
+
+    /// Durchsucht diesen Ordner samt Unterordnern nach Datei- und Ordnernamen (kurz verzögert beim Tippen).
+    private func search() async {
+        let query = filter.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else {
+            searchResults = []
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled else { return }
+        isSearchRunning = true
+        defer { isSearchRunning = false }
+        let root = directoryURL
+        let base = relativePath
+        let showHidden = settings.showHiddenFiles
+        let limit = Self.searchLimit
+        let results = await Task.detached(priority: .userInitiated) { () -> [FileItem] in
+            FileBrowserView.findItems(matching: query, in: root, base: base, showHidden: showHidden, limit: limit)
+        }.value
+        guard !Task.isCancelled else { return }
+        searchResults = results
+    }
+
+    nonisolated static func findItems(matching query: String, in root: URL, base: String,
+                                      showHidden: Bool, limit: Int) -> [FileItem] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        let options: FileManager.DirectoryEnumerationOptions = showHidden ? [] : [.skipsHiddenFiles]
+        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys,
+                                                              options: options) else { return [] }
+        let rootPath = root.standardizedFileURL.path
+        var results: [FileItem] = []
+        for case let url as URL in enumerator {
+            let name = url.lastPathComponent
+            if name == ".git" {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard name.localizedCaseInsensitiveContains(query) else { continue }
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            var relative = String(url.standardizedFileURL.path.dropFirst(rootPath.count))
+            while relative.hasPrefix("/") { relative.removeFirst() }
+            let path = base.isEmpty ? relative : base + "/" + relative
+            results.append(FileItem(name: name, relativePath: path, url: url,
+                                    isDirectory: values?.isDirectory ?? false,
+                                    size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate))
+            if results.count >= limit { break }
+        }
+        return results.sorted { lhs, rhs in
+            let lhsExact = lhs.name.lowercased().hasPrefix(query.lowercased())
+            let rhsExact = rhs.name.lowercased().hasPrefix(query.lowercased())
+            if lhsExact != rhsExact { return lhsExact }
+            return lhs.relativePath.localizedStandardCompare(rhs.relativePath) == .orderedAscending
+        }
+    }
 
     private func load() {
         let fm = FileManager.default
