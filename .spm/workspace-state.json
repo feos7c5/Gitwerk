@@ -1,0 +1,146 @@
+{
+  "object" : {
+    "artifacts" : [
+
+    ],
+    "dependencies" : [
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "gitwerkssh",
+          "kind" : "fileSystem",
+          "location" : "/Users/runner/work/Gitwerk/Gitwerk/Packages/GitwerkSSH",
+          "name" : "GitwerkSSH"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Users/runner/work/Gitwerk/Gitwerk/Packages/GitwerkSSH"
+        },
+        "subpath" : "gitwerkssh"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "libgit2",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/ibrahimcetin/libgit2.git",
+          "name" : "libgit2"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "52287b0914f300f916b58fec80e13d8dd8f6824f",
+            "version" : "1.9.2"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "libgit2"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-asn1",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-asn1.git",
+          "name" : "swift-asn1"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
+            "version" : "1.7.6"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-asn1"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-atomics",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-atomics.git",
+          "name" : "swift-atomics"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "0442cb5a3f98ab802acb777929fdb446bda11a34",
+            "version" : "1.3.1"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-atomics"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-collections",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-collections.git",
+          "name" : "swift-collections"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+            "version" : "1.7.7"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-collections"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-crypto",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-crypto.git",
+          "name" : "swift-crypto"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
+            "version" : "3.15.1"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-crypto"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-nio",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-nio.git",
+          "name" : "swift-nio"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
+            "version" : "2.106.0"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-nio"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "swift-system",
+          "kind" : "remoteSourceControl",
+          "location" : "https://github.com/apple/swift-system.git",
+          "name" : "swift-system"
+        },
+        "state" : {
+          "checkoutState" : {
+            "revision" : "97add3185a407c9c2a8b5a09578c49bda2706dba",
+            "version" : "1.9.1"
+          },
+          "name" : "sourceControlCheckout"
+        },
+        "subpath" : "swift-system"
+      }
+    ],
+    "prebuilts" : [
+
+    ]
+  },
+  "version" : 7
+}
