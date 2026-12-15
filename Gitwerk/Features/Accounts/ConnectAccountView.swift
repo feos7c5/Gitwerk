@@ -1,9 +1,8 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Konto bei einem Dienst verbinden – klar getrennt:
-/// 1. Im Browser anmelden (empfohlen, ein Tipp auf „Autorisieren“)
-/// 2. Zugangsschlüssel (falls der Browser-Weg nicht verfügbar ist oder man ihn nicht möchte)
+/// Konto bei einem Dienst verbinden – erscheint als Karte von unten.
+/// Im Browser anmelden (empfohlen) oder einen Zugangsschlüssel einfügen; „Verbinden“ steht oben rechts.
 /// SSH ist ein eigenes Thema und liegt unter „Konten → SSH-Schlüssel“.
 struct ConnectAccountView: View {
     let provider: AccountProvider
@@ -19,7 +18,6 @@ struct ConnectAccountView: View {
     @State private var customKind: OAuthKind = .gitea
     @State private var customClientID = ""
     @State private var showAdvanced = false
-    @State private var showTokenOption = false
     @State private var pastedToken = ""
     @State private var deviceCode: DeviceCode?
     @State private var isWorking = false
@@ -56,18 +54,24 @@ struct ConnectAccountView: View {
             if let deviceCode { deviceCodeSection(deviceCode) }
             if browserAvailable {
                 browserSection
-                Section {
-                    DisclosureGroup("Anders anmelden: mit Zugangsschlüssel", isExpanded: $showTokenOption) {
-                        tokenRows
-                    }
-                }
-            } else {
-                tokenSection
             }
+            tokenSection
             advancedSection
         }
         .navigationTitle(provider.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                if isWorking && deviceCode == nil {
+                    ProgressView()
+                } else if showsConnectButton {
+                    Button("Verbinden", role: .confirm) {
+                        Task { await saveToken() }
+                    }
+                    .disabled(!canSaveToken)
+                }
+            }
+        }
         .disabled(isWorking && deviceCode == nil)
         .onAppear {
             if host.isEmpty { host = initialHost ?? "" }
@@ -136,6 +140,7 @@ struct ConnectAccountView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
             .disabled(isWorking)
@@ -173,35 +178,45 @@ struct ConnectAccountView: View {
         }
     }
 
-    private var tokenSection: some View {
-        Section {
-            tokenRows
-        } header: {
-            Text("Mit Zugangsschlüssel")
-        }
+    /// „Verbinden“ oben rechts – sobald ein Schlüssel eingefügt ist (oder es keinen Browser-Weg gibt).
+    private var showsConnectButton: Bool {
+        !browserAvailable || !trimmedToken.isEmpty
     }
 
-    @ViewBuilder
-    private var tokenRows: some View {
-        Button {
-            if let url = OAuthDefaults.tokenCreationURL(for: kind, host: normalizedHost) { openURL(url) }
-        } label: {
-            Label("1. Schlüssel bei \(displayName) erstellen", systemImage: "arrow.up.forward.app")
+    private var trimmedToken: String {
+        pastedToken.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSaveToken: Bool {
+        !trimmedToken.isEmpty && !isWorking && !normalizedHost.isEmpty
+    }
+
+    private var tokenSection: some View {
+        Section {
+            HStack {
+                SecureField("Zugangsschlüssel", text: $pastedToken)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .textContentType(.password)
+                    .submitLabel(.done)
+                    .onSubmit { if canSaveToken { Task { await saveToken() } } }
+                if pastedToken.isEmpty && UIPasteboard.general.hasStrings {
+                    Button("Einfügen", systemImage: "doc.on.clipboard") {
+                        pastedToken = UIPasteboard.general.string ?? ""
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                }
+            }
+            Button("Schlüssel bei \(displayName) erstellen", systemImage: "arrow.up.right.square") {
+                if let url = OAuthDefaults.tokenCreationURL(for: kind, host: normalizedHost) { openURL(url) }
+            }
+            .disabled(normalizedHost.isEmpty)
+        } header: {
+            Text(browserAvailable ? "Oder mit Zugangsschlüssel" : "Zugangsschlüssel")
+        } footer: {
+            Text(OAuthDefaults.tokenHint(for: kind))
         }
-        .disabled(normalizedHost.isEmpty)
-        SecureField("2. Schlüssel hier einfügen", text: $pastedToken)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .font(.body.monospaced())
-        Button {
-            Task { await saveToken() }
-        } label: {
-            Label("3. Verbinden", systemImage: "checkmark.circle")
-        }
-        .disabled(pastedToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isWorking || normalizedHost.isEmpty)
-        Text(OAuthDefaults.tokenHint(for: kind))
-            .font(.note)
-            .foregroundStyle(.secondary)
     }
 
     @ViewBuilder
@@ -316,16 +331,19 @@ struct ProviderBadge: View {
     }
 }
 
-/// Blatt „Konto verbinden“: zuerst den Dienst wählen, dann anmelden.
-/// Mit `host` (z. B. aus einer Klon-Adresse) geht es direkt zum passenden Dienst.
+/// Karte „Konto verbinden“, die von unten hochfährt: Dienst wählen, dann anmelden.
+/// Mit `provider` oder `host` (z. B. aus einer Klon-Adresse) geht es direkt zum passenden Dienst.
 struct OAuthLoginView: View {
+    var provider: AccountProvider? = nil
     var host: String? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Group {
-                if let host, !host.isEmpty {
+                if let provider {
+                    ConnectAccountView(provider: provider, initialHost: host) { dismiss() }
+                } else if let host, !host.isEmpty {
                     ConnectAccountView(provider: AccountProvider.detect(host: host), initialHost: host) { dismiss() }
                 } else {
                     ProviderPickerView { dismiss() }
@@ -337,6 +355,8 @@ struct OAuthLoginView: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 

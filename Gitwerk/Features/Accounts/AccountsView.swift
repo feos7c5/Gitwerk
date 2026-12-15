@@ -9,6 +9,7 @@ struct AccountsView: View {
     @Environment(\.credentialStore) private var credentials
     @Environment(\.appSettings) private var settings
     @State private var pendingRemoval: HostAccount?
+    @State private var connecting: AccountProvider?
 
     var body: some View {
         List {
@@ -19,6 +20,9 @@ struct AccountsView: View {
             devicesSection
         }
         .navigationTitle("Konten")
+        .sheet(item: $connecting) { provider in
+            OAuthLoginView(provider: provider)
+        }
         .alert("Abmelden?", isPresented: removalBinding,
                presenting: pendingRemoval) { account in
             Button("Abbrechen", role: .cancel) {}
@@ -59,8 +63,8 @@ struct AccountsView: View {
     private var connectSection: some View {
         Section {
             ForEach(AccountProvider.allCases) { provider in
-                NavigationLink {
-                    ConnectAccountView(provider: provider)
+                Button {
+                    connecting = provider
                 } label: {
                     ProviderRow(provider: provider)
                 }
