@@ -59,16 +59,34 @@ enum AccentTheme: String, CaseIterable, Identifiable {
         }
     }
 
-    var color: Color {
+    /// Hex-Werte für Hell und Dunkel.
+    var hex: (light: UInt32, dark: UInt32) {
         switch self {
-        case .ocean: Color(light: 0x0969DA, dark: 0x4493F8)
-        case .violet: Color(light: 0x6E40C9, dark: 0xA371F7)
-        case .emerald: Color(light: 0x1A7F37, dark: 0x3FB950)
-        case .coral: Color(light: 0xC4432B, dark: 0xFF7B5C)
-        case .magenta: Color(light: 0xBF3989, dark: 0xF778BA)
-        case .graphite: Color(light: 0x57606A, dark: 0x9198A1)
+        case .ocean: (0x0969DA, 0x4493F8)
+        case .violet: (0x6E40C9, 0xA371F7)
+        case .emerald: (0x1A7F37, 0x3FB950)
+        case .coral: (0xC4432B, 0xFF7B5C)
+        case .magenta: (0xBF3989, 0xF778BA)
+        case .graphite: (0x57606A, 0x9198A1)
         }
     }
+
+    var color: Color { Color(light: hex.light, dark: hex.dark) }
+
+    /// Die in den Einstellungen gewählte Akzentfarbe.
+    static var current: AccentTheme {
+        AccentTheme(rawValue: UserDefaults.standard.string(forKey: "accent") ?? "") ?? .ocean
+    }
+}
+
+extension Theme {
+    /// Akzentfarbe für Hervorhebungen (Markierungen, ausgewählte Elemente, HEAD).
+    /// Bewusst nicht `Color.accentColor`: Die ist wie die Tönung auf Textfarbe gestellt, damit
+    /// Schaltflächen nicht blau sind – weiße Schrift darauf wäre unlesbar.
+    static let accent = Color(uiColor: UIColor { traits in
+        let hex = AccentTheme.current.hex
+        return UIColor(hex: traits.userInterfaceStyle == .dark ? hex.dark : hex.light)
+    })
 }
 
 // MARK: - Projektfarben
@@ -129,11 +147,10 @@ struct ProjectMonogram: View {
 }
 
 extension View {
-    /// Wie in Apples eigenen Apps (und Quill): Schaltflächen in Listen in Textfarbe statt Blau.
-    /// Die Akzentfarbe bleibt für wenige Hervorhebungen (`Color.accentColor`), Schalter sind grün.
-    func gitwerkTint(_ color: Color) -> some View {
+    /// Wie in Apples eigenen Apps (und Quill): Schaltflächen in Listen in Textfarbe statt Blau,
+    /// Schalter grün. Farbige Hervorhebungen nutzen `Theme.accent`.
+    func gitwerkStyle() -> some View {
         tint(.primary)
-            .accentColor(color)
             .toggleStyle(GitwerkSwitchStyle())
     }
 }

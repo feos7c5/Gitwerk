@@ -149,6 +149,7 @@ struct DiffView: View {
             if mode == .unstaged {
                 Button("Stagen", systemImage: "plus.circle.fill") { apply(selected, .stage) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
                 Button("Verwerfen", systemImage: "arrow.uturn.backward", role: .destructive) {
                     confirmDiscard = selected
                 }
@@ -156,6 +157,7 @@ struct DiffView: View {
             } else if mode == .staged {
                 Button("Unstagen", systemImage: "minus.circle.fill") { apply(selected, .unstage) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
             }
         }
         .buttonBorderShape(.capsule)
@@ -175,7 +177,7 @@ struct DiffView: View {
             if supportsPartial {
                 Menu {
                     if selecting {
-                        Button("Alle Zeilen des Hunks auswählen", systemImage: "checkmark.circle") {
+                        Button("Ganzen Hunk auswählen", systemImage: "checkmark.circle") {
                             selected.formUnion(PatchBuilder.changeLineIDs(in: hunk))
                         }
                     }
@@ -238,7 +240,7 @@ private struct DiffLineRow: View {
     var selectable = false
 
     private var background: Color {
-        if isSelected { return Color.accentColor.opacity(0.28) }
+        if isSelected { return Theme.accent.opacity(0.28) }
         switch line.kind {
         case .addition: return Theme.added.opacity(0.16)
         case .deletion: return Theme.deleted.opacity(0.16)
@@ -271,7 +273,7 @@ private struct DiffLineRow: View {
         HStack(alignment: .top, spacing: 0) {
             if selectable {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
                     .frame(width: 24)
             }
             Text(oldNumber)

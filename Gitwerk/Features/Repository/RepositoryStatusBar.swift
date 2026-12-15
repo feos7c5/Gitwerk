@@ -69,7 +69,7 @@ struct RepositoryStatusBar: View {
                 newBranchName = ""
                 showNewBranch = true
             } label: {
-                Label("Neuer Branch …", systemImage: "plus")
+                Label("Neuer Branch", systemImage: "plus")
             }
         } label: {
             StatusTileLabel(symbol: "arrow.triangle.branch",
@@ -115,7 +115,7 @@ struct RepositoryStatusBar: View {
             }
             Divider()
             Button(action: onTargets) {
-                Label("Sync-Ziele verwalten …", systemImage: "slider.horizontal.3")
+                Label("Sync-Ziele verwalten", systemImage: "slider.horizontal.3")
             }
         } label: {
             StatusTileLabel(symbol: targetInfo?.symbol ?? "questionmark",
@@ -210,7 +210,7 @@ struct RepositoryStatusBar: View {
 
     private func glass(for action: SyncAction) -> Glass {
         isHighlighted(action)
-            ? .regular.tint(Color.accentColor).interactive()
+            ? .regular.tint(Theme.accent).interactive()
             : .regular.interactive()
     }
 

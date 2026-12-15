@@ -147,11 +147,11 @@ struct SyncTargetsView: View {
         return Menu {
             if !isPrimary {
                 Button { Task { await model.setSyncTarget(remote.name) } } label: {
-                    Label("Als Haupt-Ziel verwenden", systemImage: "star")
+                    Label("Zum Haupt-Ziel machen", systemImage: "star")
                 }
             }
             Button { Task { await model.setMirror(remote.name, enabled: !isMirror) } } label: {
-                Label(isMirror ? "Nicht mehr mitsichern" : "Bei jedem Push mitsichern",
+                Label(isMirror ? "Nicht mehr mitsichern" : "Bei Push mitsichern",
                       systemImage: isMirror ? "shield.slash" : "checkmark.shield")
             }
             .disabled(isPrimary)
@@ -207,9 +207,9 @@ private struct SyncTargetRow: View {
         HStack(spacing: 12) {
             Image(systemName: info.symbol)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(isPrimary ? Color.white : Color.accentColor)
+                .foregroundStyle(isPrimary ? Color.white : Theme.accent)
                 .frame(width: 36, height: 36)
-                .background(isPrimary ? Color.accentColor : Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 10))
+                .background(isPrimary ? Theme.accent : Theme.accent.opacity(0.12), in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(info.title)
@@ -220,7 +220,7 @@ private struct SyncTargetRow: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.accentColor, in: .capsule)
+                            .background(Theme.accent, in: .capsule)
                     }
                 }
                 Text("\(remote.name) · \(info.detail)")
@@ -258,7 +258,7 @@ private struct KindRowContent: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.tint)
                 .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 10))
+                .background(Theme.accent.opacity(0.12), in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 Text(subtitle).font(.rowDetail).foregroundStyle(.secondary)
@@ -365,7 +365,7 @@ struct AddSyncTargetView: View {
         case .folder:
             Section {
                 Button { showFolderPicker = true } label: {
-                    Label(folder?.lastPathComponent ?? "Ordner wählen …",
+                    Label(folder?.lastPathComponent ?? "Ordner wählen",
                           systemImage: folder == nil ? "folder.badge.plus" : "folder.fill")
                 }
             } header: {

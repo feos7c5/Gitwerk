@@ -243,7 +243,7 @@ enum MergeMethod: String, CaseIterable, Identifiable, Sendable {
     var label: String {
         switch self {
         case .merge: "Merge-Commit erstellen"
-        case .squash: "Zu einem Commit zusammenfassen"
+        case .squash: "Zusammenfassen (Squash)"
         case .rebase: "Rebase und Fast-Forward"
         }
     }

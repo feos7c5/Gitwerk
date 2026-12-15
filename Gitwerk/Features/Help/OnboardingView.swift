@@ -76,6 +76,7 @@ struct WhatsNewView: View {
                     Text("Weiter").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .frame(maxWidth: 520)

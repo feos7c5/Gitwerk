@@ -24,7 +24,7 @@ struct GitCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Git") {
-            Button("Commit …") {
+            Button("Commit") {
                 model?.requestCommitComposer = true
             }
             .keyboardShortcut(.return, modifiers: .command)

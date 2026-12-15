@@ -101,7 +101,7 @@ struct PullRequestDetailView: View {
         Section("Unterhaltung (\(comments.count))") {
             ForEach(comments) { CommentRow(comment: $0) }
             HStack(alignment: .bottom) {
-                TextField("Kommentar schreiben …", text: $newComment, axis: .vertical)
+                TextField("Kommentar schreiben", text: $newComment, axis: .vertical)
                     .lineLimit(1...6)
                 Button {
                     Task { await sendComment() }
@@ -218,7 +218,7 @@ struct PullRequestDetailView: View {
                 reviewText = ""
                 showRequestChanges = true
             } label: {
-                Label("Änderungen anfordern …", systemImage: "exclamationmark.bubble")
+                Label("Änderungen anfordern", systemImage: "exclamationmark.bubble")
             }
             if pull.isFromFork {
                 Label("Stammt aus einem Fork – zum Auschecken bitte im Browser öffnen.", systemImage: "tuningfork")
@@ -228,7 +228,7 @@ struct PullRequestDetailView: View {
                 Button {
                     Task { await checkoutLocally() }
                 } label: {
-                    Label("Lokal auschecken und ausprobieren", systemImage: "arrow.down.to.line")
+                    Label("Lokal auschecken", systemImage: "arrow.down.to.line")
                 }
             }
             Button(role: .destructive) {

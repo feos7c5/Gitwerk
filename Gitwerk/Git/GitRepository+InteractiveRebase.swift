@@ -11,8 +11,8 @@ enum RebaseAction: String, CaseIterable, Identifiable, Hashable, Sendable, Codab
         switch self {
         case .pick: "Behalten"
         case .reword: "Nachricht ändern"
-        case .squash: "Mit dem darüber zusammenfassen"
-        case .fixup: "In den darüber einfließen lassen"
+        case .squash: "Zusammenfassen"
+        case .fixup: "Einfließen lassen"
         case .drop: "Entfernen"
         }
     }

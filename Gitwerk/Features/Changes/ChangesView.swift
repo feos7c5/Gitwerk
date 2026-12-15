@@ -41,13 +41,8 @@ struct ChangesView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Pause bei Schritt \(paused.step) von \(paused.total)", systemImage: "pause.circle.fill")
                             .foregroundStyle(Theme.modified)
-                        Text("„\(paused.summary)“ passt nicht automatisch auf die neue Reihenfolge.")
+                        Text("„\(paused.summary)“ passt nicht automatisch auf die neue Reihenfolge. \(interactiveRebaseHint)")
                             .font(.note)
-                        VStack(alignment: .leading, spacing: 6) {
-                            GuideStep(number: 1, text: interactiveRebaseFirstStep)
-                            GuideStep(number: 2, text: "Wähle für jede Stelle, welche Version gelten soll.")
-                            GuideStep(number: 3, text: "Tippe auf „Weiter“ – der Rest läuft automatisch.")
-                        }
                     }
                     Button("Weiter", systemImage: "play.fill") {
                         Task { await model.continueInteractiveRebase(identity: settings.identity) }
@@ -100,8 +95,10 @@ struct ChangesView: View {
                 }
     }
 
-    private var interactiveRebaseFirstStep: String {
-        model.conflicted.isEmpty ? "Alle Konflikte sind gelöst." : "Tippe unten unter „Konflikte“ auf eine Datei."
+    private var interactiveRebaseHint: String {
+        model.conflicted.isEmpty
+            ? "Alle Konflikte sind gelöst – mit „Weiter“ läuft der Rest automatisch."
+            : "Öffne unten unter „Konflikte“ jede Datei, wähle die passende Version und tippe dann auf „Weiter“."
     }
 
     @ViewBuilder
@@ -137,7 +134,7 @@ struct ChangesView: View {
                                 Label("Als gelöst markieren", systemImage: "checkmark")
                             }
                             Button(role: .destructive) { Task { await model.resolveByDeleting(path: entry.path) } } label: {
-                                Label("Datei löschen und als gelöst markieren", systemImage: "trash")
+                                Label("Datei löschen", systemImage: "trash")
                             }
                         }
                             .swipeActions(edge: .leading) {
@@ -222,7 +219,7 @@ struct ChangesView: View {
                             Button { Task { await model.popStash(stash) } } label: {
                                 Label("Anwenden", systemImage: "tray.and.arrow.up")
                             }
-                            .tint(.accentColor)
+                            .tint(Theme.accent)
                         }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { Task { await model.dropStash(stash) } } label: {
@@ -257,6 +254,7 @@ struct ChangesView: View {
                         Label(commitButtonTitle, systemImage: "checkmark.circle.fill")
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .disabled(model.isBusy)
@@ -275,10 +273,10 @@ struct ChangesView: View {
                     }
                     Divider()
                     Button { stashMessage = ""; showStash = true } label: {
-                        Label("Änderungen stashen …", systemImage: "tray.and.arrow.down")
+                        Label("Änderungen stashen", systemImage: "tray.and.arrow.down")
                     }
                     Button(role: .destructive) { pendingDiscard = model.unstaged + model.untracked } label: {
-                        Label("Alle Änderungen verwerfen …", systemImage: "arrow.uturn.backward")
+                        Label("Alle verwerfen", systemImage: "arrow.uturn.backward")
                     }
                 } label: {
                     Label("Aktionen", systemImage: "checklist")
@@ -331,7 +329,7 @@ struct ChangesView: View {
     }
 
     private var commitButtonTitle: String {
-        model.staged.isEmpty ? "Commit …" : "Commit (\(model.staged.count))"
+        model.staged.isEmpty ? "Commit" : "Commit (\(model.staged.count))"
     }
 
     private var showsCommitBar: Bool {

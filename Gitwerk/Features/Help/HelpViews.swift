@@ -113,9 +113,9 @@ struct HelpTopicView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Image(systemName: topic.symbol)
                     .font(.system(size: 40))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Theme.accent)
                     .frame(width: 80, height: 80)
-                    .background(Color.accentColor.opacity(0.15), in: .rect(cornerRadius: 22))
+                    .background(Theme.accent.opacity(0.15), in: .rect(cornerRadius: 22))
                     .accessibilityHidden(true)
                 Text(topic.short)
                     .font(.detailTitle)

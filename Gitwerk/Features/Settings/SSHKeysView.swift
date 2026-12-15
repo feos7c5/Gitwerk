@@ -94,10 +94,10 @@ struct SSHKeysView: View {
                 Label("Neuen Schlüssel erzeugen", systemImage: "plus.circle")
             }
             Button { startImport() } label: {
-                Label("Schlüssel einfügen …", systemImage: "doc.on.clipboard")
+                Label("Schlüssel einfügen", systemImage: "doc.on.clipboard")
             }
             Button { showFileImporter = true } label: {
-                Label("Schlüsseldatei importieren …", systemImage: "folder")
+                Label("Schlüsseldatei importieren", systemImage: "folder")
             }
         } footer: {
             Text("Unterstützt: Ed25519, ECDSA (P-256/384/521) und RSA (Anmeldung mit rsa-sha2-512) – im OpenSSH-, PKCS#1-, SEC1- oder PKCS#8-Format, auch mit Passphrase. Alle Schlüssel werden beim Verbinden der Reihe nach angeboten.")

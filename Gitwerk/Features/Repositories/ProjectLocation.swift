@@ -35,7 +35,7 @@ struct StorageLocationSection: View {
 
     private var folderTitle: String {
         if case .folder(let url) = location { return "Eigener Ordner: \(url.lastPathComponent)" }
-        return "Eigener Ordner …"
+        return "Eigener Ordner"
     }
 
     @ViewBuilder

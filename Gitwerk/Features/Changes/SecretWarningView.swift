@@ -81,6 +81,7 @@ struct SecretWarningView: View {
                         Text("Abbrechen und prüfen").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
                     .controlSize(.large)
                     Button(role: .destructive) {
                         dismiss()

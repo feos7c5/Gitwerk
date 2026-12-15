@@ -107,22 +107,22 @@ struct WorkspaceView: View {
     @ViewBuilder
     private var addMenuItems: some View {
         Button { showClone = true } label: {
-            Label("Vom Server klonen …", systemImage: "arrow.down.circle")
+            Label("Vom Server klonen", systemImage: "arrow.down.circle")
         }
         Button { showCreate = true } label: {
-            Label("Neues Projekt …", systemImage: "plus.square.on.square")
+            Label("Neues Projekt", systemImage: "plus.square.on.square")
         }
         .keyboardShortcut("n", modifiers: .command)
         Button { showOpenFolder = true } label: {
-            Label("Vorhandenen Ordner öffnen …", systemImage: "folder")
+            Label("Ordner öffnen", systemImage: "folder")
         }
         .keyboardShortcut("o", modifiers: .command)
         Divider()
         Button { showImporter = true } label: {
-            Label("Projekt-Datei importieren (.tar)", systemImage: "shippingbox")
+            Label("Archiv importieren", systemImage: "shippingbox")
         }
         Button { showReceive = true } label: {
-            Label("Von Gerät in der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
+            Label("Aus der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
         }
     }
 
@@ -183,7 +183,7 @@ struct WorkspaceView: View {
         }
         #endif
         Button { sharing = repo } label: {
-            Label("Offline teilen (AirDrop, in der Nähe) …", systemImage: "airplayaudio")
+            Label("Offline teilen", systemImage: "airplayaudio")
         }
         if !repo.isLinked {
             Button {

@@ -160,7 +160,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .rebase:
             "Statt eines Merge-Commits werden deine Commits neu oben drauf gesetzt. Das ergibt einen geraden Verlauf. Bereits hochgeladene Commits danach nur mit Force-Push aktualisieren."
         case .interactiveRebase:
-            "Im Verlauf einen Commit lange drücken → „Ab hier interaktiv bearbeiten“. Für jeden Commit wählst du: Behalten, Nachricht ändern, Zusammenfassen, Einfließen lassen oder Entfernen. Reihenfolge per Ziehen ändern. Bei Konflikten pausiert Gitwerk und erklärt die nächsten Schritte. Mit „Rebase rückgängig“ im Verlauf stellst du den alten Stand wieder her."
+            "Im Verlauf einen Commit lange drücken → „Ab hier bearbeiten“. Für jeden Commit wählst du: Behalten, Nachricht ändern, Zusammenfassen, Einfließen lassen oder Entfernen. Reihenfolge per Ziehen ändern. Bei Konflikten pausiert Gitwerk und erklärt die nächsten Schritte. Mit „Rebase rückgängig“ im Verlauf stellst du den alten Stand wieder her."
         case .cherryPick:
             "Im Verlauf einen Commit lange drücken → „Cherry-Pick“. Der Commit wird auf deinen aktuellen Branch übertragen."
         case .revert:
@@ -174,9 +174,9 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .ssh:
             "Einstellungen → Konten → SSH-Schlüssel → „Neuen Schlüssel erzeugen“. Dann „Öffentlichen Schlüssel kopieren“ und beim Anbieter unter „SSH Keys“ einfügen. Vorhandene Schlüssel kannst du importieren – auch mit Passphrase."
         case .submodule:
-            "Gitwerk lädt Submodule beim Klonen automatisch mit. Unter „Remotes, Submodule & LFS“ kannst du sie aktualisieren und einzeln öffnen."
+            "Gitwerk lädt Submodule beim Klonen automatisch mit. Unter „Remotes & Submodule“ kannst du sie aktualisieren und einzeln öffnen."
         case .lfs:
-            "Unter „Remotes, Submodule & LFS“ legst du fest, welche Dateitypen (z. B. *.psd) per LFS verwaltet werden. Der Rest passiert automatisch."
+            "Unter „Remotes & Submodule“ legst du fest, welche Dateitypen (z. B. *.psd) per LFS verwaltet werden. Der Rest passiert automatisch."
         case .forcePush:
             "Achtung: Wer schon mit den alten Commits arbeitet, bekommt Probleme. Nutze Force-Push nur auf eigenen Branches."
         case .pullRequest:
@@ -198,7 +198,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .ai:
             "Die KI läuft vollständig auf deinem Gerät – deine Daten verlassen es nicht. Du brauchst ein Gerät mit Apple Intelligence. Vorschläge immer kurz prüfen, bevor du sie übernimmst."
         case .offlineSync:
-            "Im Repository „…“ → „Offline teilen“. Als Datei geht es per AirDrop, Nachrichten oder USB-Stick. „An Gerät in der Nähe“ sendet direkt – das andere Gerät tippt dazu unter Repositories auf „+“ → „Von Gerät in der Nähe empfangen“. Gibt es das Repository dort schon, erscheinen die empfangenen Branches als eigener Remote und können gemergt werden."
+            "Im Repository „…“ → „Offline teilen“. Als Datei geht es per AirDrop, Nachrichten oder USB-Stick. „An Gerät in der Nähe“ sendet direkt – das andere Gerät tippt dazu unter Repositories auf „+“ → „Aus der Nähe empfangen“. Gibt es das Repository dort schon, erscheinen die empfangenen Branches als eigener Remote und können gemergt werden."
         case .backgroundFetch:
             "Einstellungen → Git → „Im Hintergrund nach Neuem suchen“. Wann genau das passiert, entscheidet iOS – meist mehrmals am Tag. Ein Tipp auf die Mitteilung öffnet das Repository."
         case .preview:
@@ -247,7 +247,7 @@ struct HelpGuide: Identifiable {
         ]),
         HelpGuide(id: "cleanup", title: "Verlauf aufräumen", symbol: "list.bullet.indent", steps: [
             "Im „Verlauf“ den ältesten Commit lange drücken, den du ändern willst.",
-            "„Ab hier interaktiv bearbeiten“ wählen.",
+            "„Ab hier bearbeiten“ wählen.",
             "Pro Commit festlegen, was passieren soll, und bei Bedarf die Reihenfolge ziehen.",
             "„Ausführen“ tippen. Hat sich etwas falsch angefühlt? „Rebase rückgängig“ im Verlauf stellt alles wieder her.",
         ]),
@@ -265,7 +265,7 @@ struct HelpGuide: Identifiable {
             "Wenn alle Prüfungen grün sind: Pull Request öffnen → „Mergen“.",
         ]),
         HelpGuide(id: "share", title: "Ohne Internet weitergeben", symbol: "airplayaudio", steps: [
-            "Auf dem Empfänger-Gerät: Repositories → „+“ → „Von Gerät in der Nähe empfangen“.",
+            "Auf dem Empfänger-Gerät: Repositories → „+“ → „Aus der Nähe empfangen“.",
             "Auf deinem Gerät: Repository öffnen → „…“ → „Offline teilen“.",
             "Das andere Gerät in der Liste antippen. Dort „Annehmen“ tippen.",
             "Alternativ „Als Datei verpacken“ und per AirDrop senden.",

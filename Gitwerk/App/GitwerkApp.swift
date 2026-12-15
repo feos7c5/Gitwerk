@@ -26,7 +26,7 @@ struct GitwerkApp: App {
                 .environment(settings)
                 .environment(credentials)
                 .appAppearance(settings.appearance)
-                .gitwerkTint(settings.accent.color)
+                .gitwerkStyle()
                 .onAppear {
                     NearbySync.shared.store = store
                     NotificationDelegate.shared.openURL = { url in store.handle(url: url) }
@@ -60,7 +60,7 @@ struct GitwerkApp: App {
                 .environment(settings)
                 .environment(credentials)
                 .appAppearance(settings.appearance)
-                .gitwerkTint(settings.accent.color)
+                .gitwerkStyle()
             } else {
                 ContentUnavailableView("Kein Repository", systemImage: "square.stack.3d.up.slash")
             }

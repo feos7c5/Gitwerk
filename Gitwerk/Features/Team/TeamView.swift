@@ -171,7 +171,7 @@ struct TeamView: View {
             Button {
                 showCreatePull = true
             } label: {
-                Label("Neuer \(forge.kind.pullRequestName) …", systemImage: "plus.circle.fill")
+                Label("Neuer \(forge.kind.pullRequestName)", systemImage: "plus.circle.fill")
             }
             .disabled(!team.isAuthenticated || model.head.branchName == nil)
         }
@@ -206,7 +206,7 @@ struct TeamView: View {
             Button {
                 showCreateIssue = true
             } label: {
-                Label("Neues Issue …", systemImage: "plus.circle.fill")
+                Label("Neues Issue", systemImage: "plus.circle.fill")
             }
             .disabled(!team.isAuthenticated)
         }
@@ -325,7 +325,7 @@ struct IssueRow: View {
                         Text(label)
                             .font(.badge)
                             .padding(.horizontal, 6)
-                            .background(Color.accentColor.opacity(0.15), in: .capsule)
+                            .background(Theme.accent.opacity(0.15), in: .capsule)
                     }
                     Spacer()
                     if issue.commentCount > 0 {

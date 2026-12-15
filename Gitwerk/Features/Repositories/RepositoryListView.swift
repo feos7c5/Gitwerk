@@ -86,7 +86,7 @@ struct RepositoryListView: View {
         }
         #endif
         Button { sharing = repo } label: {
-            Label("Offline teilen (AirDrop, in der Nähe) …", systemImage: "airplayaudio")
+            Label("Offline teilen", systemImage: "airplayaudio")
         }
         if !repo.isLinked {
             Button { startRename(repo) } label: { Label("Umbenennen", systemImage: "pencil") }
@@ -105,21 +105,21 @@ struct RepositoryListView: View {
     private var addMenu: some View {
         Menu {
             Button { showClone = true } label: {
-                Label("Vom Server klonen …", systemImage: "arrow.down.circle")
+                Label("Vom Server klonen", systemImage: "arrow.down.circle")
             }
             Button { showCreate = true } label: {
-                Label("Neues Projekt …", systemImage: "plus.square.on.square")
+                Label("Neues Projekt", systemImage: "plus.square.on.square")
             }
             .keyboardShortcut("n", modifiers: .command)
             Button { showOpenFolder = true } label: {
-                Label("Vorhandenen Ordner öffnen …", systemImage: "folder")
+                Label("Ordner öffnen", systemImage: "folder")
             }
             Divider()
             Button { showImporter = true } label: {
-                Label("Repository-Datei importieren (.tar)", systemImage: "shippingbox")
+                Label("Archiv importieren", systemImage: "shippingbox")
             }
             Button { showReceive = true } label: {
-                Label("Von Gerät in der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
+                Label("Aus der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
             }
         } label: {
             Label("Hinzufügen", systemImage: "plus")
@@ -324,9 +324,9 @@ extension RepositoryRow {
         } else {
             Image(systemName: "externaldrive.connected.to.line.below.fill")
                 .font(.title3)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
                 .frame(width: 40, height: 40)
-                .background(Color.accentColor.opacity(0.15), in: .rect(cornerRadius: 10))
+                .background(Theme.accent.opacity(0.15), in: .rect(cornerRadius: 10))
         }
     }
 }

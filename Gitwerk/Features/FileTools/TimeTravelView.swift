@@ -183,6 +183,7 @@ struct TimeTravelView: View {
                     isPlaying.toggle()
                 } label: { Image(systemName: isPlaying ? "pause.fill" : "play.fill") }
                 .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
                 Button {
                     withAnimation { position = min(position + 1, Double(history.count - 1)) }
                 } label: { Image(systemName: "forward.fill") }

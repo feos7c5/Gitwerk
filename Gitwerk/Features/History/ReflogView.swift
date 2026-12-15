@@ -72,7 +72,7 @@ struct ReflogView: View {
                     Button("Hierhin", systemImage: "clock.arrow.circlepath") {
                         pending = PendingJump(sha: entry.newID, description: entry.title)
                     }
-                    .tint(.accentColor)
+                    .tint(Theme.accent)
                 }
             }
             .contextMenu {
@@ -123,7 +123,7 @@ private struct TimelineRow: View {
             VStack(spacing: 0) {
                 Image(systemName: entry.systemImage)
                     .font(.title3)
-                    .foregroundStyle(isCurrent ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isCurrent ? Theme.accent : Color.secondary)
                     .frame(width: 28, height: 28)
                 if !isLast {
                     Rectangle()
@@ -142,7 +142,7 @@ private struct TimelineRow: View {
                             .font(.badge)
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .foregroundStyle(.white)
-                            .background(Color.accentColor, in: .capsule)
+                            .background(Theme.accent, in: .capsule)
                     }
                 }
                 HStack(spacing: 6) {

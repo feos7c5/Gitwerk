@@ -111,7 +111,7 @@ struct GlassSectionPicker<Item: Hashable & Identifiable>: View {
     private func itemLabel(_ item: Item, isSelected: Bool) -> some View {
         let variant: SymbolVariants = isSelected ? .fill : .none
         let weight: Font.Weight = isSelected ? .semibold : .regular
-        let color: Color = isSelected ? Color.accentColor : Color.primary
+        let color: Color = isSelected ? Theme.accent : Color.primary
         return VStack(spacing: 2) {
             Image(systemName: systemImage(item))
                 .font(.system(size: 17, weight: .semibold))
@@ -134,7 +134,7 @@ struct GlassSectionPicker<Item: Hashable & Identifiable>: View {
         if isSelected {
             Capsule()
                 .fill(.clear)
-                .glassEffect(.regular.tint(Color.accentColor.opacity(0.22)).interactive(), in: .capsule)
+                .glassEffect(.regular.tint(Theme.accent.opacity(0.22)).interactive(), in: .capsule)
                 .glassEffectID("selection", in: glassNamespace)
         }
     }
@@ -289,7 +289,7 @@ enum FileIcon {
     }
 
     static func color(for name: String, isDirectory: Bool) -> Color {
-        if isDirectory { return .accentColor }
+        if isDirectory { return Theme.accent }
         switch (name as NSString).pathExtension.lowercased() {
         case "swift": return .orange
         case "md", "markdown", "txt": return .secondary

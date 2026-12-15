@@ -92,13 +92,13 @@ struct RemotesView: View {
                 Button {
                     Task { await model.updateSubmodules() }
                 } label: {
-                    Label("Alle initialisieren & aktualisieren", systemImage: "square.stack.3d.down.right")
+                    Label("Alle aktualisieren", systemImage: "square.stack.3d.down.right")
                 }
                 .disabled(model.isBusy)
                 Button {
                     Task { await model.syncSubmodules() }
                 } label: {
-                    Label("URLs aus .gitmodules synchronisieren", systemImage: "arrow.triangle.2.circlepath")
+                    Label("URLs synchronisieren", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
         } header: {
@@ -117,7 +117,7 @@ struct RemotesView: View {
             Button { Task { await model.updateSubmodules(only: submodule.name) } } label: {
                 Label("Aktualisieren", systemImage: "arrow.clockwise")
             }
-            .tint(.accentColor)
+            .tint(Theme.accent)
         }
     }
 
@@ -138,7 +138,7 @@ struct RemotesView: View {
                 lfsPattern = ""
                 showLFSPattern = true
             } label: {
-                Label("Dateityp mit LFS verwalten …", systemImage: "plus")
+                Label("Dateityp mit LFS verwalten", systemImage: "plus")
             }
         } header: {
             Text("Git LFS")

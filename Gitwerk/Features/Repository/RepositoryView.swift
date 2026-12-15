@@ -114,14 +114,10 @@ struct RepositoryView: View {
     var body: some View {
         withLifecycle(withDialogs(withSheets(withChrome(sectionContent))))
             .focusedSceneValue(\.repositoryModel, model)
-            .gitwerkTint(projectTint)
+            .gitwerkStyle()
     }
 
     /// Mit „Projektfarben“ bekommt jedes Projekt seine eigene Akzentfarbe.
-    private var projectTint: Color {
-        settings.projectColors ? ProjectColor.color(for: model.name) : settings.accent.color
-    }
-
     @ViewBuilder
     private var sectionContent: some View {
         switch section {
@@ -336,7 +332,7 @@ struct RepositoryView: View {
                 Label("Push", systemImage: "arrow.up.circle")
             }
             Button(role: .destructive) { confirmForcePush = true } label: {
-                Label("Force-Push …", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
+                Label("Force-Push", systemImage: "exclamationmark.arrow.triangle.2.circlepath")
             }
         }
         .disabled(model.isBusy || model.remotes.isEmpty)
@@ -345,7 +341,7 @@ struct RepositoryView: View {
     private var moreSection: some View {
         Section {
             Button { showCommit = true } label: {
-                Label("Commit …", systemImage: "checkmark.circle")
+                Label("Commit", systemImage: "checkmark.circle")
             }
             NavigationLink(value: RepositoryRoute.reflog) {
                 Label("Rückgängig-Verlauf", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
@@ -356,7 +352,7 @@ struct RepositoryView: View {
                 }
             }
             Button { showShare = true } label: {
-                Label("Offline teilen (AirDrop, in der Nähe) …", systemImage: "airplayaudio")
+                Label("Offline teilen", systemImage: "airplayaudio")
             }
             if supportsMultipleWindows {
                 Button { openWindow(id: "repository", value: model.url) } label: {
@@ -364,10 +360,10 @@ struct RepositoryView: View {
                 }
             }
             Button { showTargets = true } label: {
-                Label("Sync-Ziele …", systemImage: "point.3.connected.trianglepath.dotted")
+                Label("Sync-Ziele", systemImage: "point.3.connected.trianglepath.dotted")
             }
             Button { showRemotes = true } label: {
-                Label("Remotes, Submodule & LFS", systemImage: "network")
+                Label("Remotes & Submodule", systemImage: "network")
             }
             Button { helpTopic = section.helpTopic } label: {
                 Label("Was ist „\(section.title)“?", systemImage: "questionmark.circle")
@@ -398,7 +394,7 @@ struct RepositoryView: View {
         }
         if model.head.state != .none {
             Button(role: .destructive) { Task { await model.abortMerge() } } label: {
-                Label("Laufenden Vorgang abbrechen", systemImage: "xmark.octagon")
+                Label("Vorgang abbrechen", systemImage: "xmark.octagon")
             }
         }
     }

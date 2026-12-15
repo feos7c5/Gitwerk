@@ -213,8 +213,8 @@ struct HistoryView: View {
         Button { UIPasteboard.general.string = commit.id } label: { Label("SHA kopieren", systemImage: "doc.on.doc") }
         Button { UIPasteboard.general.string = commit.message } label: { Label("Nachricht kopieren", systemImage: "text.quote") }
         Divider()
-        Button { newName = ""; branchFrom = commit } label: { Label("Branch hier erstellen …", systemImage: "arrow.triangle.branch") }
-        Button { newName = ""; tagMessage = ""; tagAt = commit } label: { Label("Tag erstellen …", systemImage: "tag") }
+        Button { newName = ""; branchFrom = commit } label: { Label("Branch hier erstellen", systemImage: "arrow.triangle.branch") }
+        Button { newName = ""; tagMessage = ""; tagAt = commit } label: { Label("Tag erstellen", systemImage: "tag") }
         Button { Task { await model.checkoutDetached(commit) } } label: {
             Label("Auschecken (losgelöst)", systemImage: "arrow.uturn.right")
         }
@@ -223,14 +223,14 @@ struct HistoryView: View {
             Label("Cherry-Pick auf \(model.head.displayName)", systemImage: "arrow.right.doc.on.clipboard")
         }
         Button { squashTarget = commit } label: {
-            Label("Bis HEAD zusammenfassen (Squash) …", systemImage: "rectangle.compress.vertical")
+            Label("Bis HEAD squashen", systemImage: "rectangle.compress.vertical")
         }
         Button { Task { await startInteractiveRebase(from: commit) } } label: {
-            Label("Ab hier interaktiv bearbeiten …", systemImage: "list.bullet.indent")
+            Label("Ab hier bearbeiten", systemImage: "list.bullet.indent")
         }
-        Button { revertTarget = commit } label: { Label("Revert …", systemImage: "arrow.uturn.backward") }
+        Button { revertTarget = commit } label: { Label("Revert", systemImage: "arrow.uturn.backward") }
         Button(role: .destructive) { resetTarget = commit } label: {
-            Label("Branch hierher zurücksetzen …", systemImage: "arrow.counterclockwise")
+            Label("Hierher zurücksetzen", systemImage: "arrow.counterclockwise")
         }
     }
 }
@@ -244,10 +244,10 @@ struct CommitRow: View {
         HStack(alignment: .top, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(isHead ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .fill(isHead ? Theme.accent : Color.secondary.opacity(0.4))
                     .frame(width: 12, height: 12)
                 if commit.isMerge {
-                    Circle().stroke(Color.accentColor, lineWidth: 2).frame(width: 18, height: 18)
+                    Circle().stroke(Theme.accent, lineWidth: 2).frame(width: 18, height: 18)
                 }
             }
             .frame(width: 20)
@@ -262,7 +262,7 @@ struct CommitRow: View {
                                     .font(.badge)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
-                                    .glassEffect(.regular.tint(Color.accentColor.opacity(0.2)), in: .capsule)
+                                    .glassEffect(.regular.tint(Theme.accent.opacity(0.2)), in: .capsule)
                             }
                         }
                     }

@@ -46,7 +46,7 @@ struct IssueDetailView: View {
                     ForEach(issue.labels, id: \.self) { label in
                         Text(label).font(.badge)
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Color.accentColor.opacity(0.15), in: .capsule)
+                            .background(Theme.accent.opacity(0.15), in: .capsule)
                     }
                 }
                 Text(issue.title).font(.detailTitle)
@@ -69,7 +69,7 @@ struct IssueDetailView: View {
         Section("Unterhaltung (\(comments.count))") {
             ForEach(comments) { CommentRow(comment: $0) }
             HStack(alignment: .bottom) {
-                TextField("Kommentar schreiben …", text: $newComment, axis: .vertical)
+                TextField("Kommentar schreiben", text: $newComment, axis: .vertical)
                     .lineLimit(1...6)
                 Button {
                     Task { await sendComment() }

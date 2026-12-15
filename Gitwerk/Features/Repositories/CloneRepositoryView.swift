@@ -127,7 +127,7 @@ struct CloneRepositoryView: View {
                 Button {
                     showAccountEditor = true
                 } label: {
-                    Label("Mit \(host) verbinden (für private Projekte)", systemImage: "person.crop.circle.badge.plus")
+                    Label("Mit \(host) verbinden", systemImage: "person.crop.circle.badge.plus")
                 }
             }
         }
@@ -195,7 +195,7 @@ struct NewRepositoryView: View {
             Form {
                 Section {
                     Button { showOpenFolder = true } label: {
-                        Label("Vorhandenen Ordner verwenden …", systemImage: "folder.badge.gearshape")
+                        Label("Vorhandenen Ordner verwenden", systemImage: "folder.badge.gearshape")
                     }
                 } footer: {
                     Text("Deine Dateien liegen schon in einem Ordner? Wähle ihn aus – ist dort schon Git drin, wird das Projekt einfach geöffnet, sonst richtet Gitwerk Git darin ein.")

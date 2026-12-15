@@ -170,7 +170,7 @@ struct GraphCell: View {
         }
         if isHead {
             let ring = Path(ellipseIn: dotRect.insetBy(dx: -3, dy: -3))
-            context.stroke(ring, with: .color(Color.accentColor), lineWidth: 1.5)
+            context.stroke(ring, with: .color(Theme.accent), lineWidth: 1.5)
         }
     }
 }
@@ -245,7 +245,7 @@ struct CommitGraphView: View {
 
     private func branchChip(_ branch: BranchInfo) -> some View {
         let symbol = branch.isHead ? "checkmark.circle.fill" : "arrow.triangle.branch"
-        let tint: Color = branch.isHead ? Color.accentColor.opacity(0.35) : .clear
+        let tint: Color = branch.isHead ? Theme.accent.opacity(0.35) : .clear
         return Label(branch.name, systemImage: symbol)
             .font(.badge)
             .padding(.horizontal, 10)
@@ -290,7 +290,7 @@ struct CommitGraphView: View {
     }
 
     private func graphRow(_ commit: CommitInfo, row: GraphRow, tips: [BranchInfo]) -> some View {
-        let highlight: Color? = targetedID == commit.id ? Color.accentColor.opacity(0.15) : nil
+        let highlight: Color? = targetedID == commit.id ? Theme.accent.opacity(0.15) : nil
         return NavigationLink(value: RepositoryRoute.commit(commit)) {
             HStack(spacing: 8) {
                 GraphCell(row: row, isHead: commit.id == headID, isMerge: commit.isMerge, maxLanes: maxLanes)

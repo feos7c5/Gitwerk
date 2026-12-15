@@ -34,7 +34,7 @@ struct ShareRepositoryView: View {
         Section {
             if let archive {
                 ShareLink(item: archive) {
-                    Label("Datei teilen (AirDrop, Nachrichten, Dateien …)", systemImage: "square.and.arrow.up")
+                    Label("Datei teilen", systemImage: "square.and.arrow.up")
                 }
                 LabeledContent("Größe", value: archiveSize(archive))
             } else if let exportProgress {
@@ -73,7 +73,7 @@ struct ShareRepositoryView: View {
         } header: {
             Text("An Gerät in der Nähe")
         } footer: {
-            Text("Auf dem anderen Gerät Gitwerk öffnen und unter Repositories → „…“ → „Von Gerät in der Nähe empfangen“ tippen. Die Übertragung läuft verschlüsselt direkt zwischen den Geräten – ohne Internet.")
+            Text("Auf dem anderen Gerät Gitwerk öffnen und unter Repositories → „…“ → „Aus der Nähe empfangen“ tippen. Die Übertragung läuft verschlüsselt direkt zwischen den Geräten – ohne Internet.")
         }
     }
 
