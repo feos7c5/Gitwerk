@@ -23,7 +23,6 @@ struct RepositoryListView: View {
         withStoreObservers(
             NavigationStack(path: $path) {
                 withBanner(withDialogs(withSheets(withToolbar(listContent))))
-                    .coachMarks(.repositories(isEmpty: store.repositories.isEmpty))
             }
         )
     }

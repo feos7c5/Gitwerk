@@ -23,7 +23,6 @@ struct RepositoryStatusBar: View {
                     targetMenu
                 }
                 syncButton
-                    .coachMarkTarget("sync")
                 Spacer(minLength: 0)
                 if model.status.count > 0 {
                     commitButton

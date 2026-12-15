@@ -83,7 +83,6 @@ struct WorkspaceView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { sidebarHeader }
         .safeAreaInset(edge: .bottom, spacing: 0) { sidebarFooter }
-        .coachMarks(.sidebar)
     }
 
     /// Wirkt wie ein Toolbar-Knopf: Glas, aber Textfarbe statt Akzentfarbe.
@@ -100,7 +99,6 @@ struct WorkspaceView: View {
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
         .glassEffect(.regular.interactive(), in: .capsule)
-        .coachMarkTarget("sidebarAdd")
         .padding(.horizontal, 14)
         .padding(.top, 4)
         .padding(.bottom, 8)
@@ -132,11 +130,9 @@ struct WorkspaceView: View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 footerButton(.settings, symbol: "gearshape", title: "Einstellungen", showsTitle: true)
-                    .coachMarkTarget("sidebarSettings")
                 Spacer(minLength: 0)
                 footerButton(.search, symbol: "magnifyingglass", title: "Suchen")
                 footerButton(.help, symbol: "questionmark", title: "Hilfe")
-                    .coachMarkTarget("sidebarHelp")
             }
         }
         .padding(.horizontal, 14)

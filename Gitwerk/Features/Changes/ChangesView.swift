@@ -13,7 +13,6 @@ struct ChangesView: View {
 
     var body: some View {
         withSheets(withToolbar(listContent))
-            .coachMarks(.changes)
     }
 
     private var listContent: some View {
@@ -261,7 +260,6 @@ struct ChangesView: View {
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
                     .disabled(model.isBusy)
-                    .coachMarkTarget("commit")
                 }
                 .padding(.bottom, 4)
             }

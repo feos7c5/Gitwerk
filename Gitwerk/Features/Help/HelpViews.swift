@@ -44,16 +44,6 @@ struct HelpView: View {
             if !topics.isEmpty {
                 topicsSection
             }
-            if query.isEmpty {
-                Section {
-                    Button {
-                        CoachMarks.resetAll()
-                        dismiss()
-                    } label: {
-                        Label("Tipps erneut zeigen", systemImage: "hand.point.up.left")
-                    }
-                }
-            }
         }
     }
 

@@ -115,7 +115,6 @@ struct RepositoryView: View {
         withLifecycle(withDialogs(withSheets(withChrome(sectionContent))))
             .focusedSceneValue(\.repositoryModel, model)
             .gitwerkTint(projectTint)
-            .coachMarks(.repository)
     }
 
     /// Mit „Projektfarben“ bekommt jedes Projekt seine eigene Akzentfarbe.
@@ -161,7 +160,6 @@ struct RepositoryView: View {
                                title: { $0.title }, systemImage: { $0.systemImage },
                                badge: { badge(for: $0) })
                 .background { shortcutButtons }
-                .coachMarkTarget("sections")
         }
         .padding(.bottom, 6)
         .animation(.spring(duration: 0.3), value: model.activity)

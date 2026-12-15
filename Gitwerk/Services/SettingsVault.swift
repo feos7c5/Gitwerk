@@ -23,7 +23,7 @@ enum SettingsVault {
     ]
     /// Alle Schlüssel mit diesen Anfängen (pro Server bzw. Ordner).
     private static let prefixes: [String] = [
-        "oauth.client.", "forgeKind.", "folderTarget.bookmark.", "coachmarks.seen.",
+        "oauth.client.", "forgeKind.", "folderTarget.bookmark.",
     ]
 
     private static let lock = NSLock()

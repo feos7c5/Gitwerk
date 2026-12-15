@@ -93,7 +93,7 @@ struct RootView: View {
         layout
             .task { await store.refresh() }
             .task { await macPeriodicFetch() }
-            // Erstinstallation: direkt in die App, die Tipps (Pfeile) erklären vor Ort.
+            // Erstinstallation: direkt in die App.
             // Nach einem Update: einmalig „Neu in Gitwerk …“.
             .onAppear(perform: checkWhatsNew)
             .sheet(item: $whatsNew, onDismiss: { lastSeenVersion = WhatsNew.currentVersion }) { sheet in
