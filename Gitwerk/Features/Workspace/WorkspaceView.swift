@@ -10,7 +10,7 @@ enum SidebarItem: Hashable {
 }
 
 /// iPad und Mac: links alle Projekte, rechts das geöffnete Projekt.
-/// Einstellungen, Suche und Hilfe sitzen unten in der Seitenleiste – immer erreichbar, nie im Weg.
+/// Suche, Einstellungen und Hilfe sind normale Einträge der Seitenleiste, „+“ sitzt in der Leiste oben.
 struct WorkspaceView: View {
     @Environment(\.repositoryStore) private var store
     @Environment(\.appSettings) private var settings
@@ -58,50 +58,36 @@ struct WorkspaceView: View {
                     CloneProgressRow(job: job)
                 }
             }
-            Section {
+            Section("Projekte") {
+                if store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading {
+                    Text("Über „+“ holst du ein Projekt vom Server, legst ein neues an oder öffnest einen Ordner.")
+                        .font(.note)
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(store.repositories) { repo in
                     SidebarRepositoryRow(summary: repo, showsProjectColor: settings.projectColors)
                         .tag(SidebarItem.repository(repo.url))
                         .contextMenu { repositoryMenu(repo) }
                 }
-            } header: {
-                if !store.repositories.isEmpty {
-                    Text("Projekte")
-                }
+            }
+            Section("Gitwerk") {
+                Label("Suchen", systemImage: "magnifyingglass").tag(SidebarItem.search)
+                Label("Einstellungen", systemImage: "gearshape").tag(SidebarItem.settings)
+                Label("Hilfe", systemImage: "questionmark.circle").tag(SidebarItem.help)
             }
         }
         .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background(Theme.sidebar)
         .navigationTitle("Gitwerk")
         .refreshable { await store.refresh() }
-        .overlay {
-            if store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading {
-                ContentUnavailableView("Noch keine Projekte", systemImage: "square.stack.3d.up.slash",
-                                       description: Text("Hol dir oben ein Projekt vom Server oder leg ein neues an."))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    addMenuItems
+                } label: {
+                    Label("Projekt hinzufügen", systemImage: "plus")
+                }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { sidebarHeader }
-        .safeAreaInset(edge: .bottom, spacing: 0) { sidebarFooter }
-    }
-
-    /// Wirkt wie ein Toolbar-Knopf: Glas, aber Textfarbe statt Akzentfarbe.
-    private var sidebarHeader: some View {
-        Menu {
-            addMenuItems
-        } label: {
-            Label("Projekt hinzufügen", systemImage: "plus")
-                .frame(maxWidth: .infinity)
-                .frame(height: 38)
-                .contentShape(.capsule)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .padding(.horizontal, 14)
-        .padding(.top, 4)
-        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -123,50 +109,6 @@ struct WorkspaceView: View {
         }
         Button { showReceive = true } label: {
             Label("Aus der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
-        }
-    }
-
-    private var sidebarFooter: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                footerButton(.settings, symbol: "gearshape", title: "Einstellungen", showsTitle: true)
-                Spacer(minLength: 0)
-                footerButton(.search, symbol: "magnifyingglass", title: "Suchen")
-                footerButton(.help, symbol: "questionmark", title: "Hilfe")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-    }
-
-    private func footerButton(_ item: SidebarItem, symbol: String, title: String, showsTitle: Bool = false) -> some View {
-        let isSelected = selection == item
-        // Ausgewählt: leicht abgedunkeltes Glas statt Akzentfarbe – Text bleibt in Textfarbe.
-        let glass: Glass = isSelected ? .regular.tint(Color.primary.opacity(0.15)).interactive() : .regular.interactive()
-        return Button {
-            selection = item
-        } label: {
-            footerLabel(symbol: symbol, title: title, showsTitle: showsTitle)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .glassEffect(glass, in: .capsule)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .help(title)
-    }
-
-    @ViewBuilder
-    private func footerLabel(symbol: String, title: String, showsTitle: Bool) -> some View {
-        if showsTitle {
-            Label(title, systemImage: symbol)
-                .padding(.horizontal, 14)
-                .frame(height: 38)
-                .contentShape(.capsule)
-        } else {
-            Image(systemName: symbol)
-                .frame(width: 38, height: 38)
-                .contentShape(.circle)
         }
     }
 
@@ -306,6 +248,10 @@ struct WorkspaceView: View {
             .onChange(of: selection) { _, newValue in
                 if case .repository(let url)? = newValue {
                     lastRepositoryName = url.lastPathComponent
+                    // Wird das Fenster schmal, bleibt dasselbe Projekt offen.
+                    store.openRepository = url
+                } else {
+                    store.openRepository = nil
                 }
                 // Zähler in der Seitenleiste aktualisieren
                 Task { await store.refresh() }
@@ -340,6 +286,11 @@ struct WorkspaceView: View {
     }
 
     private func restoreLastRepository() {
+        if !didRestore, selection == nil, let current = store.openRepository {
+            didRestore = true
+            selection = .repository(current)
+            return
+        }
         guard !didRestore, selection == nil, !lastRepositoryName.isEmpty else { return }
         guard let match = store.repositories.first(where: { $0.url.lastPathComponent == lastRepositoryName }) else { return }
         didRestore = true
@@ -526,7 +477,7 @@ struct WorkspaceOverview: View {
             .contentShape(.rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 20))
     }
 
     private func cardFooter(_ repo: RepositorySummary) -> some View {

@@ -99,6 +99,8 @@ struct RepositoryView: View {
     @State private var showRemotes = false
     @State private var showTargets = false
     @State private var showCommit = false
+    @State private var showNewBranch = false
+    @State private var newBranchName = ""
     @State private var confirmForcePush = false
     @State private var helpTopic: HelpTopic?
     @State private var showShare = false
@@ -197,14 +199,8 @@ struct RepositoryView: View {
     private func withChrome(_ content: some View) -> some View {
         content
             .navigationTitle(model.name)
-            .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                RepositoryStatusBar(model: model,
-                                    onCommit: { section = .changes; showCommit = true },
-                                    onTargets: { showTargets = true })
-            }
             .safeAreaInset(edge: .bottom, spacing: 0) { activityBar }
             .animation(.spring(duration: 0.3), value: model.activity)
             .navigationDestination(for: RepositoryRoute.self) { route in
@@ -269,8 +265,24 @@ struct RepositoryView: View {
             }
     }
 
+    private func createBranch() {
+        let name = newBranchName.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "-")
+        guard !name.isEmpty else { return }
+        Task { await model.createBranch(name: name, from: nil, checkout: true) }
+    }
+
     private func withDialogs(_ content: some View) -> some View {
         content
+            .alert("Neuer Branch", isPresented: $showNewBranch) {
+                TextField("Name, z. B. neue-funktion", text: $newBranchName)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Abbrechen", role: .cancel) {}
+                Button("Anlegen") { createBranch() }
+            } message: {
+                Text("Zweigt vom aktuellen Stand ab und wechselt gleich dorthin.")
+            }
             .dropDestination(for: URL.self) { urls, _ in
                 // Dateien aus anderen Apps (z. B. Dateien) per Drag & Drop ins Repository kopieren
                 Task { await model.importFiles(urls, into: "") }
@@ -313,12 +325,16 @@ struct RepositoryView: View {
         }
     }
 
-    private var subtitle: String {
-        var parts = [model.head.displayName]
-        if model.head.ahead > 0 { parts.append("↑\(model.head.ahead)") }
-        if model.head.behind > 0 { parts.append("↓\(model.head.behind)") }
-        if let state = model.head.state.label { parts.append(state) }
-        return parts.joined(separator: " · ")
+    /// Überschrift im Menü: wohin synchronisiert wird und wann zuletzt geprüft wurde.
+    private var syncHeader: String {
+        guard let name = model.syncTarget, let remote = model.remotes.first(where: { $0.name == name }) else {
+            return "Synchronisieren"
+        }
+        let title = SyncTargetInfo(remoteURL: remote.url).title
+        let path = model.url.appendingPathComponent(".git/FETCH_HEAD").path
+        let attributes = try? FileManager.default.attributesOfItem(atPath: path)
+        guard let date = attributes?[.modificationDate] as? Date else { return title }
+        return "\(title) · geprüft \(date.relativeDescription)"
     }
 
     @ToolbarContentBuilder
@@ -328,7 +344,15 @@ struct RepositoryView: View {
                 Button("Projekte", systemImage: "chevron.backward", action: onClose)
             }
         }
-        // Pull/Push sitzen gut sichtbar in der Leiste oben im Inhalt (RepositoryStatusBar).
+        ToolbarItem(placement: .principal) {
+            RepositoryTitleMenu(model: model) {
+                newBranchName = ""
+                showNewBranch = true
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            RepositorySyncButton(model: model) { showTargets = true }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 syncSection
@@ -340,7 +364,7 @@ struct RepositoryView: View {
     }
 
     private var syncSection: some View {
-        Section("Synchronisieren") {
+        Section(syncHeader) {
             Button { Task { await model.fetch() } } label: {
                 Label("Fetch (alle Remotes)", systemImage: "arrow.triangle.2.circlepath")
             }

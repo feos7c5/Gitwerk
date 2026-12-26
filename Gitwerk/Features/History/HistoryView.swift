@@ -52,14 +52,11 @@ struct HistoryView: View {
             }
         }
         .toolbar {
-            ToolbarItemGroup(placement: .topBarLeading) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     withAnimation { showGraph.toggle() }
                 } label: {
                     Label(showGraph ? "Liste" : "Graph", systemImage: graphToggleSymbol)
-                }
-                NavigationLink(value: RepositoryRoute.reflog) {
-                    Label("Rückgängig-Verlauf", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                 }
             }
         }
@@ -115,7 +112,7 @@ struct HistoryView: View {
             }
             .toolbar {
                 if model.hasRebaseBackup {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .topBarTrailing) {
                         Button { confirmUndo = true } label: {
                             Label("Rebase rückgängig", systemImage: "arrow.uturn.backward.circle")
                         }
@@ -262,7 +259,7 @@ struct CommitRow: View {
                                     .font(.badge)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
-                                    .glassEffect(.regular.tint(Theme.accent.opacity(0.2)), in: .capsule)
+                                    .background(Theme.accent.opacity(0.2), in: .capsule)
                             }
                         }
                     }

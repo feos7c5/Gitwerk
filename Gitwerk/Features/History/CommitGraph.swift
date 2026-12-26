@@ -158,7 +158,7 @@ struct GraphCell: View {
         }
 
         let center = CGPoint(x: x(row.column), y: mid)
-        let radius: CGFloat = isHead ? 6 : 4.5
+        let radius: CGFloat = isHead ? 4 : 4.5
         let dotRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let dot = Path(ellipseIn: dotRect)
         let dotColor = color(row.color)
@@ -169,7 +169,7 @@ struct GraphCell: View {
             context.fill(dot, with: .color(dotColor))
         }
         if isHead {
-            let ring = Path(ellipseIn: dotRect.insetBy(dx: -3, dy: -3))
+            let ring = Path(ellipseIn: dotRect.insetBy(dx: -2.25, dy: -2.25))
             context.stroke(ring, with: .color(Theme.accent), lineWidth: 1.5)
         }
     }
@@ -212,7 +212,8 @@ struct CommitGraphView: View {
     private var graphList: some View {
         let branchTips = tips
         return List {
-            branchSection
+            // Mit nur einem Branch gibt es nichts zu ziehen.
+            if model.localBranches.count > 1 { branchSection }
             Section {
                 if isLoading {
                     ProgressView().frame(maxWidth: .infinity)
@@ -240,17 +241,19 @@ struct CommitGraphView: View {
             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
         } footer: {
             Text("Ziehe einen Branch auf einen Eintrag mit Branch-Markierung, um zu mergen oder zu rebasen. Ziehe einen Commit auf den obersten Eintrag deines Branches für einen Cherry-Pick.")
+                .font(.rowDetail)
+                .foregroundStyle(.secondary)
         }
     }
 
     private func branchChip(_ branch: BranchInfo) -> some View {
         let symbol = branch.isHead ? "checkmark.circle.fill" : "arrow.triangle.branch"
-        let tint: Color = branch.isHead ? Theme.accent.opacity(0.35) : .clear
+        let fill: Color = branch.isHead ? Theme.accent.opacity(0.35) : Color.secondary.opacity(0.2)
         return Label(branch.name, systemImage: symbol)
             .font(.badge)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+            .background(fill, in: .capsule)
             .draggable("branch:" + branch.name)
     }
 

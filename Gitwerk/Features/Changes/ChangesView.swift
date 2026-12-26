@@ -18,10 +18,21 @@ struct ChangesView: View {
     private var listContent: some View {
         List {
             stateSection
+            commitSection
             conflictsSection
             stagedSection
             unstagedSection
             stashesSection
+        }
+    }
+
+    @ViewBuilder
+    private var commitSection: some View {
+        if showsCommitButton {
+            Section {
+                Button(commitButtonTitle, systemImage: "checkmark.circle") { showCommit = true }
+                    .disabled(model.isBusy)
+            }
         }
     }
 
@@ -249,25 +260,8 @@ struct ChangesView: View {
                                        description: Text("Das Arbeitsverzeichnis entspricht dem letzten Commit."))
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if showsCommitBar {
-                HStack(spacing: 12) {
-                    Button {
-                        showCommit = true
-                    } label: {
-                        Label(commitButtonTitle, systemImage: "checkmark.circle.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .disabled(model.isBusy)
-                }
-                .padding(.bottom, 4)
-            }
-        }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { Task { await model.stageAll() } } label: {
                         Label("Alle stagen", systemImage: "plus.circle")
@@ -336,7 +330,7 @@ struct ChangesView: View {
         model.staged.isEmpty ? "Commit" : "Commit (\(model.staged.count))"
     }
 
-    private var showsCommitBar: Bool {
+    private var showsCommitButton: Bool {
         (!model.status.isEmpty || model.head.state != .none) && model.head.state != .rebase && model.interactiveRebase == nil
     }
 

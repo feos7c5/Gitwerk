@@ -104,10 +104,15 @@ struct RootView: View {
             }
     }
 
+    /// Das iPhone behält auch im Querformat seine Tab-Leiste (große iPhones melden dort „regular“).
+    private var usesSidebar: Bool {
+        sizeClass == .regular && UIDevice.current.userInterfaceIdiom != .phone
+    }
+
     /// iPad und Mac: Seitenleiste mit allen Projekten · iPhone: Tab-Leiste.
     @ViewBuilder
     private var layout: some View {
-        if sizeClass == .regular {
+        if usesSidebar {
             WorkspaceView()
         } else {
             ZStack {

@@ -16,10 +16,10 @@ enum WhatsNew {
         "4.2": [
             WhatsNewItem(symbol: "sidebar.left",
                          title: "Alle Projekte auf einen Blick",
-                         text: "Auf iPad und Mac stehen links jetzt alle Projekte – mit Branch, Änderungen und ↑↓. Einstellungen, Suche und Hilfe sitzen unten in der Seitenleiste."),
+                         text: "Auf iPad und Mac stehen links jetzt alle Projekte – mit Branch, Änderungen und ↑↓. Suche, Einstellungen und Hilfe stehen direkt darunter."),
             WhatsNewItem(symbol: "arrow.triangle.2.circlepath",
                          title: "Ein Knopf zum Synchronisieren",
-                         text: "Oben im Projekt zeigt ein Knopf immer den nächsten Schritt: Pull, wenn es Neues gibt – Push, wenn deine Commits warten – sonst Fetch. Daneben wechselst du den Branch."),
+                         text: "Oben im Projekt zeigt ein Knopf immer den nächsten Schritt: Pull, wenn es Neues gibt – Push, wenn deine Commits warten – sonst Fetch. Den Branch wechselst du über den Titel."),
             WhatsNewItem(symbol: "point.3.connected.trianglepath.dotted",
                          title: "Sync-Ziele pro Projekt",
                          text: "Jedes Projekt synchronisiert, wohin du willst: GitHub & Co., eigener Server per SSH oder ein Ordner in iCloud Drive, auf dem USB-Stick oder NAS. Weitere Ziele werden auf Wunsch bei jedem Push als Backup mitgesichert."),

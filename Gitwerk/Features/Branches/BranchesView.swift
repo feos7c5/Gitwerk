@@ -87,7 +87,7 @@ struct BranchesView: View {
     private func withAlerts(_ content: some View) -> some View {
         content
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     newBranchName = ""
                     checkoutNew = true

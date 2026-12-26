@@ -226,7 +226,7 @@ struct NewRepositoryView: View {
                 }
                 Section {
                 } footer: {
-                    Text("Wohin synchronisiert wird (GitHub, eigener Server, iCloud-Ordner …), legst du danach oben im Projekt unter „Sync-Ziel festlegen“ fest.")
+                    Text("Wohin synchronisiert wird (GitHub, eigener Server, iCloud-Ordner …), legst du danach im Projekt über „…“ → „Sync-Ziele“ fest.")
                 }
             }
             .openFolderFlow(isPresented: $showOpenFolder) { url in
