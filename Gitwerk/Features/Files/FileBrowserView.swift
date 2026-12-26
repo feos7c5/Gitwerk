@@ -20,6 +20,8 @@ struct FileBrowserView: View {
     @State private var filter = ""
     @State private var searchResults: [FileItem] = []
     @State private var isSearchRunning = false
+    /// Letzter Commit je Datei in diesem Ordner.
+    @State private var commitDates: [String: Date] = [:]
     @State private var newItem: NewItemKind?
     @State private var newItemName = ""
     @State private var renaming: FileItem?
@@ -62,10 +64,6 @@ struct FileBrowserView: View {
 
     private var title: String {
         relativePath.isEmpty ? model.name : (relativePath as NSString).lastPathComponent
-    }
-
-    private var addMenuPlacement: ToolbarItemPlacement {
-        relativePath.isEmpty ? .topBarLeading : .topBarTrailing
     }
 
     private var newItemTitle: String {
@@ -117,9 +115,10 @@ struct FileBrowserView: View {
             .task(id: filter) { await search() }
             .navigationTitle(title)
             .toolbar {
-                ToolbarItem(placement: addMenuPlacement) { addMenu }
+                ToolbarItem(placement: .topBarTrailing) { addMenu }
             }
             .task(id: model.status) { load() }
+            .task(id: model.head.shortSHA) { await loadCommitDates() }
     }
 
     private func withDialogs(_ content: some View) -> some View {
@@ -178,8 +177,13 @@ struct FileBrowserView: View {
 
     private func detailText(for item: FileItem) -> String {
         let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
-        guard let modified = item.modified else { return size }
-        return "\(size) · \(modified.relativeDescription)"
+        // Noch nicht committet: wann die Datei zuletzt bearbeitet wurde. Sonst: der letzte Commit.
+        if model.statusFor(relativePath: item.relativePath) != nil {
+            guard let modified = item.modified else { return size }
+            return "\(size) · bearbeitet \(modified.relativeDescription)"
+        }
+        guard let date = commitDates[item.name] else { return size }
+        return "\(size) · \(date.relativeDescription)"
     }
 
     @ViewBuilder
@@ -302,6 +306,14 @@ struct FileBrowserView: View {
             if lhsExact != rhsExact { return lhsExact }
             return lhs.relativePath.localizedStandardCompare(rhs.relativePath) == .orderedAscending
         }
+    }
+
+    private func loadCommitDates() async {
+        load()
+        let names = items.filter { !$0.isDirectory }.map(\.name)
+        let dates = await GitRepository.lastCommitDates(repository: model.url, directory: relativePath, names: names)
+        guard !Task.isCancelled else { return }
+        commitDates = dates
     }
 
     private func load() {
