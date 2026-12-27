@@ -1,41 +1,49 @@
 import SwiftUI
 import UIKit
 
-/// Die mitgelieferten App-Icons. Blau ist das Standard-Icon.
+/// Die mitgelieferten App-Icons. Graphit ist das Standard-Icon.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case blue = "Blue"
-    case night = "Night"
-    case light = "Light"
-    case ocean = "Ocean"
     case graphite = "Graphite"
     case forest = "Forest"
+    case blue = "Blue"
     case violet = "Violet"
     case sunset = "Sunset"
+    case rose = "Rose"
+    case ocean = "Ocean"
+    case night = "Night"
+    case ember = "Ember"
+    case neon = "Neon"
+    case light = "Light"
+    case mint = "Mint"
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .blue: "Blau"
-        case .night: "Nacht"
-        case .light: "Hell"
-        case .ocean: "Ozean"
         case .graphite: "Graphit"
         case .forest: "Wald"
+        case .blue: "Blau"
         case .violet: "Violett"
         case .sunset: "Abendrot"
+        case .rose: "Rose"
+        case .ocean: "Ozean"
+        case .night: "Nacht"
+        case .ember: "Glut"
+        case .neon: "Neon"
+        case .light: "Hell"
+        case .mint: "Minze"
         }
     }
 
     /// Name im Asset-Katalog; `nil` steht für das Standard-Icon.
-    var iconName: String? { self == .blue ? nil : "AppIcon-\(rawValue)" }
+    var iconName: String? { self == .graphite ? nil : "AppIcon-\(rawValue)" }
 
     var previewName: String { "IconPreview-\(rawValue)" }
 
     @MainActor
     static var current: AppIconChoice {
         let name = UIApplication.shared.alternateIconName
-        return allCases.first { $0.iconName == name } ?? .blue
+        return allCases.first { $0.iconName == name } ?? .graphite
     }
 }
 

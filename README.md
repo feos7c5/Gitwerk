@@ -23,7 +23,7 @@ Git client for iPhone, iPad and Mac.
 - **Sharing:** AirDrop/`.tar`, nearby devices without internet
 - **System:** widgets, Live Activities, Control Center, Shortcuts, Files app, background fetch
 - **iPad & Mac:** sidebar, multiple windows, keyboard shortcuts, menu bar
-- **Look:** light/dark, accent colours, colour per project, 8 app icons
+- **Look:** light/dark, accent colours, colour per project, 12 app icons
 
 ## License
 
