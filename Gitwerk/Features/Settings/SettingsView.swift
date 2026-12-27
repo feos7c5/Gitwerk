@@ -129,6 +129,13 @@ struct SettingsView: View {
             .pickerStyle(.inline)
             .labelsHidden()
             AccentPicker(selection: $settings.accent)
+            if UIApplication.shared.supportsAlternateIcons {
+                NavigationLink {
+                    AppIconView()
+                } label: {
+                    Label("App-Icon", systemImage: "app")
+                }
+            }
             Toggle(isOn: $settings.projectColors) {
                 Label("Jedes Projekt in eigener Farbe", systemImage: "paintpalette")
             }
