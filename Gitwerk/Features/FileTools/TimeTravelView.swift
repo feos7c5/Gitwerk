@@ -6,15 +6,27 @@ struct TimeTravelView: View {
     let model: RepositoryModel
     let path: String
 
+    /// Eine Version der Datei samt Unterschied zur vorherigen.
+    struct Version: Sendable {
+        let text: String
+        let addedLines: [Int]
+        let removed: Int
+    }
+
     @State private var history: [CommitInfo] = []   // älteste zuerst
     @State private var position: Double = 0
-    @State private var contents: [String: [String]] = [:]
+    @State private var versions: [String: Version] = [:]
+    /// Die Version, die gerade zu sehen ist (bleibt stehen, bis die nächste geladen ist).
+    @State private var shown: Version?
+    @State private var hasMoved = false
     @State private var isLoading = true
     @State private var isPlaying = false
     @State private var confirmRestore = false
 
+    private var fileName: String { (path as NSString).lastPathComponent }
     private var index: Int { min(max(Int(position.rounded()), 0), max(history.count - 1, 0)) }
     private var current: CommitInfo? { history.indices.contains(index) ? history[index] : nil }
+    private var isNewest: Bool { index >= history.count - 1 }
 
     var body: some View {
         withDialogs(withLifecycle(mainContent))
@@ -22,35 +34,52 @@ struct TimeTravelView: View {
 
     @ViewBuilder
     private var mainContent: some View {
-        VStack(spacing: 0) {
-            if isLoading {
-                ProgressView().frame(maxHeight: .infinity)
-            } else if history.isEmpty {
-                ContentUnavailableView("Kein Verlauf", systemImage: "clock",
-                                       description: Text("Diese Datei wurde noch nie committet."))
-            } else {
-                content
+        if isLoading {
+            ProgressView()
+        } else if let current {
+            VStack(spacing: 0) {
+                commitHeader(current)
+                Divider()
+                if let shown {
+                    CodeEditor(text: .constant(shown.text), fileName: fileName, isEditable: false,
+                               annotations: CodeAnnotations(addedLines: shown.addedLines, revealsChange: hasMoved))
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
+        } else {
+            ContentUnavailableView("Kein Verlauf", systemImage: "clock",
+                                   description: Text("Diese Datei wurde noch nie committet."))
         }
     }
 
     private func withLifecycle(_ content: some View) -> some View {
         content
-            .navigationTitle((path as NSString).lastPathComponent)
+            .navigationTitle(fileName)
             .navigationSubtitle("Zeitreise")
             .navigationBarTitleDisplayMode(.inline)
-            .safeAreaInset(edge: .bottom) {
+            .toolbar {
+                if !isNewest {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { confirmRestore = true }
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if history.count > 1 { controls }
             }
             .task {
+                guard history.isEmpty else { return }
                 let loaded = await model.fileHistory(path: path)
                 history = loaded.reversed()
                 position = Double(max(history.count - 1, 0))
                 isLoading = false
-                await ensureLoaded(index)
+                await show(index)
             }
             .onChange(of: index) { _, newIndex in
-                Task { await ensureLoaded(newIndex) }
+                guard shown != nil else { return }
+                hasMoved = true
+                Task { await show(newIndex) }
             }
     }
 
@@ -60,7 +89,7 @@ struct TimeTravelView: View {
             .alert("Diese Version wiederherstellen?", isPresented: $confirmRestore) {
                 Button("Abbrechen", role: .cancel) {}
                 if let current {
-                    Button(restoreTitle(for: current)) {
+                    Button("Wiederherstellen") {
                         Task { await model.restoreFile(path: path, from: current) }
                     }
                 }
@@ -69,169 +98,110 @@ struct TimeTravelView: View {
             }
     }
 
-    private func restoreTitle(for commit: CommitInfo) -> String {
-        "Version vom \(commit.date.formatted(date: .abbreviated, time: .shortened)) wiederherstellen"
-    }
-
     private func play() async {
         guard isPlaying else { return }
-        if index >= history.count - 1 { position = 0 }
-        while isPlaying && index < history.count - 1 {
-            try? await Task.sleep(for: .milliseconds(900))
-            guard isPlaying else { break }
-            withAnimation(.easeInOut(duration: 0.3)) { position = Double(index + 1) }
+        if isNewest { position = 0 }
+        while isPlaying && !isNewest {
+            try? await Task.sleep(for: .milliseconds(1200))
+            guard isPlaying, !Task.isCancelled else { break }
+            position = Double(index + 1)
         }
         isPlaying = false
     }
 
-    private typealias Annotation = (lines: [AnnotatedLine], added: Int, removed: Int)
-
-    private func annotation(for current: CommitInfo) -> Annotation? {
-        guard let lines = contents[current.id] else { return nil }
-        let previous: [String]? = index > 0 ? contents[history[index - 1].id] : lines
-        return Self.annotate(lines: lines, previous: previous ?? [])
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let current {
-            let annotated = annotation(for: current)
-            commitHeader(current, annotated: annotated)
-            Divider()
-            if let annotated {
-                linesView(annotated.lines)
-            } else {
-                ProgressView().frame(maxHeight: .infinity)
-            }
-        }
-    }
-
-    private func commitHeader(_ current: CommitInfo, annotated: Annotation?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(current.summary).font(.detailTitle).lineLimit(2)
+    private func commitHeader(_ current: CommitInfo) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(current.summary)
+                .font(.detailTitle)
+                .lineLimit(1)
             HStack(spacing: 6) {
-                Text(current.authorName)
+                Text(current.authorName).lineLimit(1)
                 Text("·")
-                Text(current.date.formatted(date: .abbreviated, time: .shortened))
+                Text(current.date.formatted(date: .abbreviated, time: .shortened)).lineLimit(1)
                 Spacer()
-                if let annotated {
-                    Text("+\(annotated.added)").foregroundStyle(Theme.added)
-                    Text("−\(annotated.removed)").foregroundStyle(Theme.deleted)
+                if let version = versions[current.id] {
+                    Text("+\(version.addedLines.count)").foregroundStyle(Theme.added)
+                    Text("−\(version.removed)").foregroundStyle(Theme.deleted)
                 }
             }
             .font(.rowDetail.monospacedDigit())
             .foregroundStyle(.secondary)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
-        .contentTransition(.opacity)
-    }
-
-    private func linesView(_ lines: [AnnotatedLine]) -> some View {
-        ScrollView([.vertical, .horizontal]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(lines.indices, id: \.self) { offset in
-                    lineRow(lines[offset], number: offset + 1)
-                }
-            }
-            .padding(.vertical, 8)
-            .padding(.bottom, 140)
-        }
-        .textSelection(.enabled)
-    }
-
-    private func lineRow(_ line: AnnotatedLine, number: Int) -> some View {
-        let text = line.text.isEmpty ? " " : line.text
-        let background: Color = line.isNew ? Theme.added.opacity(0.18) : .clear
-        return HStack(spacing: 0) {
-            Text("\(number)")
-                .frame(width: 40, alignment: .trailing)
-                .foregroundStyle(.tertiary)
-            Text(text)
-                .padding(.leading, 10)
-                .fixedSize()
-        }
-        .font(.code)
-        .padding(.vertical, 1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(background)
-    }
-
-    private var firstDateText: String {
-        history.first?.date.formatted(date: .abbreviated, time: .omitted) ?? ""
+        .padding(.vertical, 8)
     }
 
     private var controls: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
+            Slider(value: $position, in: 0...Double(max(history.count - 1, 1)), step: 1)
+                .accessibilityLabel("Version")
             HStack {
-                Text(firstDateText)
+                Text("Version \(index + 1) von \(history.count)")
+                    .font(.rowDetail.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 Spacer()
-                Text("Version \(index + 1) von \(history.count)").bold()
-                Spacer()
-                Text("Heute")
-            }
-            .font(.rowMeta)
-            .foregroundStyle(.secondary)
-            Slider(value: $position, in: 0...Double(history.count - 1), step: 1)
-            HStack(spacing: 12) {
-                Button {
-                    withAnimation { position = max(position - 1, 0) }
-                } label: { Image(systemName: "backward.fill") }
-                .buttonStyle(.bordered)
-                .disabled(index == 0)
-                Button {
+                stepButton("Vorherige Version", symbol: "backward.fill", isDisabled: index == 0) { position = Double(index - 1) }
+                stepButton(isPlaying ? "Pause" : "Abspielen", symbol: isPlaying ? "pause.fill" : "play.fill") {
                     isPlaying.toggle()
-                } label: { Image(systemName: isPlaying ? "pause.fill" : "play.fill") }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                Button {
-                    withAnimation { position = min(position + 1, Double(history.count - 1)) }
-                } label: { Image(systemName: "forward.fill") }
-                .buttonStyle(.bordered)
-                .disabled(index == history.count - 1)
-                Spacer()
-                Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { confirmRestore = true }
-                    .buttonStyle(.bordered)
-                    .disabled(index == history.count - 1)
+                }
+                stepButton("Nächste Version", symbol: "forward.fill", isDisabled: isNewest) { position = Double(index + 1) }
             }
-            .buttonBorderShape(.capsule)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
 
-    private func ensureLoaded(_ position: Int) async {
-        for candidate in [position, position - 1] where history.indices.contains(candidate) {
-            let commit = history[candidate]
-            if contents[commit.id] == nil {
-                let text = await model.fileContent(path: path, at: commit.id) ?? ""
-                contents[commit.id] = text.components(separatedBy: "\n")
-            }
-        }
+    private func stepButton(_ title: String, symbol: String, isDisabled: Bool = false,
+                            action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(width: 48, height: 40)
+            .contentShape(Rectangle())
+            .disabled(isDisabled)
     }
 
-    struct AnnotatedLine {
-        let text: String
-        let isNew: Bool
+    private func show(_ position: Int) async {
+        guard history.indices.contains(position) else { return }
+        let commit = history[position]
+        if versions[commit.id] == nil {
+            let text = await model.fileContent(path: path, at: commit.id) ?? ""
+            var previous: String?
+            if position > 0 { previous = await model.fileContent(path: path, at: history[position - 1].id) ?? "" }
+            versions[commit.id] = await Self.compare(text, with: previous)
+        }
+        // Inzwischen weitergeblättert? Dann zeigt der spätere Aufruf seine Version.
+        if position == index { shown = versions[commit.id] }
     }
 
-    /// Markiert Zeilen, die gegenüber der vorherigen Version neu sind.
-    static func annotate(lines: [String], previous: [String]) -> (lines: [AnnotatedLine], added: Int, removed: Int) {
-        guard lines.count + previous.count < 40_000 else {
-            return (lines.map { AnnotatedLine(text: $0, isNew: false) }, 0, 0)
-        }
-        let difference = lines.difference(from: previous)
-        var inserted = Set<Int>()
-        var removed = 0
-        for change in difference {
+    /// Welche Zeilen sind gegenüber der vorherigen Version neu? (Die erste Version gilt als unverändert.)
+    nonisolated private static func compare(_ text: String, with previous: String?) async -> Version {
+        guard let previous else { return Version(text: text, addedLines: [], removed: 0) }
+        let changes = LineChanges(old: previous, new: text)
+        return Version(text: text, addedLines: changes.addedLines, removed: changes.removed)
+    }
+}
+
+/// Zeilenweiser Unterschied zweier Texte; unterschiedliche Zeilenenden zählen nicht.
+struct LineChanges: Equatable, Sendable {
+    /// Neue Zeilen, ab 1 gezählt.
+    var addedLines: [Int] = []
+    var removed = 0
+
+    init() {}
+
+    init(old: String, new: String) {
+        let oldLines = old.withPlainLineEndings.components(separatedBy: "\n")
+        let newLines = new.withPlainLineEndings.components(separatedBy: "\n")
+        guard oldLines.count + newLines.count < 40_000 else { return }
+        for change in newLines.difference(from: oldLines) {
             switch change {
-            case .insert(let offset, _, _): inserted.insert(offset)
+            case .insert(let offset, _, _): addedLines.append(offset + 1)
             case .remove: removed += 1
             }
         }
-        let annotated = lines.enumerated().map { AnnotatedLine(text: $0.element, isNew: inserted.contains($0.offset)) }
-        return (annotated, inserted.count, removed)
+        addedLines.sort()
     }
 }

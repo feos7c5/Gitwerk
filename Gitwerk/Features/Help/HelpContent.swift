@@ -168,7 +168,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .reset:
             "„Soft“ und „Mixed“ behalten deine Änderungen, „Hard“ verwirft sie. Im Zweifel lieber Revert verwenden."
         case .blame:
-            "In einer Datei oben rechts auf „…“ → „Blame“. Tippe auf einen Block, um den zugehörigen Commit zu sehen."
+            "In einer Datei oben rechts auf „…“ → „Blame“. Tippe auf eine Zeile, um unten den zugehörigen Commit zu sehen."
         case .token:
             "Einstellungen → Konten → Dienst wählen → „Im Browser anmelden“ und dort „Autorisieren“ tippen – fertig. Alternativ geht es mit einem Zugangsschlüssel: Gitwerk öffnet die passende Seite beim Anbieter, du fügst den Schlüssel ein. Alles wird sicher in der Keychain gespeichert, und dein Name für Commits wird automatisch übernommen."
         case .ssh:

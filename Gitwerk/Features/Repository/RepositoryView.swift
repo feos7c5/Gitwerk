@@ -59,6 +59,21 @@ struct RepositoryRouteView: View {
     let route: RepositoryRoute
 
     var body: some View {
+        destination
+            .toolbar(hidesTabBar ? .hidden : .automatic, for: .tabBar)
+    }
+
+    /// Code braucht den ganzen Platz: Auf dem iPhone verschwindet die Tab-Leiste, sie läge sonst über den Zeilen.
+    private var hidesTabBar: Bool {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        switch route {
+        case .file, .fileDiff, .blame, .conflict, .fileAtCommit, .timeTravel, .sideBySide, .webPreview: return true
+        case .folder, .commit, .fileHistory, .pullRequest, .issue, .reflog: return false
+        }
+    }
+
+    @ViewBuilder
+    private var destination: some View {
         switch route {
         case .folder(let path):
             FileBrowserView(model: model, relativePath: path)

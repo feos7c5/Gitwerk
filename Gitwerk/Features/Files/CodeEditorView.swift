@@ -4,11 +4,16 @@ import WebKit
 /// Code-Editor für Dateien: CodeMirror 6 in einer Web-Ansicht (läuft komplett offline).
 /// Über 140 Sprachen mit Syntaxfarben, Autovervollständigung, Suchen & Ersetzen, Einklappen,
 /// Klammer-Ergänzung und eine Tastenzeile mit Tab und Sonderzeichen über der iPhone-Tastatur.
+/// Zeitreise, Blame und Vergleich zeigen ihren Code mit demselben Editor.
 /// Fehlt das Editor-Paket, fällt die Ansicht auf den einfachen Text-Editor zurück.
 struct CodeEditor: View {
     @Binding var text: String
     var fileName: String
     var isEditable = true
+    var annotations = CodeAnnotations()
+    var comparison: CodeComparison? = nil
+    var proxy: CodeEditorProxy? = nil
+    var onLineTap: ((Int) -> Void)? = nil
 
     @Environment(\.appSettings) private var settings
 
@@ -18,7 +23,11 @@ struct CodeEditor: View {
                            fileName: settings.syntaxHighlighting ? fileName : "",
                            fontSize: settings.editorFontSize,
                            wrapLines: settings.wrapLines,
-                           isEditable: isEditable)
+                           isEditable: isEditable,
+                           annotations: annotations,
+                           comparison: comparison,
+                           proxy: proxy,
+                           onLineTap: onLineTap)
         } else {
             CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
                          language: settings.syntaxHighlighting ? SyntaxLanguage.detect(fileName: fileName) : nil,
@@ -27,12 +36,49 @@ struct CodeEditor: View {
     }
 }
 
+/// Markierungen neben und hinter dem Code.
+struct CodeAnnotations: Equatable {
+    /// Zeilenblock eines Commits für Blame (Zeilen ab 1).
+    struct BlameHunk: Equatable {
+        var from: Int
+        var to: Int
+        var label: String
+        var color: String
+    }
+
+    /// Neue Zeilen (ab 1) – grün hinterlegt.
+    var addedLines: [Int] = []
+    var blame: [BlameHunk]?
+    /// Zur ersten neuen Zeile springen, wenn gerade keine zu sehen ist.
+    var revealsChange = false
+}
+
+/// Vergleich mit einer älteren Fassung.
+struct CodeComparison: Equatable {
+    var original: String
+    /// Zwei Spalten (alt links, neu rechts) statt Änderungen im Code.
+    var isSplit: Bool
+}
+
+/// Steuert den Editor von außen, z. B. über Knöpfe in der Navigationsleiste.
+@MainActor
+final class CodeEditorProxy {
+    fileprivate weak var webView: WKWebView?
+
+    func nextChange() { webView?.evaluateJavaScript("window.gitwerk.nextChange()") }
+    func previousChange() { webView?.evaluateJavaScript("window.gitwerk.previousChange()") }
+}
+
 struct CodeEditorView: UIViewRepresentable {
     @Binding var text: String
     var fileName: String
     var fontSize: Double
     var wrapLines: Bool
     var isEditable = true
+    var annotations = CodeAnnotations()
+    var comparison: CodeComparison?
+    var proxy: CodeEditorProxy?
+    var onLineTap: ((Int) -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -48,9 +94,19 @@ struct CodeEditorView: UIViewRepresentable {
         var isEditable: Bool
     }
 
+    struct Content: Equatable {
+        var text = ""
+        var annotations = CodeAnnotations()
+        var comparison: CodeComparison?
+    }
+
     private var options: Options {
         Options(fileName: fileName, fontSize: fontSize, wrapLines: wrapLines,
                 isDark: colorScheme == .dark, isEditable: isEditable)
+    }
+
+    private var content: Content {
+        Content(text: text, annotations: annotations, comparison: comparison)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
@@ -70,7 +126,9 @@ struct CodeEditorView: UIViewRepresentable {
         webView.isInspectable = true
         #endif
         context.coordinator.webView = webView
-        context.coordinator.update(text: text, options: options)
+        proxy?.webView = webView
+        context.coordinator.onLineTap = onLineTap
+        context.coordinator.update(content: content, options: options)
         if let url = Self.resourceURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -79,7 +137,8 @@ struct CodeEditorView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.text = $text
-        context.coordinator.update(text: text, options: options)
+        context.coordinator.onLineTap = onLineTap
+        context.coordinator.update(content: content, options: options)
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
@@ -89,44 +148,76 @@ struct CodeEditorView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler {
         var text: Binding<String>
+        var onLineTap: ((Int) -> Void)?
         weak var webView: WKWebView?
         private var isReady = false
-        /// Text, den der Editor gerade zeigt (verhindert Ping-Pong beim Tippen).
-        private var editorText: String?
+        /// Was der Editor gerade zeigt (verhindert Ping-Pong beim Tippen).
+        private var sentContent: Content?
         private var sentOptions: Options?
-        private var wantedText = ""
+        private var wantedContent = Content()
         private var wantedOptions: Options?
+        /// Derselbe Text mit einfachen Zeilenenden – so rechnet der Editor intern.
+        private var plainText = ""
+        private var usesWindowsLineEndings = false
 
         init(text: Binding<String>) { self.text = text }
 
-        func update(text: String, options: Options) {
-            wantedText = text
+        func update(content: Content, options: Options) {
+            wantedContent = content
             wantedOptions = options
             guard isReady else { return }
             push()
         }
 
+        private func call(_ script: String, _ arguments: [String: Any]) {
+            webView?.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page, completionHandler: nil)
+        }
+
         private func push() {
-            guard let webView, let options = wantedOptions else { return }
-            if options != sentOptions {
-                let languageChanged = options.fileName != sentOptions?.fileName
-                sentOptions = options
-                webView.callAsyncJavaScript(
-                    "window.gitwerk.setOptions({fontSize, wrap, dark, readOnly})",
-                    arguments: ["fontSize": options.fontSize, "wrap": options.wrapLines,
-                                "dark": options.isDark, "readOnly": !options.isEditable],
-                    in: nil, in: .page, completionHandler: nil)
-                if languageChanged {
-                    webView.callAsyncJavaScript("await window.gitwerk.setLanguage(name)",
-                                                arguments: ["name": options.fileName],
-                                                in: nil, in: .page, completionHandler: nil)
+            guard let options = wantedOptions else { return }
+            if options != sentOptions { push(options) }
+            guard wantedContent != sentContent else { return }
+            if wantedContent.comparison != sentContent?.comparison {
+                let comparison = wantedContent.comparison
+                var mode = "off"
+                if let comparison { mode = comparison.isSplit ? "split" : "unified" }
+                call("await window.gitwerk.setComparison(mode, original)",
+                     ["mode": mode, "original": (comparison?.original ?? "").withPlainLineEndings])
+            }
+            if wantedContent.text != sentContent?.text {
+                plainText = wantedContent.text.withPlainLineEndings
+                usesWindowsLineEndings = wantedContent.text.utf8.count != plainText.utf8.count
+            }
+            let annotations = wantedContent.annotations
+            var hunks: Any = NSNull()
+            if let blame = annotations.blame {
+                hunks = blame.map { hunk -> [String: Any] in
+                    ["from": hunk.from, "to": hunk.to, "label": hunk.label, "color": hunk.color]
                 }
             }
-            if wantedText != editorText {
-                editorText = wantedText
-                webView.callAsyncJavaScript("window.gitwerk.setDoc(text)", arguments: ["text": wantedText],
-                                            in: nil, in: .page, completionHandler: nil)
+            call("window.gitwerk.show({text, added, blameHunks, reveal})",
+                 ["text": plainText, "added": annotations.addedLines, "blameHunks": hunks,
+                  "reveal": annotations.revealsChange])
+            sentContent = wantedContent
+        }
+
+        private func push(_ options: Options) {
+            let languageChanged = options.fileName != sentOptions?.fileName
+            sentOptions = options
+            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page})",
+                 ["fontSize": options.fontSize, "wrap": options.wrapLines, "dark": options.isDark,
+                  "readOnly": !options.isEditable, "page": pageColor(isDark: options.isDark)])
+            if languageChanged {
+                call("await window.gitwerk.setLanguage(name)", ["name": options.fileName])
             }
+        }
+
+        /// Hintergrund hinter den Zeilennummern: deckend, damit Code beim Scrollen darunter verschwindet.
+        private func pageColor(isDark: Bool) -> String {
+            let traits = UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+            UIColor.systemBackground.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
+            return String(format: "#%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -134,18 +225,39 @@ struct CodeEditorView: UIViewRepresentable {
             switch type {
             case "ready":
                 isReady = true
-                editorText = nil
+                sentContent = nil
                 sentOptions = nil
                 push()
+            case "line":
+                if let line = body["line"] as? Int { onLineTap?(line) }
             case "change":
-                guard let newText = body["text"] as? String else { return }
-                editorText = newText
-                wantedText = newText
-                if text.wrappedValue != newText { text.wrappedValue = newText }
+                // Der Editor meldet sich auch ohne Änderung, etwa beim Verlassen des Textfelds.
+                guard wantedOptions?.isEditable == true, let newText = body["text"] as? String,
+                      newText != plainText else { return }
+                plainText = newText
+                // Windows-Zeilenenden bleiben erhalten – sonst gälte die ganze Datei als geändert.
+                let restored = usesWindowsLineEndings
+                    ? newText.replacingOccurrences(of: "\n", with: "\r\n") : newText
+                wantedContent.text = restored
+                sentContent?.text = restored
+                text.wrappedValue = restored
             default:
                 break
             }
         }
+    }
+}
+
+extension String {
+    /// Alle Zeilenenden als „\\n“ (Windows-Dateien nutzen „\\r\\n“).
+    var withPlainLineEndings: String {
+        guard utf8.contains(13) else { return self }
+        return replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+    }
+
+    /// Zeile ohne Windows-Zeilenende – das Zeichen würde in der Anzeige eine zusätzliche Leerzeile erzeugen.
+    var withoutCarriageReturn: String {
+        utf8.last == 13 ? String(decoding: utf8.dropLast(), as: UTF8.self) : self
     }
 }
 

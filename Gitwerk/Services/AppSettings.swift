@@ -62,7 +62,7 @@ final class AppSettings {
         defaultBranch = defaults.string(forKey: "defaultBranch") ?? "main"
         editorFontSize = (defaults.object(forKey: "editorFontSize") as? Double) ?? 14
         showHiddenFiles = defaults.bool(forKey: "showHiddenFiles")
-        wrapLines = (defaults.object(forKey: "wrapLines") as? Bool) ?? true
+        wrapLines = (defaults.object(forKey: "wrapLines") as? Bool) ?? false
         fetchOnOpen = (defaults.object(forKey: "fetchOnOpen") as? Bool) ?? false
         pushAfterCommit = defaults.bool(forKey: "pushAfterCommit")
         pullWithRebase = defaults.bool(forKey: "pullWithRebase")

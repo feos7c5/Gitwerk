@@ -3,113 +3,130 @@ import SwiftUI
 // MARK: - Blame
 
 /// Zeigt für jede Zeile, in welchem Commit und von wem sie zuletzt geändert wurde.
+/// Links steht nur ein schmaler Farbstreifen mit Datum; Antippen einer Zeile zeigt unten den Commit dazu.
 struct BlameView: View {
     let model: RepositoryModel
     let path: String
 
     @State private var lines: [BlameLine] = []
+    @State private var text = ""
+    @State private var hunks: [CodeAnnotations.BlameHunk] = []
+    @State private var commits: [String: CommitInfo] = [:]
+    @State private var picked: BlameLine?
     @State private var isLoading = true
     @State private var selectedCommit: CommitInfo?
 
-    var body: some View {
-        withDecorations(blameList)
-    }
-
-    private var blameList: some View {
-        ScrollView([.vertical, .horizontal]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(lines) { line in
-                    blameRow(line)
-                }
-            }
-            .padding(.bottom, 80)
-        }
-    }
-
     private var fileName: String { (path as NSString).lastPathComponent }
 
-    private func blameRow(_ line: BlameLine) -> some View {
-        let content = line.content.isEmpty ? " " : line.content
-        return HStack(alignment: .top, spacing: 0) {
-            blameGutter(line)
-                .frame(width: 110, alignment: .leading)
-                .padding(.horizontal, 6)
-
-            Rectangle()
-                .fill(color(for: line.commitID))
-                .frame(width: 3)
-
-            Text("\(line.lineNumber)")
-                .font(.rowDetail.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 42, alignment: .trailing)
-                .padding(.trailing, 8)
-            Text(content)
-                .font(.code)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.trailing, 16)
-        }
-        .padding(.top, line.startsHunk ? 6 : 0)
-        .overlay(alignment: .top) {
-            if line.startsHunk && line.lineNumber > 1 { Divider() }
-        }
+    var body: some View {
+        withDecorations(content)
     }
 
     @ViewBuilder
-    private func blameGutter(_ line: BlameLine) -> some View {
-        if line.startsHunk {
-            Button {
-                Task { await openCommit(line.commitID) }
-            } label: {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(String(line.commitID.prefix(7)))
-                        .font(.code.weight(.semibold))
-                        .foregroundStyle(color(for: line.commitID))
-                    Text(line.author)
-                        .font(.rowMeta)
-                        .lineLimit(1)
-                    Text(line.date.relativeDescription)
-                        .font(.rowMeta)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .buttonStyle(.plain)
+    private var content: some View {
+        if isLoading {
+            ProgressView("Blame wird berechnet …")
+        } else if lines.isEmpty {
+            ContentUnavailableView("Keine Daten", systemImage: "person.text.rectangle",
+                                   description: Text("Die Datei ist noch nicht committet oder leer."))
         } else {
-            Color.clear
+            CodeEditor(text: .constant(text), fileName: fileName, isEditable: false,
+                       annotations: CodeAnnotations(blame: hunks)) { number in
+                picked = lines.first { $0.lineNumber == number }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { commitBar }
         }
     }
 
     private func withDecorations(_ content: some View) -> some View {
         content
-            .overlay {
-                if isLoading {
-                    ProgressView("Blame wird berechnet …")
-                } else if lines.isEmpty {
-                    ContentUnavailableView("Keine Daten", systemImage: "person.text.rectangle",
-                                           description: Text("Die Datei ist noch nicht committet oder leer."))
-                }
-            }
-            .navigationTitle("Blame: \(fileName)")
+            .navigationTitle(fileName)
+            .navigationSubtitle("Blame")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $selectedCommit) { commit in
                 CommitDetailView(model: model, commit: commit)
             }
-            .task {
-                lines = await model.blame(path: path)
-                isLoading = false
+            .task { await load() }
+    }
+
+    private var commitBar: some View {
+        Group {
+            if let picked {
+                let commit = commits[picked.commitID]
+                Button {
+                    selectedCommit = commit
+                } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(commit?.summary ?? "Commit \(picked.commitID.prefix(7))")
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            Text("\(picked.author) · \(picked.date.relativeDescription) · \(String(picked.commitID.prefix(7)))")
+                                .font(.rowDetail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        if commit != nil {
+                            Image(systemName: "chevron.forward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(commit == nil)
+            } else {
+                Text("Tippe auf eine Zeile, um ihren Commit zu sehen.")
+                    .font(.note)
+                    .foregroundStyle(.secondary)
             }
-    }
-
-    private func openCommit(_ sha: String) async {
-        if let commit = model.commits.first(where: { $0.id == sha }) {
-            selectedCommit = commit
-        } else if let found = await model.fileHistory(path: path).first(where: { $0.id == sha }) {
-            selectedCommit = found
         }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
-    private func color(for sha: String) -> Color {
-        let palette: [Color] = [.blue, .purple, .orange, .teal, .pink, .green, .indigo, .mint, .brown, .cyan]
+    private func load() async {
+        guard isLoading else { return }
+        let loaded = await model.blame(path: path)
+        // Blame gilt für den letzten Commit – eigene Änderungen würden die Zeilen verschieben.
+        var committed: String?
+        if let head = model.commits.first?.id { committed = await model.fileContent(path: path, at: head) }
+        text = committed ?? loaded.map(\.content.withoutCarriageReturn).joined(separator: "\n")
+        hunks = Self.hunks(from: loaded)
+        lines = loaded
+        isLoading = false
+        for commit in await model.fileHistory(path: path) { commits[commit.id] = commit }
+        for commit in model.commits where commits[commit.id] == nil { commits[commit.id] = commit }
+    }
+
+    /// Aufeinanderfolgende Zeilen desselben Commits zu einem Block zusammenfassen.
+    private static func hunks(from lines: [BlameLine]) -> [CodeAnnotations.BlameHunk] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "dd.MM.yy"
+        var result: [CodeAnnotations.BlameHunk] = []
+        var lastCommit = ""
+        for line in lines {
+            if line.commitID == lastCommit, let last = result.indices.last {
+                result[last].to = line.lineNumber
+            } else {
+                result.append(CodeAnnotations.BlameHunk(from: line.lineNumber, to: line.lineNumber,
+                                                        label: formatter.string(from: line.date),
+                                                        color: color(for: line.commitID)))
+                lastCommit = line.commitID
+            }
+        }
+        return result
+    }
+
+    /// Feste Farbe je Commit, lesbar auf hellem und dunklem Grund.
+    private static func color(for sha: String) -> String {
+        let palette = ["#3B82F6", "#A855F7", "#E07B00", "#0D9F9F", "#E0458B", "#2E9E44", "#6D70F0", "#B07D2B", "#1597C9", "#E5534B"]
         let value = sha.unicodeScalars.prefix(6).reduce(0) { $0 &+ Int($1.value) }
         return palette[value % palette.count]
     }
@@ -200,7 +217,6 @@ struct FileHistoryView: View {
 
 /// Inhalt einer Datei in einem bestimmten Commit (nur lesen).
 struct FileAtCommitView: View {
-    @Environment(\.appSettings) private var settings
     let model: RepositoryModel
     let path: String
     let commit: CommitInfo
@@ -225,10 +241,6 @@ struct FileAtCommitView: View {
                                        description: Text("Die Datei existiert in diesem Commit nicht."))
             }
         }
-    }
-
-    private var editorLanguage: SyntaxLanguage? {
-        settings.syntaxHighlighting ? SyntaxLanguage.detect(fileName: (path as NSString).lastPathComponent) : nil
     }
 
     private var subtitle: String { "\(commit.shortID) · \(commit.date.relativeDescription)" }

@@ -42,10 +42,6 @@ struct FileEditorView: View {
         hasConflictMarkers || status?.isConflicted == true
     }
 
-    private var editorLanguage: SyntaxLanguage? {
-        settings.syntaxHighlighting ? SyntaxLanguage.detect(fileName: fileName) : nil
-    }
-
     private var hasDiff: Bool {
         guard let status else { return false }
         return status.workTreeStatus != nil || status.indexStatus != nil
@@ -196,7 +192,10 @@ struct FileEditorView: View {
                     if isDirty { save() }
                     pushed = .sideBySide(relativePath)
                 } label: {
-                    Label("Nebeneinander", systemImage: "rectangle.split.2x1")
+                    Label("Vergleichen", systemImage: "rectangle.split.2x1")
+                }
+                Toggle(isOn: Binding(get: { settings.wrapLines }, set: { settings.wrapLines = $0 })) {
+                    Label("Zeilen umbrechen", systemImage: "text.word.spacing")
                 }
             }
             if showsConflictButton {

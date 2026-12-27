@@ -39,7 +39,26 @@ struct DiffView: View {
                 diffBody
             }
             .padding(.bottom, 120)
+            .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
+                wrap ? width : max(width, contentWidth)
+            }
         }
+    }
+
+    /// Breite der längsten Zeile. Die Liste lädt Zeilen erst beim Scrollen und kennt ihre Breite sonst nicht –
+    /// lange Zeilen wären abgeschnitten.
+    private var contentWidth: CGFloat {
+        var columns = 0
+        for hunk in diff.hunks {
+            for line in hunk.lines {
+                let length = line.content.unicodeScalars.reduce(0) { $0 + ($1 == "\t" ? 8 : ($1.isASCII ? 1 : 2)) }
+                columns = max(columns, length)
+            }
+        }
+        let size = UIFont.preferredFont(forTextStyle: .caption1).pointSize
+        let font = UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
+        let character = ("0" as NSString).size(withAttributes: [.font: font]).width
+        return CGFloat(columns) * character + 150
     }
 
     @ViewBuilder
@@ -169,11 +188,7 @@ struct DiffView: View {
 
     private func hunkHeader(_ hunk: DiffHunk) -> some View {
         HStack {
-            Text(hunk.header)
-                .font(.code)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 8)
+            // Menü vorn: Hinter langen Zeilen läge es außerhalb des Bildschirms.
             if supportsPartial {
                 Menu {
                     if selecting {
@@ -198,6 +213,10 @@ struct DiffView: View {
                         .font(.subheadline)
                 }
             }
+            Text(hunk.header.withoutCarriageReturn)
+                .font(.code)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -267,7 +286,7 @@ private struct DiffLineRow: View {
 
     private var oldNumber: String { line.oldLineNumber.map { String($0) } ?? "" }
     private var newNumber: String { line.newLineNumber.map { String($0) } ?? "" }
-    private var displayContent: String { line.content.isEmpty ? " " : line.content }
+    private var displayContent: String { line.content.withoutCarriageReturn.isEmpty ? " " : line.content.withoutCarriageReturn }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -293,6 +312,7 @@ private struct DiffLineRow: View {
         .font(.code)
         .foregroundStyle(.secondary)
         .padding(.vertical, 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(background)
         .textSelection(.enabled)
     }
