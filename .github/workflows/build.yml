@@ -105,7 +105,7 @@ jobs:
           git rm -rq --cached . || true
           git clean -fdxq -e .spm
           cp -R "$TMP/." .
-          git add -A
+          git add -A -- . ':!.spm'
           git commit -qm "Build result for ${GITHUB_SHA::7}"
           git push -qf origin HEAD:build-status
 
