@@ -81,7 +81,8 @@ struct FileEditorView: View {
                     .padding()
             }
         } else {
-            CodeEditor(text: $text, fileName: fileName)
+            CodeEditor(text: $text, fileName: fileName,
+                       location: CodeLocation(root: model.url, path: relativePath))
                 .ignoresSafeArea(.container, edges: .bottom)
                 .safeAreaInset(edge: .top) {
                     if showsConflictButton {

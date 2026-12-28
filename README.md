@@ -18,7 +18,7 @@ Git client for iPhone, iPad and Mac.
 - **Sync:** fetch, pull (merge/rebase), push, Git LFS, submodules
 - **Accounts:** browser sign-in, tokens, SSH keys incl. Secure Enclave, signed commits
 - **Team:** pull requests, issues, CI status for GitHub, GitLab, Gitea/Forgejo
-- **Editor:** syntax highlighting, Markdown/web preview, blame, file history, time travel
+- **Editor:** syntax highlighting, offline code completion (C#, TypeScript/JavaScript, Python; project-aware for all other languages), Markdown/web preview, blame, file history, time travel
 - **On-device AI:** commit messages, diff explanations, conflict help
 - **Sharing:** AirDrop/`.tar`, nearby devices without internet
 - **System:** widgets, Live Activities, Control Center, Shortcuts, Files app, background fetch
@@ -27,4 +27,4 @@ Git client for iPhone, iPad and Mac.
 
 ## License
 
-libgit2 (GPLv2 with linking exception), SwiftNIO / SwiftNIO SSH (Apache 2.0).
+libgit2 (GPLv2 with linking exception), SwiftNIO / SwiftNIO SSH (Apache 2.0), CodeMirror, Roslyn, .NET, basedpyright (MIT), TypeScript (Apache 2.0).

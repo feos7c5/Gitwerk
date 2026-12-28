@@ -1,0 +1,16 @@
+{
+  "name": "gitwerk-assistant",
+  "private": true,
+  "type": "module",
+  "description": "Completion engines for Gitwerk's editor. Run ../build.sh to regenerate Gitwerk/Resources/assistant.pack.",
+  "dependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "browser-basedpyright": "1.40.3",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

@@ -13,6 +13,8 @@ struct CodeEditor: View {
     var annotations = CodeAnnotations()
     var comparison: CodeComparison? = nil
     var proxy: CodeEditorProxy? = nil
+    /// Mit Ort kennen die Vorschläge das ganze Projekt.
+    var location: CodeLocation? = nil
     var onLineTap: ((Int) -> Void)? = nil
 
     @Environment(\.appSettings) private var settings
@@ -28,6 +30,7 @@ struct CodeEditor: View {
                            annotations: annotations,
                            comparison: comparison,
                            proxy: proxy,
+                           location: location,
                            onLineTap: onLineTap)
         } else {
             CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
@@ -81,6 +84,7 @@ struct CodeEditorView: UIViewRepresentable {
     var annotations = CodeAnnotations()
     var comparison: CodeComparison?
     var proxy: CodeEditorProxy?
+    var location: CodeLocation?
     var onLineTap: ((Int) -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -118,6 +122,8 @@ struct CodeEditorView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(WeakScriptHandler(context.coordinator), name: "gitwerk")
+        configuration.userContentController.addScriptMessageHandler(
+            AssistantRequestHandler(context.coordinator), contentWorld: .page, name: "assistant")
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -132,6 +138,7 @@ struct CodeEditorView: UIViewRepresentable {
         context.coordinator.webView = webView
         proxy?.webView = webView
         context.coordinator.onLineTap = onLineTap
+        context.coordinator.location = location
         context.coordinator.update(content: content, options: options)
         if let url = Self.resourceURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -147,6 +154,8 @@ struct CodeEditorView: UIViewRepresentable {
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "gitwerk")
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "assistant", contentWorld: .page)
+        coordinator.stopAssistant()
     }
 
     @MainActor
@@ -163,6 +172,9 @@ struct CodeEditorView: UIViewRepresentable {
         /// Derselbe Text mit einfachen Zeilenenden – so rechnet der Editor intern.
         private var plainText = ""
         private var usesWindowsLineEndings = false
+        var location: CodeLocation?
+        private var engine: CodeAssistant.Engine?
+        private var assistantTask: Task<Void, Never>?
 
         init(text: Binding<String>) { self.text = text }
 
@@ -203,6 +215,39 @@ struct CodeEditorView: UIViewRepresentable {
                  ["text": plainText, "added": annotations.addedLines, "blameHunks": hunks,
                   "reveal": annotations.revealsChange])
             sentContent = wantedContent
+            startAssistant()
+        }
+
+        // MARK: Vorschläge
+
+        /// Lädt im Hintergrund den Motor für die Sprache; bis dahin genügen Schlüsselwörter und Wörter der Datei.
+        private func startAssistant() {
+            guard engine == nil, assistantTask == nil, let location, wantedOptions?.isEditable == true else { return }
+            let text = plainText
+            assistantTask = Task { [weak self] in
+                let engine = await CodeAssistant.shared.prepare(location, text: text)
+                guard let self, !Task.isCancelled else { return }
+                self.engine = engine
+                self.call("window.gitwerk.setAssistant(mode)", ["mode": engine?.mode ?? "none"])
+                if engine != nil { self.assistantTask = nil }
+            }
+        }
+
+        func stopAssistant() {
+            assistantTask?.cancel()
+            assistantTask = nil
+        }
+
+        fileprivate func answer(_ request: [String: Any]) async -> String? {
+            guard let engine, let location else { return nil }
+            if let answer = await CodeAssistant.shared.answer(engine, path: location.path, request: request) { return answer }
+            // Motor wurde entladen (Speicher knapp oder andere Sprache geöffnet): neu laden.
+            if !CodeAssistant.shared.isLoaded(engine), self.engine != nil {
+                self.engine = nil
+                call("window.gitwerk.setAssistant(mode)", ["mode": "none"])
+                startAssistant()
+            }
+            return nil
         }
 
         private func push(_ options: Options) {
@@ -274,5 +319,19 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(controller, didReceive: message)
+    }
+}
+
+/// Beantwortet Anfragen des Editors nach Vorschlägen.
+private final class AssistantRequestHandler: NSObject, WKScriptMessageHandlerWithReply {
+    private weak var coordinator: CodeEditorView.Coordinator?
+
+    init(_ coordinator: CodeEditorView.Coordinator) { self.coordinator = coordinator }
+
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard let request = message.body as? [String: Any], let coordinator else { return (NSNull(), nil) }
+        let answer = await coordinator.answer(request)
+        return (answer ?? NSNull(), nil)
     }
 }

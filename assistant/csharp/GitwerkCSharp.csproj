@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- C# completion for the editor: Roslyn, compiled to WebAssembly, runs offline inside a web view. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Roslyn finds its services through reflection, so nothing may be trimmed away. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <WasmBuildNative>false</WasmBuildNative>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CompressionEnabled>false</CompressionEnabled>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);NU1701;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="5.12.0" />
+    <!-- What the user's code can call: the .NET and ASP.NET class libraries (signatures and documentation only). -->
+    <PackageDownload Include="Microsoft.NETCore.App.Ref" Version="[10.0.16]" />
+    <PackageDownload Include="Microsoft.AspNetCore.App.Ref" Version="[10.0.16]" />
+  </ItemGroup>
+</Project>

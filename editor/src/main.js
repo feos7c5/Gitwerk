@@ -8,7 +8,7 @@ import { MergeView, unifiedMergeView, goToNextChunk, goToPreviousChunk, getChunk
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, indentMore, indentLess } from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches, openSearchPanel } from "@codemirror/search";
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completeAnyWord,
-  startCompletion } from "@codemirror/autocomplete";
+  startCompletion, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
 import { syntaxHighlighting, defaultHighlightStyle, indentOnInput, bracketMatching, foldGutter,
   foldKeymap, LanguageDescription, indentUnit } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
@@ -26,15 +26,94 @@ const wrapSlot = new Compartment();
 const readOnlySlot = new Compartment();
 const fontSlot = new Compartment();
 const blameSlot = new Compartment();
+const completionSlot = new Compartment();
+
+/// Signature under the list (above it when there is no room), so that it never covers the suggestions on a phone.
+function placeInfo(target, list, option, info, space) {
+  const height = info.bottom - info.top;
+  const side = list.bottom + height <= space.bottom ? `top: ${list.bottom - list.top}px` : `bottom: ${list.bottom - list.top}px`;
+  return { style: `${side}; left: 0; max-width: ${Math.max(160, space.right - list.left - 24)}px`, class: "cm-info-stacked" };
+}
+
+// A real engine knows better than keyword lists, so it answers alone.
+const completion = () => autocompletion({ activateOnTyping: true, maxRenderedOptions: 60, positionInfo: placeInfo,
+  ...(assistant === "full" ? { override: [assistantSource] } : {}) });
 
 let currentLanguageName = null;
 
 // Languages whose package already completes names from the file – no extra word list there (avoids duplicates).
 const nativeCompletion = new Set(["JavaScript", "TypeScript", "JSX", "TSX", "Python", "PHP", "HTML", "Vue",
   "Angular Template", "CSS", "LESS", "Sass", "SCSS", "JSON", "XML"]);
-const keywordSource = keywordCompletion(() => currentLanguageName);
-const wordSource = (context) => (nativeCompletion.has(currentLanguageName) ? null : completeAnyWord(context));
-const extraSources = [{ autocomplete: keywordSource }, { autocomplete: wordSource }];
+// "none": only this editor. "general": the app reads the project too. "full": a real language engine answers alone.
+let assistant = "none";
+const languageKeywords = keywordCompletion(() => currentLanguageName);
+const afterDot = (context) => /(?:\.|->|::)\s*[\w$]*$/.test(context.state.sliceDoc(Math.max(0, context.pos - 60), context.pos));
+const keywordSource = (context) => (assistant !== "none" && afterDot(context) ? null : languageKeywords(context));
+const wordSource = (context) => (assistant !== "none" || nativeCompletion.has(currentLanguageName) ? null : completeAnyWord(context));
+
+/// Asks the app (Services/CodeAssistant.swift). `call` is complete, describe or change.
+const ask = async (call, values = {}) => {
+  const answer = await window.webkit.messageHandlers.assistant.postMessage({ call, ...values });
+  return answer ? (call === "describe" ? answer : JSON.parse(answer)) : null;
+};
+
+async function assistantSource(context) {
+  if (assistant === "none") return null;
+  const before = context.state.sliceDoc(Math.max(0, context.pos - 1), context.pos);
+  if (!context.explicit && (!before || before === "\n" || /[\t;{})\]]/.test(before))) return null;
+  let answer = null;
+  try {
+    answer = await ask("complete", { text: context.state.doc.toString(), position: context.pos, explicit: context.explicit });
+  } catch (error) {
+    post({ type: "log", message: `Vorschläge: ${error}` });
+  }
+  if (!answer?.items?.length || context.aborted) return null;
+  return {
+    from: answer.from,
+    options: answer.items.map((item) => ({
+      label: item.l, type: item.k, detail: item.d,
+      info: () => describe(item.i),
+      apply: item.x ? (target, _, from, to) => applyChange(target, item, from, to) : item.t ?? item.l,
+    })),
+    filter: answer.complete,
+    // With a cut-off list every further letter asks again.
+    validFor: answer.complete ? /^[\p{L}\p{N}_$]*$/u : undefined,
+  };
+}
+
+async function describe(index) {
+  const text = await ask("describe", { index }).catch(() => null);
+  if (!text) return null;
+  const dom = document.createElement("div");
+  dom.className = "cm-signature";
+  dom.textContent = text.length > 600 ? `${text.slice(0, 600)} …` : text;
+  return dom;
+}
+
+/// Suggestions that change more than the word itself: automatic imports, whole overrides.
+async function applyChange(target, item, from, to) {
+  const doc = target.state.doc;
+  const change = await ask("change", { index: item.i }).catch(() => null);
+  if (target.state.doc !== doc) return;
+  const [main, ...others] = change?.edits ?? [];
+  if (!main) {
+    target.dispatch({ ...insertCompletionText(target.state, item.t ?? item.l, from, to), annotations: pickedCompletion.of(item) });
+    return;
+  }
+  const insert = main.text;
+  const changes = target.state.changes([{ from: main.from, to: Math.max(main.to, to), insert },
+    ...others.map((edit) => ({ from: edit.from, to: edit.to, insert: edit.text }))]);
+  const caret = others.length || change.caret == null ? changes.mapPos(main.from, -1) + insert.length : change.caret;
+  target.dispatch({ changes, selection: { anchor: Math.min(caret, changes.newLength) }, scrollIntoView: true, userEvent: "input.complete" });
+}
+
+const extraSources = [{ autocomplete: assistantSource }, { autocomplete: keywordSource }, { autocomplete: wordSource }];
+
+/// mode: "none", "general" or "full"
+function setAssistant(mode) {
+  assistant = mode;
+  for (const each of allViews()) each.dispatch({ effects: completionSlot.reconfigure(completion()) });
+}
 let suppressChange = false;
 let sendTimer = null;
 
@@ -62,7 +141,11 @@ const baseTheme = EditorView.theme({
   "&.cm-merge-a .cm-changedLine, .cm-deletedChunk": { backgroundColor: "rgba(248, 81, 73, 0.18)" },
   "&.cm-merge-a .cm-changedText, .cm-deletedChunk .cm-deletedText": { background: "rgba(248, 81, 73, 0.4)" },
   ".cm-tooltip-autocomplete ul li": { padding: "4px 8px" },
-  ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "40vh", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+  ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "rgba(128, 128, 128, 0.35) !important", color: "inherit !important" },
+  ".cm-completionDetail": { opacity: "0.6", fontStyle: "normal" },
+  ".cm-signature": { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "9em", overflowY: "auto", fontSize: "0.85em",
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "32vh", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
 });
 
 const lightTheme = EditorView.theme({
@@ -194,7 +277,7 @@ const extensions = () => [
   indentOnInput(),
   bracketMatching(),
   closeBrackets(),
-  autocompletion({ activateOnTyping: true, maxRenderedOptions: 60 }),
+  completionSlot.of(completion()),
   // Everywhere: keywords of the language and words already in the file.
   // (The sources must be the same objects every time, otherwise CodeMirror restarts them on each keystroke.)
   EditorState.languageData.of(() => extraSources),
@@ -380,6 +463,7 @@ window.gitwerk = {
   show,
   setDoc,
   setComparison,
+  setAssistant,
   nextChange: () => goToChange(1),
   previousChange: () => goToChange(-1),
   setLanguage,

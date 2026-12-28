@@ -29,7 +29,8 @@ struct SideBySideEditorView: View {
             GeometryReader { geometry in
                 CodeEditor(text: $text, fileName: fileName,
                            comparison: CodeComparison(original: original, isSplit: geometry.size.width >= 600),
-                           proxy: proxy)
+                           proxy: proxy,
+                           location: CodeLocation(root: model.url, path: relativePath))
             }
         } else {
             ProgressView()
