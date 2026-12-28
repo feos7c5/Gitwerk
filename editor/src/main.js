@@ -2,7 +2,7 @@
 // autocompletion (language-aware where available, keywords and words from the document everywhere)
 // and a small key row above the iOS keyboard. Talks to Swift through window.webkit.messageHandlers.gitwerk.
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,
-  Decoration, gutter, gutterLineClass, GutterMarker, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from "@codemirror/view";
+  Decoration, tooltips, gutter, gutterLineClass, GutterMarker, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from "@codemirror/view";
 import { EditorState, Compartment, StateField, StateEffect, RangeSetBuilder } from "@codemirror/state";
 import { MergeView, unifiedMergeView, goToNextChunk, goToPreviousChunk, getChunks } from "@codemirror/merge";
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, indentMore, indentLess } from "@codemirror/commands";
@@ -28,15 +28,30 @@ const fontSlot = new Compartment();
 const blameSlot = new Compartment();
 const completionSlot = new Compartment();
 
-/// Signature under the list (above it when there is no room), so that it never covers the suggestions on a phone.
+const kindBadges = { class: ["C", "#a855f7"], interface: ["I", "#0ea5b7"], enum: ["E", "#ea7a17"], constant: ["K", "#ea7a17"],
+  function: ["ƒ", "#3b82f6"], method: ["M", "#3b82f6"], property: ["P", "#16a36a"], variable: ["V", "#16a36a"],
+  namespace: ["N", "#8b8f98"], type: ["T", "#a855f7"], keyword: ["#", "#e0477e"], text: ["a", "#8b8f98"] };
+
+function kindBadge(option) {
+  const [letter, color] = kindBadges[option.type] ?? kindBadges.text;
+  const badge = document.createElement("span");
+  badge.className = "cm-kind";
+  badge.style.background = color;
+  badge.textContent = letter;
+  badge.setAttribute("aria-hidden", "true");
+  return badge;
+}
+
+/// Its own card under the list (above it when there is no room), so that it never covers the suggestions.
 function placeInfo(target, list, option, info, space) {
-  const height = info.bottom - info.top;
-  const side = list.bottom + height <= space.bottom ? `top: ${list.bottom - list.top}px` : `bottom: ${list.bottom - list.top}px`;
-  return { style: `${side}; left: 0; max-width: ${Math.max(160, space.right - list.left - 24)}px`, class: "cm-info-stacked" };
+  const height = info.bottom - info.top, width = list.right - list.left;
+  const side = list.bottom + height + 6 <= space.bottom ? `top: ${list.bottom - list.top + 6}px` : `bottom: ${list.bottom - list.top}px`;
+  return { style: `${side}; left: 0; width: ${width}px; max-width: none`, class: "cm-info-stacked" };
 }
 
 // A real engine knows better than keyword lists, so it answers alone.
 const completion = () => autocompletion({ activateOnTyping: true, maxRenderedOptions: 60, positionInfo: placeInfo,
+  icons: false, addToOptions: [{ render: kindBadge, position: 20 }],
   ...(assistant === "full" ? { override: [assistantSource] } : {}) });
 
 let currentLanguageName = null;
@@ -86,7 +101,14 @@ async function describe(index) {
   if (!text) return null;
   const dom = document.createElement("div");
   dom.className = "cm-signature";
-  dom.textContent = text.length > 600 ? `${text.slice(0, 600)} …` : text;
+  const [signature, ...notes] = (text.length > 600 ? `${text.slice(0, 600)} …` : text).split("\n\n");
+  dom.textContent = signature;
+  if (notes.length) {
+    const note = document.createElement("div");
+    note.className = "cm-signature-note";
+    note.textContent = notes.join("\n\n");
+    dom.append(note);
+  }
   return dom;
 }
 
@@ -140,12 +162,28 @@ const baseTheme = EditorView.theme({
   "&.cm-merge-b .cm-changedText": { background: "rgba(46, 160, 67, 0.4)" },
   "&.cm-merge-a .cm-changedLine, .cm-deletedChunk": { backgroundColor: "rgba(248, 81, 73, 0.18)" },
   "&.cm-merge-a .cm-changedText, .cm-deletedChunk .cm-deletedText": { background: "rgba(248, 81, 73, 0.4)" },
-  ".cm-tooltip-autocomplete ul li": { padding: "4px 8px" },
-  ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "rgba(128, 128, 128, 0.35) !important", color: "inherit !important" },
-  ".cm-completionDetail": { opacity: "0.6", fontStyle: "normal" },
-  ".cm-signature": { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "9em", overflowY: "auto", fontSize: "0.85em",
+  // Suggestions: a card with rounded corners, a coloured badge per kind and the selection in the app's accent colour.
+  ".cm-tooltip.cm-tooltip-autocomplete": { border: "none", background: "transparent" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { boxSizing: "border-box", margin: "6px 0 0", padding: "5px", width: "max-content",
+    minWidth: "min(240px, 80vw)", maxWidth: "min(420px, 88vw)", maxHeight: "min(32vh, 236px)", overflowY: "auto", scrollbarWidth: "none",
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: "14px",
+    background: "var(--card)", border: "0.5px solid var(--card-line)", borderRadius: "14px", boxShadow: "var(--card-shadow)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", alignItems: "center", gap: "9px", height: "34px", boxSizing: "border-box",
+    padding: "0 9px 0 6px", borderRadius: "9px", color: "var(--ink)", lineHeight: "1.2" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { background: "var(--accent)", color: "var(--on-accent)" },
+  ".cm-completionLabel": { flex: "0 1 auto", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "700" },
+  ".cm-completionDetail": { flex: "0 1 auto", marginLeft: "auto", paddingLeft: "10px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    font: "12px -apple-system, system-ui, sans-serif", fontStyle: "normal", opacity: "0.55" },
+  "li[aria-selected] .cm-completionDetail": { opacity: "0.8" },
+  ".cm-kind": { flex: "0 0 22px", height: "22px", borderRadius: "6px", color: "#fff", textAlign: "center",
+    font: "600 12px/22px ui-rounded, -apple-system, system-ui, sans-serif" },
+  "li[aria-selected] .cm-kind": { boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.45)" },
+  ".cm-tooltip.cm-completionInfo": { boxSizing: "border-box", margin: "0", padding: "9px 12px", background: "var(--card)", color: "var(--ink)",
+    border: "0.5px solid var(--card-line)", borderRadius: "14px", boxShadow: "var(--card-shadow)" },
+  ".cm-signature": { whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "8.5em", overflowY: "auto", fontSize: "12.5px", lineHeight: "1.4",
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
-  ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "32vh", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+  ".cm-signature-note": { marginTop: "5px", font: "12px/1.4 -apple-system, system-ui, sans-serif", opacity: "0.6" },
 });
 
 const lightTheme = EditorView.theme({
@@ -278,6 +316,12 @@ const extensions = () => [
   bracketMatching(),
   closeBrackets(),
   completionSlot.of(completion()),
+  tooltips({ tooltipSpace: () => {
+    // What is left between the top and the keyboard with its key row.
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0, height = viewport?.height ?? window.innerHeight;
+    return { left: 6, right: window.innerWidth - 6, top, bottom: top + height - keyRow.offsetHeight - 6 };
+  } }),
   // Everywhere: keywords of the language and words already in the file.
   // (The sources must be the same objects every time, otherwise CodeMirror restarts them on each keystroke.)
   EditorState.languageData.of(() => extraSources),
@@ -301,6 +345,7 @@ const extensions = () => [
 ];
 
 const parent = document.getElementById("editor");
+const keyRow = document.getElementById("keys");
 const listeners = [changeListener, focusListener];
 let view = new EditorView({ parent, state: EditorState.create({ extensions: [extensions(), listeners] }) });
 let merge = null;                 // MergeView while two columns are shown
@@ -399,7 +444,8 @@ function show({ text, added, blameHunks, reveal }) {
 
 function setOptions(options) {
   currentOptions = { ...currentOptions, ...options };
-  const { fontSize, wrap, dark, readOnly, page, colors } = currentOptions;
+  const { fontSize, wrap, dark, readOnly, page, colors, accent } = currentOptions;
+  if (accent) document.documentElement.style.setProperty("--accent", accent);
   if (page) document.documentElement.style.setProperty("--page", page);
   document.documentElement.classList.toggle("dark", !!dark);
   document.body.classList.toggle("read-only", !!readOnly);
@@ -427,7 +473,6 @@ function goToChange(direction) {
 
 // ---- Key row above the iOS keyboard (Tab and symbols that are hard to reach on a phone keyboard)
 
-const keyRow = document.getElementById("keys");
 const insert = (text) => {
   view.dispatch(view.state.replaceSelection(text));
   view.focus();

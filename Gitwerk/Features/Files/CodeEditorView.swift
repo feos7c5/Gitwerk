@@ -253,14 +253,17 @@ struct CodeEditorView: UIViewRepresentable {
         private func push(_ options: Options) {
             let languageChanged = options.fileName != sentOptions?.fileName
             sentOptions = options
-            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page, colors})",
+            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page, colors, accent})",
                  ["fontSize": options.fontSize, "wrap": options.wrapLines, "dark": options.isDark,
                   "readOnly": !options.isEditable, "page": pageColor(isDark: options.isDark),
-                  "colors": options.showsColors])
+                  "colors": options.showsColors, "accent": Self.accentColor])
             if languageChanged {
                 call("await window.gitwerk.setLanguage(name)", ["name": options.fileName])
             }
         }
+
+        /// Markierung im Vorschlagsfenster: der kräftige Ton, auf dem weiße Schrift in Hell und Dunkel lesbar ist.
+        private static var accentColor: String { String(format: "#%06X", AccentTheme.current.hex.light) }
 
         /// Hintergrund hinter den Zeilennummern: deckend, damit Code beim Scrollen darunter verschwindet.
         private func pageColor(isDark: Bool) -> String {

@@ -50,7 +50,7 @@ jobs:
         run: |
           swiftc -parse-as-library ci/assistant-check/Check.swift Gitwerk/Assistant/AssistantPack.swift -o assistant-check 2>&1 | tee assistant-build.log || true
           ./assistant-check Gitwerk/Resources/assistant.pack 2>&1 | tee assistant-check.log || true
-          { echo; echo "## Completion engines"; grep error: assistant-build.log; cat assistant-check.log; } >> status/STATUS.md
+          { echo; echo "## Completion engines"; grep error: assistant-build.log || true; cat assistant-check.log; } >> status/STATUS.md
 
       - name: Publish as release asset
         if: github.ref == 'refs/heads/main' && (env.IOS_STATUS == '0' || env.MAC_STATUS == '0')
