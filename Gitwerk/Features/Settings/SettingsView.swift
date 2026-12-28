@@ -154,10 +154,13 @@ struct SettingsView: View {
         Section {
             LabeledContent("Version", value: appVersion)
             LabeledContent("libgit2", value: libgit2Version)
+            NavigationLink {
+                LicensesView()
+            } label: {
+                Text("Lizenzen")
+            }
         } header: {
             Text("Info")
-        } footer: {
-            Text("Gitwerk verwendet libgit2 (GPLv2 mit Linking Exception).")
         }
     }
 

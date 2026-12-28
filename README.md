@@ -25,6 +25,6 @@ Git client for iPhone, iPad and Mac.
 - **iPad & Mac:** sidebar, multiple windows, keyboard shortcuts, menu bar
 - **Look:** light/dark, accent colours, colour per project, 12 app icons
 
-## License
+## Licenses
 
-libgit2 (GPLv2 with linking exception), SwiftNIO / SwiftNIO SSH (Apache 2.0), CodeMirror, Roslyn, .NET, basedpyright (MIT), TypeScript (Apache 2.0).
+libgit2 (GPLv2 with linking exception, unmodified), SwiftNIO, CodeMirror, Roslyn, .NET, TypeScript, basedpyright and more. Full list and texts: Settings → Lizenzen, or [licenses.json](Gitwerk/Resources/licenses.json).
