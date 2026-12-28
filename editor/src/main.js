@@ -12,7 +12,7 @@ import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, c
 import { syntaxHighlighting, defaultHighlightStyle, indentOnInput, bracketMatching, foldGutter,
   foldKeymap, LanguageDescription, indentUnit } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { oneDarkTheme, oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
 import { keywordCompletion } from "./keywords.js";
 
 const post = (message) => {
@@ -21,6 +21,7 @@ const post = (message) => {
 
 const languageSlot = new Compartment();
 const themeSlot = new Compartment();
+const colorSlot = new Compartment();
 const wrapSlot = new Compartment();
 const readOnlySlot = new Compartment();
 const fontSlot = new Compartment();
@@ -191,7 +192,6 @@ const extensions = () => [
     "next": "weiter", "previous": "zurück", "all": "alle", "match case": "Groß/klein", "regexp": "Regex",
     "by word": "ganzes Wort", "replace": "ersetzen", "replace all": "alle ersetzen", "close": "schließen" }),
   indentOnInput(),
-  syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
   bracketMatching(),
   closeBrackets(),
   autocompletion({ activateOnTyping: true, maxRenderedOptions: 60 }),
@@ -209,6 +209,7 @@ const extensions = () => [
   baseTheme,
   languageSlot.of([]),
   themeSlot.of(lightTheme),
+  colorSlot.of(syntaxHighlighting(defaultHighlightStyle)),
   wrapSlot.of([]),
   readOnlySlot.of([]),
   fontSlot.of(fontTheme(14)),
@@ -315,7 +316,7 @@ function show({ text, added, blameHunks, reveal }) {
 
 function setOptions(options) {
   currentOptions = { ...currentOptions, ...options };
-  const { fontSize, wrap, dark, readOnly, page } = currentOptions;
+  const { fontSize, wrap, dark, readOnly, page, colors } = currentOptions;
   if (page) document.documentElement.style.setProperty("--page", page);
   document.documentElement.classList.toggle("dark", !!dark);
   document.body.classList.toggle("read-only", !!readOnly);
@@ -323,7 +324,9 @@ function setOptions(options) {
     const effects = [
       fontSlot.reconfigure(fontTheme(fontSize || 14)),
       wrapSlot.reconfigure(wrap ? EditorView.lineWrapping : []),
-      themeSlot.reconfigure(dark ? oneDark : lightTheme),
+      themeSlot.reconfigure(dark ? oneDarkTheme : lightTheme),
+      // Only the colours: the language itself stays loaded, completion depends on it.
+      colorSlot.reconfigure(colors === false ? [] : syntaxHighlighting(dark ? oneDarkHighlightStyle : defaultHighlightStyle)),
     ];
     if (each === view) effects.push(readOnlySlot.reconfigure(readOnly ? lockedState : []));
     each.dispatch({ effects });

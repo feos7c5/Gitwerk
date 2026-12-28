@@ -197,6 +197,9 @@ struct FileEditorView: View {
                 Toggle(isOn: Binding(get: { settings.wrapLines }, set: { settings.wrapLines = $0 })) {
                     Label("Zeilen umbrechen", systemImage: "text.word.spacing")
                 }
+                Toggle(isOn: Binding(get: { settings.syntaxColors }, set: { settings.syntaxColors = $0 })) {
+                    Label("Syntaxfarben", systemImage: "paintpalette")
+                }
             }
             if showsConflictButton {
                 Button { pushed = .conflict(relativePath) } label: {

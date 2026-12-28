@@ -17,7 +17,8 @@ final class AppSettings {
     var fetchOnOpen: Bool { didSet { defaults.set(fetchOnOpen, forKey: "fetchOnOpen") } }
     var pushAfterCommit: Bool { didSet { defaults.set(pushAfterCommit, forKey: "pushAfterCommit") } }
     var pullWithRebase: Bool { didSet { defaults.set(pullWithRebase, forKey: "pullWithRebase") } }
-    var syntaxHighlighting: Bool { didSet { defaults.set(syntaxHighlighting, forKey: "syntaxHighlighting") } }
+    /// Syntaxfarben im Editor. Der frühere Schlüssel „syntaxHighlighting“ schaltete auch die Vorschläge ab.
+    var syntaxColors: Bool { didSet { defaults.set(syntaxColors, forKey: "syntaxColors") } }
     var cloneSubmodules: Bool { didSet { defaults.set(cloneSubmodules, forKey: "cloneSubmodules") } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
     /// Vor jedem Push nach Face ID fragen.
@@ -66,7 +67,7 @@ final class AppSettings {
         fetchOnOpen = (defaults.object(forKey: "fetchOnOpen") as? Bool) ?? false
         pushAfterCommit = defaults.bool(forKey: "pushAfterCommit")
         pullWithRebase = defaults.bool(forKey: "pullWithRebase")
-        syntaxHighlighting = (defaults.object(forKey: "syntaxHighlighting") as? Bool) ?? true
+        syntaxColors = (defaults.object(forKey: "syntaxColors") as? Bool) ?? true
         cloneSubmodules = (defaults.object(forKey: "cloneSubmodules") as? Bool) ?? true
         appearance = Appearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
         confirmPush = defaults.bool(forKey: "confirmPush")

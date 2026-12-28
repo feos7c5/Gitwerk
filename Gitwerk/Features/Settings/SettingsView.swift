@@ -96,7 +96,7 @@ struct SettingsView: View {
             LabeledContent("Schriftgröße") {
                 Stepper(fontSizeLabel, value: $settings.editorFontSize, in: 10...24)
             }
-            Toggle("Syntax-Hervorhebung", isOn: $settings.syntaxHighlighting)
+            Toggle("Syntaxfarben", isOn: $settings.syntaxColors)
             Toggle("Zeilen umbrechen", isOn: $settings.wrapLines)
             Toggle("Versteckte Dateien zeigen", isOn: $settings.showHiddenFiles)
         }

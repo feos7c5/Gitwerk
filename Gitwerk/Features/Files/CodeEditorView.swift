@@ -20,7 +20,8 @@ struct CodeEditor: View {
     var body: some View {
         if CodeEditorView.isAvailable {
             CodeEditorView(text: $text,
-                           fileName: settings.syntaxHighlighting ? fileName : "",
+                           fileName: fileName,
+                           showsColors: settings.syntaxColors,
                            fontSize: settings.editorFontSize,
                            wrapLines: settings.wrapLines,
                            isEditable: isEditable,
@@ -30,7 +31,7 @@ struct CodeEditor: View {
                            onLineTap: onLineTap)
         } else {
             CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
-                         language: settings.syntaxHighlighting ? SyntaxLanguage.detect(fileName: fileName) : nil,
+                         language: settings.syntaxColors ? SyntaxLanguage.detect(fileName: fileName) : nil,
                          isEditable: isEditable)
         }
     }
@@ -72,6 +73,8 @@ final class CodeEditorProxy {
 struct CodeEditorView: UIViewRepresentable {
     @Binding var text: String
     var fileName: String
+    /// Nur die Farben: Die Sprache bleibt auch ohne sie geladen, sonst fehlten die Vorschläge.
+    var showsColors = true
     var fontSize: Double
     var wrapLines: Bool
     var isEditable = true
@@ -88,6 +91,7 @@ struct CodeEditorView: UIViewRepresentable {
     /// Alles, was der Editor außer dem Text wissen muss.
     struct Options: Equatable {
         var fileName: String
+        var showsColors: Bool
         var fontSize: Double
         var wrapLines: Bool
         var isDark: Bool
@@ -101,7 +105,7 @@ struct CodeEditorView: UIViewRepresentable {
     }
 
     private var options: Options {
-        Options(fileName: fileName, fontSize: fontSize, wrapLines: wrapLines,
+        Options(fileName: fileName, showsColors: showsColors, fontSize: fontSize, wrapLines: wrapLines,
                 isDark: colorScheme == .dark, isEditable: isEditable)
     }
 
@@ -204,9 +208,10 @@ struct CodeEditorView: UIViewRepresentable {
         private func push(_ options: Options) {
             let languageChanged = options.fileName != sentOptions?.fileName
             sentOptions = options
-            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page})",
+            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page, colors})",
                  ["fontSize": options.fontSize, "wrap": options.wrapLines, "dark": options.isDark,
-                  "readOnly": !options.isEditable, "page": pageColor(isDark: options.isDark)])
+                  "readOnly": !options.isEditable, "page": pageColor(isDark: options.isDark),
+                  "colors": options.showsColors])
             if languageChanged {
                 call("await window.gitwerk.setLanguage(name)", ["name": options.fileName])
             }

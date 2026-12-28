@@ -17,7 +17,7 @@ enum SettingsVault {
     private static let keys: [String] = [
         "gitwerk.accounts", "gitwerk.knownHosts", "linkedRepositories", "lastRepositoryName",
         "authorName", "authorEmail", "defaultBranch", "editorFontSize", "showHiddenFiles", "wrapLines",
-        "fetchOnOpen", "pushAfterCommit", "pullWithRebase", "syntaxHighlighting", "cloneSubmodules",
+        "fetchOnOpen", "pushAfterCommit", "pullWithRebase", "syntaxColors", "cloneSubmodules",
         "appearance", "confirmPush", "scanSecrets", "signCommits", "signingKeyID", "backgroundFetch",
         "accent", "projectColors", "liveActivities", "historyGraph", "didOnboard", "lastSeenVersion",
     ]
