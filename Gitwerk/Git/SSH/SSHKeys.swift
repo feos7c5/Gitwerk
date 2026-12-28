@@ -255,11 +255,6 @@ enum SSHKeyStore {
         saveAll(all().filter { $0.id != record.id })
     }
 
-    static func deleteAll() {
-        Keychain.delete(service: service, account: account)
-        Keychain.delete(service: service, account: localAccount)
-    }
-
     @discardableResult
     static func generate(type: SSHKeyType = .ed25519, comment: String, rsaBits: Int = 4096) throws -> SSHKeyRecord {
         let raw: Data

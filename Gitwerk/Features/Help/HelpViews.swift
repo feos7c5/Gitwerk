@@ -161,14 +161,3 @@ struct HelpButton: View {
         }
     }
 }
-
-extension View {
-    /// Fügt einen Hilfe-Knopf in die Toolbar ein.
-    func helpToolbar(_ topic: HelpTopic) -> some View {
-        toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                HelpButton(topic: topic)
-            }
-        }
-    }
-}

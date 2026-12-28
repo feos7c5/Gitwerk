@@ -80,11 +80,6 @@ final class SSHInboundBuffer: @unchecked Sendable {
         condition.unlock()
     }
 
-    var errorOutput: String {
-        condition.lock(); defer { condition.unlock() }
-        return stderr
-    }
-
     /// Liest blockierend bis zu `maxLength` Bytes. 0 bedeutet Ende des Datenstroms.
     func read(into pointer: UnsafeMutableRawPointer, maxLength: Int, timeout: TimeInterval = 120) throws -> Int {
         condition.lock()

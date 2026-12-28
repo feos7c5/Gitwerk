@@ -4,7 +4,7 @@ import ActivityKit
 import Foundation
 
 /// Live-Aktivität für laufende Git-Vorgänge (Klonen, Fetch, Pull, Push …).
-/// Identische Definition liegt im App-Target (Gitwerk/LiveActivity/GitOperationAttributes.swift).
+/// App und Widget benutzen dieselbe Definition.
 struct GitOperationAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var phase: String

@@ -38,7 +38,6 @@ enum Theme {
     static let sidebar = Color(light: 0xF6F8FA, dark: 0x151B23)
     /// Ruhiger Hintergrund für leere Seiten und Platzhalter.
     static let canvas = Color(light: 0xFFFFFF, dark: 0x0D1117)
-    static let hairline = Color(light: 0xD1D9E0, dark: 0x3D444D)
 }
 
 // MARK: - Akzentfarben
