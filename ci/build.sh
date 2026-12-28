@@ -38,6 +38,11 @@ APP="build/Gitwerk.xcarchive/Products/Applications/Gitwerk.app"
 if [ $IOS_STATUS -eq 0 ] && [ -d "$APP" ]; then
   rm -rf build/ipa && mkdir -p build/ipa/Payload
   cp -R "$APP" build/ipa/Payload/
+  # Ad-hoc signature that carries the entitlements, so re-signing tools see that app and widget share an app group
+  IPA_APP="build/ipa/Payload/Gitwerk.app"
+  codesign -f -s - --entitlements GitwerkWidget.entitlements "$IPA_APP/PlugIns/GitwerkWidget.appex"
+  codesign -f -s - --entitlements GitwerkFiles.entitlements "$IPA_APP/PlugIns/GitwerkFiles.appex"
+  codesign -f -s - --entitlements Gitwerk.entitlements "$IPA_APP"
   (cd build/ipa && zip -qry "$OUT/Gitwerk.ipa" Payload)
   ls -lh "$OUT/Gitwerk.ipa"
 else

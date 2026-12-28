@@ -106,6 +106,7 @@ struct SettingsView: View {
         Section {
             Label("Kurzbefehle: Fetch, Pull, Push, Commit, Status, Datei lesen/schreiben", systemImage: "square.2.layers.3d")
             Label("Widgets: Home-Bildschirm, Sperrbildschirm und Kontrollzentrum", systemImage: "rectangle.3.group")
+            LabeledContent("Widget-Verbindung", value: widgetConnection)
             Label("Dateien-App: eigener Speicherort „Gitwerk“", systemImage: "folder.badge.gearshape")
             Toggle(isOn: $liveActivities) {
                 Label("Live-Aktivitäten & Dynamic Island", systemImage: "platter.filled.top.iphone")
@@ -114,6 +115,15 @@ struct SettingsView: View {
             Text("Integration")
         } footer: {
             Text("Kurzbefehle findest du unter „Gitwerk“. Klonen, Fetch, Pull und Push erscheinen als Live-Aktivität auf dem Sperrbildschirm und in der Dynamic Island. In der Dateien-App erscheint „Gitwerk“ als eigener Speicherort – andere Apps können Dateien dort öffnen und bearbeiten.")
+        }
+    }
+
+    /// Ob App und Widget Daten austauschen können – hängt davon ab, wie die App signiert wurde.
+    private var widgetConnection: String {
+        switch SharedContainer.access {
+        case .appGroup: "App Group"
+        case .keychain: "Schlüsselbund"
+        case .none: "nicht möglich"
         }
     }
 

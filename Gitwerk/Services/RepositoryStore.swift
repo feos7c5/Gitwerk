@@ -59,6 +59,13 @@ final class RepositoryStore {
     var cloneJob: CloneJob?
     /// Vom Widget oder per Link angefordertes Repository.
     var pendingOpen: URL?
+    /// Bereich, den das angeforderte Repository zeigen soll (z. B. „Verlauf“ aus einem Widget).
+    var pendingSection: SectionRequest?
+
+    struct SectionRequest: Equatable {
+        let url: URL
+        let section: RepositorySection
+    }
     /// iPhone: das gerade geöffnete Projekt (ersetzt die Projektliste samt Tab-Leiste).
     var openRepository: URL?
     /// Von der Einführung angeforderte Aktionen.
@@ -139,7 +146,7 @@ final class RepositoryStore {
         await refresh()
     }
 
-    /// Verarbeitet gitwerk://repo/<Name> und gitwerk://fetch-all.
+    /// Verarbeitet gitwerk://repo/<Name>?section=… und gitwerk://fetch-all.
     func handle(url: URL) {
         if url.isFileURL {
             // Per AirDrop oder „Öffnen in …“ erhaltenes Repository-Archiv
@@ -162,12 +169,16 @@ final class RepositoryStore {
         guard url.host == "repo" else { return }
         let name = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !name.isEmpty else { return }
+        let section = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first { $0.name == "section" }?.value.flatMap(RepositorySection.init(rawValue:))
         if let match = repositories.first(where: { $0.name == name }) {
+            pendingSection = section.map { SectionRequest(url: match.url, section: $0) }
             pendingOpen = match.url
             return
         }
         let target = rootURL.appendingPathComponent(name, isDirectory: true)
         if FileManager.default.fileExists(atPath: target.path) {
+            pendingSection = section.map { SectionRequest(url: target, section: $0) }
             pendingOpen = target
         }
     }

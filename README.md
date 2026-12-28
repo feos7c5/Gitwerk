@@ -21,7 +21,8 @@ Git client for iPhone, iPad and Mac.
 - **Editor:** syntax highlighting, offline code completion (C#, TypeScript/JavaScript, Python; project-aware for all other languages), Markdown/web preview, blame, file history, time travel
 - **On-device AI:** commit messages, diff explanations, conflict help
 - **Sharing:** AirDrop/`.tar`, nearby devices without internet
-- **System:** widgets, Live Activities, Control Center, Shortcuts, Files app, background fetch
+- **Widgets:** projects, single project, activity, statistics, commits, pull requests and issues, lock screen
+- **System:** Live Activities, Control Center, Shortcuts, Files app, background fetch
 - **iPad & Mac:** sidebar, multiple windows, keyboard shortcuts, menu bar
 - **Look:** light/dark, accent colours, colour per project, 12 app icons
 

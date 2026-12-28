@@ -160,6 +160,7 @@ final class RepositoryModel {
             mirrorTargets = Set(snapshot.mirrorTargets)
             hasMoreCommits = snapshot.commits.count >= limit
             isLoaded = true
+            WidgetBridge.update(url: url, head: head, changes: status.count)
         } catch {
             show(error)
             isLoaded = true
@@ -175,6 +176,7 @@ final class RepositoryModel {
         if let result {
             head = result.0
             status = result.1
+            WidgetBridge.update(url: url, head: head, changes: status.count)
         }
     }
 

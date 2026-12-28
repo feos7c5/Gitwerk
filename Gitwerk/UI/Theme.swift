@@ -94,18 +94,23 @@ extension Theme {
 /// Jedes Projekt bekommt automatisch eine eigene, gleichbleibende Farbe –
 /// so erkennt man auf einen Blick, in welchem Projekt (oder Fenster) man gerade ist.
 enum ProjectColor {
-    private static let palette: [Color] = [
-        Color(light: 0x0969DA, dark: 0x4493F8), // Blau
-        Color(light: 0x8250DF, dark: 0xA371F7), // Violett
-        Color(light: 0x1A7F37, dark: 0x3FB950), // Grün
-        Color(light: 0xBC4C00, dark: 0xF0883E), // Orange
-        Color(light: 0xBF3989, dark: 0xF778BA), // Pink
-        Color(light: 0x1B7C83, dark: 0x39C5CF), // Türkis
-        Color(light: 0x9A6700, dark: 0xD29922), // Gold
-        Color(light: 0xCF222E, dark: 0xFF7B72), // Rot
+    private static let palette: [ColorPair] = [
+        ColorPair(light: 0x0969DA, dark: 0x4493F8), // Blau
+        ColorPair(light: 0x8250DF, dark: 0xA371F7), // Violett
+        ColorPair(light: 0x1A7F37, dark: 0x3FB950), // Grün
+        ColorPair(light: 0xBC4C00, dark: 0xF0883E), // Orange
+        ColorPair(light: 0xBF3989, dark: 0xF778BA), // Pink
+        ColorPair(light: 0x1B7C83, dark: 0x39C5CF), // Türkis
+        ColorPair(light: 0x9A6700, dark: 0xD29922), // Gold
+        ColorPair(light: 0xCF222E, dark: 0xFF7B72), // Rot
     ]
 
     static func color(for name: String) -> Color {
+        let pair = pair(for: name)
+        return Color(light: pair.light, dark: pair.dark)
+    }
+
+    static func pair(for name: String) -> ColorPair {
         palette[index(for: name)]
     }
 

@@ -57,5 +57,6 @@ enum BackgroundRefresh {
         UserDefaults.standard.set(Date(), forKey: "lastBackgroundFetch")
         // Widgets mit den neuen „↓“-Zahlen aktualisieren
         await RepositoryStore().refresh()
+        await WidgetBridge.finish()
     }
 }

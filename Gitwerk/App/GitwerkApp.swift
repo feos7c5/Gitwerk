@@ -17,6 +17,12 @@ struct GitwerkApp: App {
         GitRuntime.ensureInitialized()
         FileProviderBridge.register()
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        #if !targetEnvironment(macCatalyst)
+        FetchAllIntent.handler = {
+            await RepositoryStore.shared.fetchAllRepositories()
+            await WidgetBridge.finish()
+        }
+        #endif
     }
 
     var body: some Scene {
@@ -40,6 +46,7 @@ struct GitwerkApp: App {
                 BackgroundRefresh.schedule()
                 // Einstellungen für eine spätere Neuinstallation im Schlüsselbund sichern.
                 SettingsVault.backup()
+                Task { await WidgetBridge.finish() }
             }
         }
         #if targetEnvironment(macCatalyst)

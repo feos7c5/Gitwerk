@@ -109,6 +109,7 @@ struct RepositoryRouteView: View {
 
 struct RepositoryView: View {
     @Environment(\.appSettings) private var settings
+    @Environment(\.repositoryStore) private var store
     @State private var model: RepositoryModel
     @State private var section: RepositorySection = .files
     @State private var showRemotes = false
@@ -331,6 +332,15 @@ struct RepositoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
+            .onAppear(perform: showRequestedSection)
+            .onChange(of: store.pendingSection) { showRequestedSection() }
+    }
+
+    /// Ein Widget oder Link will einen bestimmten Bereich zeigen.
+    private func showRequestedSection() {
+        guard let request = store.pendingSection, request.url == model.url else { return }
+        store.pendingSection = nil
+        section = request.section
     }
 
     /// Gibt es eine index.html oder README.md für die Website-Vorschau?
