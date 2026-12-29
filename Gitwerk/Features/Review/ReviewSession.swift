@@ -85,11 +85,11 @@ final class ReviewSession {
 
     // MARK: Kommentare
 
-    func threads(in file: FileDiff, at line: DiffLine) -> [ReviewThread] {
+    func shownThreads(in file: FileDiff, at line: DiffLine) -> [ReviewThread] {
         threads.filter { $0.line != nil && Self.matches(file, line, path: $0.path, number: $0.line, isOld: $0.isOld) }
     }
 
-    func drafts(in file: FileDiff, at line: DiffLine) -> [ReviewDraft] {
+    func shownDrafts(in file: FileDiff, at line: DiffLine) -> [ReviewDraft] {
         drafts.filter { Self.matches(file, line, path: $0.anchor.path, number: $0.anchor.line, isOld: $0.anchor.isOld) }
     }
 
@@ -97,7 +97,7 @@ final class ReviewSession {
     func detachedThreads(in file: FileDiff) -> [ReviewThread] {
         let all = threads.filter { $0.path == file.newPath || $0.path == file.oldPath }
         guard !all.isEmpty else { return [] }
-        let shown = Set(file.hunks.flatMap(\.lines).flatMap { threads(in: file, at: $0) }.map(\.id))
+        let shown = Set(file.hunks.flatMap(\.lines).flatMap { shownThreads(in: file, at: $0) }.map(\.id))
         return all.filter { !shown.contains($0.id) }
     }
 

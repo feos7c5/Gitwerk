@@ -80,9 +80,9 @@ struct PullRequestReviewView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Review abschicken", systemImage: "paperplane") { showSubmit = true }
+                .badge(session.drafts.count)
                 .disabled(session.files.isEmpty || !session.client.isAuthenticated)
         }
-        .badge(session.drafts.count)
     }
 
     @ViewBuilder

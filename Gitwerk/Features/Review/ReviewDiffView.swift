@@ -33,7 +33,7 @@ struct ReviewFileBody: View {
             var run: [DiffLine] = []
             for line in hunk.lines.prefix(remaining) {
                 run.append(line)
-                let hasComments = !session.threads(in: file, at: line).isEmpty || !session.drafts(in: file, at: line).isEmpty
+                let hasComments = !session.shownThreads(in: file, at: line).isEmpty || !session.shownDrafts(in: file, at: line).isEmpty
                 if hasComments || run.count == 60 {
                     result.append(.code(run))
                     run = []
@@ -96,10 +96,10 @@ struct ReviewFileBody: View {
 
     @ViewBuilder
     private func comments(_ line: DiffLine) -> some View {
-        ForEach(session.threads(in: file, at: line)) { thread in
+        ForEach(session.shownThreads(in: file, at: line)) { thread in
             ThreadCard(thread: thread) { reply(thread, line) }
         }
-        ForEach(session.drafts(in: file, at: line)) { draft in
+        ForEach(session.shownDrafts(in: file, at: line)) { draft in
             DraftCard(draft: draft) {
                 onCompose(.init(mode: .edit(draft), line: line, fileName: file.newPath))
             } onDelete: {

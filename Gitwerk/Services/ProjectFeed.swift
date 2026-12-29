@@ -61,19 +61,23 @@ final class ProjectFeed {
         isLoading = true
         defer { isLoading = false }
 
+        var jobs = due.compactMap { repository -> (path: String, forge: ForgeRepo, branch: String?, known: Entry?)? in
+            guard let forge = repository.remoteURL.flatMap({ ForgeRepo.parse(remoteURL: $0) }) else { return nil }
+            let path = repository.url.path
+            let branch = repository.head.upstream.map { $0.split(separator: "/", maxSplits: 1).last.map(String.init) ?? $0 }
+            return (path, forge, branch, entries[path])
+        }
         await withTaskGroup(of: (String, Entry).self) { group in
-            var waiting = due.makeIterator()
-            func startNext() {
-                guard let next = waiting.next(), let remote = next.remoteURL, let forge = ForgeRepo.parse(remoteURL: remote) else { return }
-                let path = next.url.path, known = entries[path]
-                let branch = next.head.upstream.map { $0.split(separator: "/", maxSplits: 1).last.map(String.init) ?? $0 }
-                group.addTask { (path, await Self.fetch(forge, branch: branch, known: known)) }
-            }
             // Höchstens vier Projekte gleichzeitig, damit kein Server uns ausbremst.
-            for _ in 0..<4 { startNext() }
-            for await (path, entry) in group {
-                entries[path] = entry
-                startNext()
+            var running = 0
+            while running > 0 || !jobs.isEmpty {
+                if running < 4, let job = jobs.popLast() {
+                    group.addTask { (job.path, await Self.fetch(job.forge, branch: job.branch, known: job.known)) }
+                    running += 1
+                } else if let (path, entry) = await group.next() {
+                    entries[path] = entry
+                    running -= 1
+                }
             }
         }
         try? JSONEncoder().encode(entries).write(to: Self.cacheURL, options: .atomic)
