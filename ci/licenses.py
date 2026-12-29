@@ -1,4 +1,4 @@
-"""Collects the license texts of everything shipped inside the app into Gezweig/Resources/licenses.json.
+"""Collects the license texts of everything shipped inside the app into Kodri/Resources/licenses.json.
 
 Run after changing a dependency:  python3 ci/licenses.py <checkouts> <nuget packages>
 <checkouts> holds clones of libgit2 (tag 1.9.2), swift-nio, swift-crypto, swift-atomics, swift-collections,
@@ -56,8 +56,8 @@ web = f"{repo}/assistant/web/node_modules"
 entries = [
     ("Git", "libgit2", "GPLv2 + Linking Exception", "https://github.com/ibrahimcetin/libgit2/tree/1.9.2",
      read(f"{checkouts}/lg/COPYING")),
-    ("Git", "SwiftNIO SSH", "Apache 2.0", "https://github.com/Joannis/swift-nio-ssh", read(f"{repo}/Packages/GezweigSSH/LICENSE.txt")
-     + "\n\nThe copy in Gezweig is modified: own key types may state a different algorithm name for sign-in."),
+    ("Git", "SwiftNIO SSH", "Apache 2.0", "https://github.com/Joannis/swift-nio-ssh", read(f"{repo}/Packages/KodriSSH/LICENSE.txt")
+     + "\n\nThe copy in Kodri is modified: own key types may state a different algorithm name for sign-in."),
     ("Git", "Go Cryptography (Blowfish)", "BSD", "https://github.com/golang/crypto", read(f"{checkouts}/crypto/LICENSE")),
     ("Swift", "SwiftNIO", "Apache 2.0", "https://github.com/apple/swift-nio", swift("swift-nio")),
     ("Swift", "Swift Crypto", "Apache 2.0", "https://github.com/apple/swift-crypto", swift("swift-crypto")),
@@ -81,7 +81,7 @@ entries = [
     ("Vorschläge", "typeshed", "Apache 2.0", "https://github.com/python/typeshed", read(f"{checkouts}/typeshed/LICENSE")),
 ]
 result = [dict(zip(("group", "name", "license", "url", "text"), (*entry[:4], tidy(entry[4])))) for entry in entries]
-with open(f"{repo}/Gezweig/Resources/licenses.json", "w", encoding="utf-8") as file:
+with open(f"{repo}/Kodri/Resources/licenses.json", "w", encoding="utf-8") as file:
     json.dump(result, file, ensure_ascii=False, indent=1)
 for entry in result:
     print(f"{entry['name']}: {len(entry['text']) // 1000} kB")

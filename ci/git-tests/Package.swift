@@ -3,11 +3,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "GezweigTests",
+    name: "KodriTests",
     platforms: [.macOS(.v14)],
     dependencies: [.package(url: "https://github.com/ibrahimcetin/libgit2.git", exact: "1.9.2")],
     targets: [
-        .target(name: "GezweigCore", dependencies: [.product(name: "libgit2", package: "libgit2")]),
-        .testTarget(name: "GezweigCoreTests", dependencies: ["GezweigCore"]),
+        .target(name: "KodriCore", dependencies: [.product(name: "libgit2", package: "libgit2")]),
+        .testTarget(name: "KodriCoreTests", dependencies: ["KodriCore"]),
     ]
 )

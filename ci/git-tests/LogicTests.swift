@@ -1,5 +1,5 @@
 import XCTest
-@testable import GezweigCore
+@testable import KodriCore
 
 final class LogicTests: XCTestCase {
     // MARK: Suggestions

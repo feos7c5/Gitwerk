@@ -1,4 +1,4 @@
-// Gezweig code editor: CodeMirror 6 with every language from @codemirror/language-data,
+// Kodri code editor: CodeMirror 6 with every language from @codemirror/language-data,
 // autocompletion (language-aware where available, keywords and words from the document everywhere)
 // and a small key row above the iOS keyboard. Talks to Swift through window.webkit.messageHandlers.gitwerk.
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,

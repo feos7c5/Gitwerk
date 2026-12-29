@@ -1,5 +1,5 @@
 import XCTest
-@testable import GezweigCore
+@testable import KodriCore
 
 /// Every test works on real repositories in a temporary folder. "Server" is a bare repository next to them.
 final class GitTests: XCTestCase {

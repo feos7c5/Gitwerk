@@ -1,4 +1,4 @@
-# Gezweig
+# Kodri
 
 Git client for iPhone, iPad and Mac.
 
@@ -6,8 +6,8 @@ Git client for iPhone, iPad and Mac.
 
 **Releases → Latest build**, rebuilt on every push to `main`:
 
-- `Gezweig.ipa`: unsigned, sign before installing
-- `Gezweig-macOS.zip`: right-click → Open on first launch
+- `Kodri.ipa`: unsigned, sign before installing
+- `Kodri-macOS.zip`: right-click → Open on first launch
 
 ## Features
 
@@ -34,4 +34,4 @@ Git client for iPhone, iPad and Mac.
 
 ## Licenses
 
-libgit2 (GPLv2 with linking exception, unmodified), SwiftNIO, CodeMirror, Roslyn, .NET, TypeScript, basedpyright and more. Full list and texts: Settings → Lizenzen, or [licenses.json](Gezweig/Resources/licenses.json).
+libgit2 (GPLv2 with linking exception, unmodified), SwiftNIO, CodeMirror, Roslyn, .NET, TypeScript, basedpyright and more. Full list and texts: Settings → Lizenzen, or [licenses.json](Kodri/Resources/licenses.json).

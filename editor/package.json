@@ -2,7 +2,7 @@
   "name": "gitwerk-code-editor",
   "private": true,
   "type": "module",
-  "description": "CodeMirror 6 bundle used by Gezweig's file editor. Run ./build.sh to regenerate Gezweig/Resources/code-editor.html.",
+  "description": "CodeMirror 6 bundle used by Kodri's file editor. Run ./build.sh to regenerate Kodri/Resources/code-editor.html.",
   "scripts": {
     "build": "./build.sh"
   },

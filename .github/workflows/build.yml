@@ -1,6 +1,6 @@
-# Builds Gezweig on every push to main and publishes the latest release:
-#   Gezweig.ipa (unsigned - sign it with your own account before installing)
-#   Gezweig-macOS.zip (Mac Catalyst, ad-hoc signed)
+# Builds Kodri on every push to main and publishes the latest release:
+#   Kodri.ipa (unsigned - sign it with your own account before installing)
+#   Kodri-macOS.zip (Mac Catalyst, ad-hoc signed)
 name: Build
 
 on:
@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .spm
-          key: spm-${{ hashFiles('Gezweig.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/**/Package.swift') }}
+          key: spm-${{ hashFiles('Kodri.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/**/Package.swift') }}
           restore-keys: spm-
 
       - uses: actions/setup-dotnet@v4
@@ -48,8 +48,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: |
-          swiftc -parse-as-library ci/assistant-check/Check.swift Gezweig/Assistant/AssistantPack.swift -o assistant-check 2>&1 | tee assistant-build.log || true
-          ./assistant-check Gezweig/Resources/assistant.pack 2>&1 | tee assistant-check.log || true
+          swiftc -parse-as-library ci/assistant-check/Check.swift Kodri/Assistant/AssistantPack.swift -o assistant-check 2>&1 | tee assistant-build.log || true
+          ./assistant-check Kodri/Resources/assistant.pack 2>&1 | tee assistant-check.log || true
           { echo; echo "## Completion engines"; grep error: assistant-build.log || true; cat assistant-check.log; } >> status/STATUS.md
 
       # Commits, merges, conflicts, snapshots and server logic on real repositories.
@@ -67,8 +67,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: |
-          swiftc -parse-as-library ci/widget-preview/Preview.swift GezweigShared/WidgetSnapshot.swift GezweigShared/WidgetExample.swift \
-            GezweigShared/SharedContainer.swift GezweigShared/Heatmap.swift GezweigWidget/WidgetStyle.swift GezweigWidget/WidgetViews.swift -o widget-preview 2>&1 | tee widget-preview.log || true
+          swiftc -parse-as-library ci/widget-preview/Preview.swift KodriShared/WidgetSnapshot.swift KodriShared/WidgetExample.swift \
+            KodriShared/SharedContainer.swift KodriShared/Heatmap.swift KodriWidget/WidgetStyle.swift KodriWidget/WidgetViews.swift -o widget-preview 2>&1 | tee widget-preview.log || true
           ./widget-preview status/widgets 2>&1 | tee -a widget-preview.log || true
           { echo; echo "## Widgets"; grep -E "error:|png" widget-preview.log || true; } >> status/STATUS.md
 
@@ -78,12 +78,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Retry: the releases API occasionally answers with HTTP 504.
-          FILES=$(ls out/Gezweig.ipa out/Gezweig-macOS.zip 2>/dev/null)
+          FILES=$(ls out/Kodri.ipa out/Kodri-macOS.zip 2>/dev/null)
           for attempt in 1 2 3; do
             gh release delete latest --cleanup-tag --yes 2>/dev/null || true
             if gh release create latest $FILES \
                 --title "Latest build" \
-                --notes "Built from ${GITHUB_SHA}. Gezweig.ipa is unsigned - sign it with your own account before installing. Mac: unzip, move Gezweig.app to Applications, right-click and choose Open on first launch." \
+                --notes "Built from ${GITHUB_SHA}. Kodri.ipa is unsigned - sign it with your own account before installing. Mac: unzip, move Kodri.app to Applications, right-click and choose Open on first launch." \
                 --prerelease \
                 --target "${GITHUB_SHA}"; then
               exit 0

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds Gezweig on GitHub Actions:
-#   - iPhone/iPad: unsigned Gezweig.ipa (sign it yourself before installing)
-#   - Mac (Mac Catalyst): Gezweig-macOS.zip, ad-hoc signed
+# Builds Kodri on GitHub Actions:
+#   - iPhone/iPad: unsigned Kodri.ipa (sign it yourself before installing)
+#   - Mac (Mac Catalyst): Kodri-macOS.zip, ad-hoc signed
 #   - optional iOS Simulator build uploaded to Appetize when APPETIZE_TOKEN is set
 # Results and error lists are written to the build-status branch.
 set -u
@@ -19,10 +19,10 @@ sudo xcode-select -s "$XCODE/Contents/Developer"
 xcodebuild -version
 
 SPM="$GITHUB_WORKSPACE/.spm"
-xcodebuild -resolvePackageDependencies -project Gezweig.xcodeproj -scheme Gezweig \
+xcodebuild -resolvePackageDependencies -project Kodri.xcodeproj -scheme Kodri \
   -clonedSourcePackagesDirPath "$SPM" > resolve.log 2>&1 || cat resolve.log
 
-COMMON=(-project Gezweig.xcodeproj -scheme Gezweig
+COMMON=(-project Kodri.xcodeproj -scheme Kodri
         -clonedSourcePackagesDirPath "$SPM"
         -skipPackagePluginValidation -skipMacroValidation)
 NOSIGN=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
@@ -31,20 +31,20 @@ NOSIGN=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
 echo "::group::Build IPA"
 xcodebuild archive "${COMMON[@]}" -configuration Release \
   -destination 'generic/platform=iOS' \
-  -archivePath build/Gezweig.xcarchive "${NOSIGN[@]}" > build-ios.log 2>&1
+  -archivePath build/Kodri.xcarchive "${NOSIGN[@]}" > build-ios.log 2>&1
 IOS_STATUS=$?
 grep -E "error:|\*\* ARCHIVE (SUCCEEDED|FAILED)" build-ios.log | sort -u | head -200
-APP="build/Gezweig.xcarchive/Products/Applications/Gezweig.app"
+APP="build/Kodri.xcarchive/Products/Applications/Kodri.app"
 if [ $IOS_STATUS -eq 0 ] && [ -d "$APP" ]; then
   rm -rf build/ipa && mkdir -p build/ipa/Payload
   cp -R "$APP" build/ipa/Payload/
   # Ad-hoc signature that carries the entitlements, so re-signing tools see that app and widget share an app group
-  IPA_APP="build/ipa/Payload/Gezweig.app"
-  codesign -f -s - --entitlements GezweigWidget.entitlements "$IPA_APP/PlugIns/GezweigWidget.appex"
-  codesign -f -s - --entitlements GezweigFiles.entitlements "$IPA_APP/PlugIns/GezweigFiles.appex"
-  codesign -f -s - --entitlements Gezweig.entitlements "$IPA_APP"
-  (cd build/ipa && zip -qry "$OUT/Gezweig.ipa" Payload)
-  ls -lh "$OUT/Gezweig.ipa"
+  IPA_APP="build/ipa/Payload/Kodri.app"
+  codesign -f -s - --entitlements KodriWidget.entitlements "$IPA_APP/PlugIns/KodriWidget.appex"
+  codesign -f -s - --entitlements KodriFiles.entitlements "$IPA_APP/PlugIns/KodriFiles.appex"
+  codesign -f -s - --entitlements Kodri.entitlements "$IPA_APP"
+  (cd build/ipa && zip -qry "$OUT/Kodri.ipa" Payload)
+  ls -lh "$OUT/Kodri.ipa"
 else
   IOS_STATUS=1
 fi
@@ -57,11 +57,11 @@ xcodebuild build "${COMMON[@]}" -configuration Release \
   -derivedDataPath build-mac "${NOSIGN[@]}" > build-mac.log 2>&1
 MAC_STATUS=$?
 grep -E "error:|\*\* BUILD (SUCCEEDED|FAILED)" build-mac.log | sort -u | head -200
-MACAPP="build-mac/Build/Products/Release-maccatalyst/Gezweig.app"
+MACAPP="build-mac/Build/Products/Release-maccatalyst/Kodri.app"
 if [ $MAC_STATUS -eq 0 ] && [ -d "$MACAPP" ]; then
   # Ad-hoc signature so the app launches on Apple silicon Macs
   codesign --force --deep --sign - "$MACAPP" || true
-  ditto -c -k --keepParent "$MACAPP" "$OUT/Gezweig-macOS.zip"
+  ditto -c -k --keepParent "$MACAPP" "$OUT/Kodri-macOS.zip"
 else
   MAC_STATUS=1
 fi
@@ -74,11 +74,11 @@ if [ -n "${APPETIZE_TOKEN:-}" ] && [ $IOS_STATUS -eq 0 ]; then
   if xcodebuild build "${COMMON[@]}" -configuration Debug -sdk iphonesimulator \
       -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
       CODE_SIGNING_ALLOWED=NO > build-sim.log 2>&1; then
-    (cd build-sim/Build/Products/Debug-iphonesimulator && zip -qr "$OUT/Gezweig-Simulator.zip" Gezweig.app)
+    (cd build-sim/Build/Products/Debug-iphonesimulator && zip -qr "$OUT/Kodri-Simulator.zip" Kodri.app)
     KEY="${APPETIZE_KEY:-}"
     URL="https://api.appetize.io/v1/apps"; [ -n "$KEY" ] && URL="$URL/$KEY"
     RESPONSE=$(curl -sS -X POST "$URL" -H "X-API-KEY: $APPETIZE_TOKEN" \
-      -F "file=@$OUT/Gezweig-Simulator.zip" -F "platform=ios")
+      -F "file=@$OUT/Kodri-Simulator.zip" -F "platform=ios")
     NEW_KEY=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('publicKey',''))" 2>/dev/null || true)
     [ -n "$NEW_KEY" ] && APPETIZE_LINE="https://appetize.io/app/$NEW_KEY" || echo "Appetize response: $RESPONSE"
   fi
@@ -99,8 +99,8 @@ REPO_URL="https://github.com/${GITHUB_REPOSITORY}"
   echo "Commit: ${GITHUB_SHA}"
   echo "Xcode: $(xcodebuild -version | head -1)"
   echo
-  [ $IOS_STATUS -eq 0 ] && echo "iPhone/iPad (unsigned): $REPO_URL/releases/download/latest/Gezweig.ipa"
-  [ $MAC_STATUS -eq 0 ] && echo "Mac: $REPO_URL/releases/download/latest/Gezweig-macOS.zip"
+  [ $IOS_STATUS -eq 0 ] && echo "iPhone/iPad (unsigned): $REPO_URL/releases/download/latest/Kodri.ipa"
+  [ $MAC_STATUS -eq 0 ] && echo "Mac: $REPO_URL/releases/download/latest/Kodri-macOS.zip"
   [ -n "$APPETIZE_LINE" ] && echo "In the browser: $APPETIZE_LINE"
   echo
   echo "Errors iOS: $(grep -c 'error:' "$STATUS_DIR/errors-ios.txt" || true)"

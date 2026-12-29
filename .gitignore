@@ -3,11 +3,11 @@ build-ios/
 build-mac/
 .spm/
 *.log
-Gezweig-Simulator.zip
-Gezweig-macOS.zip
+Kodri-Simulator.zip
+Kodri-macOS.zip
 DerivedData/
 *.xcuserstate
 xcuserdata/
 .DS_Store
-Gezweig/Resources/assistant.pack
+Kodri/Resources/assistant.pack
 .git-tests
