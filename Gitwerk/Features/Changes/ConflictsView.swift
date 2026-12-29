@@ -51,22 +51,28 @@ struct ConflictsView: View {
         Section {
             fileHeader(file)
                 .id(file.path)
-            switch file.content {
-            case .text(let segments):
-                if segments.contains(where: \.isConflict) {
-                    ForEach(segments) { segment in
-                        segmentRow(segment, in: file)
+            // Die Fassungen sind selbst Karten – ohne den Kasten der Liste darum.
+            Group {
+                switch file.content {
+                case .text(let segments):
+                    if segments.contains(where: \.isConflict) {
+                        ForEach(segments) { segment in
+                            segmentRow(segment, in: file)
+                        }
+                    } else {
+                        Label("Keine Konfliktmarker mehr – die Datei kann so übernommen werden.", systemImage: "checkmark.circle")
+                            .font(.note)
+                            .foregroundStyle(.secondary)
                     }
-                } else {
-                    Label("Keine Konfliktmarker mehr – die Datei kann so übernommen werden.", systemImage: "checkmark.circle")
-                        .font(.note)
-                        .foregroundStyle(.secondary)
+                case .whole(let ours, let theirs, let isImage):
+                    WholeFilePicker(ours: ours, theirs: theirs, isImage: isImage,
+                                    oursLabel: file.oursLabel, theirsLabel: file.theirsLabel,
+                                    selection: wholeBinding(file.path))
                 }
-            case .whole(let ours, let theirs, let isImage):
-                WholeFilePicker(ours: ours, theirs: theirs, isImage: isImage,
-                                oursLabel: file.oursLabel, theirsLabel: file.theirsLabel,
-                                selection: wholeBinding(file.path))
             }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            .listRowSeparator(.hidden)
         }
     }
 

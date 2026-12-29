@@ -44,13 +44,17 @@ struct BatchView: View {
                         ForEach(Action.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    if action == .branch {
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } footer: {
+                    Text(action.explanation)
+                }
+                if action == .branch {
+                    Section {
                         TextField("Branch", text: $branch)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
-                } footer: {
-                    Text(action.explanation)
                 }
                 Section {
                     ForEach(store.repositories) { row($0) }
