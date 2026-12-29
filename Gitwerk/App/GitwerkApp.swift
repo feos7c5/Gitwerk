@@ -77,13 +77,13 @@ struct GitwerkApp: App {
 }
 
 enum AppTab: Hashable {
-    case repositories, settings, search
+    case overview, repositories, settings, search
 }
 
 struct RootView: View {
     @Environment(\.repositoryStore) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var selection: AppTab = .repositories
+    @State private var selection: AppTab = .overview
     /// Zuletzt gesehene Version – für „Neu in Gitwerk …“ nach einem Update.
     @AppStorage("lastSeenVersion") private var lastSeenVersion = ""
     @State private var whatsNew: WhatsNewSheet?
@@ -148,8 +148,16 @@ struct RootView: View {
         Task { await store.refresh() }
     }
 
+    private func open(_ url: URL, section: RepositorySection?) {
+        store.pendingSection = section.map { RepositoryStore.SectionRequest(url: url, section: $0) }
+        store.openRepository = url
+    }
+
     private var tabs: some View {
         TabView(selection: $selection) {
+            Tab("Übersicht", systemImage: "checklist", value: AppTab.overview) {
+                OverviewView(onOpen: open, onAdd: { selection = .repositories })
+            }
             Tab("Projekte", systemImage: "square.stack.3d.up.fill", value: AppTab.repositories) {
                 RepositoryListView()
             }

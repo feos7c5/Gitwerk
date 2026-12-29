@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 /// Was in der Seitenleiste ausgewählt ist.
 enum SidebarItem: Hashable {
+    case overview
     case repository(URL)
     case search
     case settings
@@ -29,9 +30,6 @@ struct WorkspaceView: View {
     @State private var renaming: RepositorySummary?
     @State private var renameText = ""
     @State private var banner: Banner?
-    @State private var didRestore = false
-    /// Zuletzt geöffnetes Projekt – wird beim nächsten Start wieder geöffnet.
-    @AppStorage("lastRepositoryName") private var lastRepositoryName = ""
 
     var body: some View {
         withObservers(withDialogs(withSheets(splitView)))
@@ -57,6 +55,9 @@ struct WorkspaceView: View {
                 Section {
                     CloneProgressRow(job: job)
                 }
+            }
+            Section {
+                Label("Übersicht", systemImage: "checklist").tag(SidebarItem.overview)
             }
             Section("Projekte") {
                 if store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading {
@@ -162,13 +163,12 @@ struct WorkspaceView: View {
             NavigationStack {
                 HelpView()
             }
-        case nil:
-            WorkspaceOverview(repositories: store.repositories,
-                              showsProjectColor: settings.projectColors,
-                              onOpen: { selection = .repository($0) },
-                              onClone: { showClone = true },
-                              onCreate: { showCreate = true },
-                              onOpenFolder: { showOpenFolder = true })
+        case .overview where !store.repositories.isEmpty:
+            OverviewView(onOpen: openSection, onAdd: { showClone = true })
+        case .overview, nil:
+            WorkspaceWelcome(onClone: { showClone = true },
+                             onCreate: { showCreate = true },
+                             onOpenFolder: { showOpenFolder = true })
         }
     }
 
@@ -247,7 +247,6 @@ struct WorkspaceView: View {
             }
             .onChange(of: selection) { _, newValue in
                 if case .repository(let url)? = newValue {
-                    lastRepositoryName = url.lastPathComponent
                     // Wird das Fenster schmal, bleibt dasselbe Projekt offen.
                     store.openRepository = url
                 } else {
@@ -257,9 +256,9 @@ struct WorkspaceView: View {
                 Task { await store.refresh() }
             }
             .onChange(of: store.repositories.map(\.url)) { _, _ in
-                restoreLastRepository()
+                showStartPage()
             }
-            .onAppear(perform: restoreLastRepository)
+            .onAppear(perform: showStartPage)
             .onReceive(NotificationCenter.default.publisher(for: .gitwerkGlobalError)) { note in
                 if let message = note.object as? String {
                     banner = Banner(message: message, isError: true)
@@ -285,16 +284,15 @@ struct WorkspaceView: View {
         Task { await store.refresh() }
     }
 
-    private func restoreLastRepository() {
-        if !didRestore, selection == nil, let current = store.openRepository {
-            didRestore = true
-            selection = .repository(current)
-            return
-        }
-        guard !didRestore, selection == nil, !lastRepositoryName.isEmpty else { return }
-        guard let match = store.repositories.first(where: { $0.url.lastPathComponent == lastRepositoryName }) else { return }
-        didRestore = true
-        selection = .repository(match.url)
+    private func openSection(_ url: URL, section: RepositorySection?) {
+        store.pendingSection = section.map { RepositoryStore.SectionRequest(url: url, section: $0) }
+        selection = .repository(url)
+    }
+
+    /// Start mit der Übersicht. War vorher (schmales Fenster) ein Projekt offen, bleibt es offen.
+    private func showStartPage() {
+        guard selection == nil else { return }
+        selection = store.openRepository.map { .repository($0) } ?? .overview
     }
 
     private func handleImport(_ result: Result<URL, Error>) {
@@ -388,110 +386,26 @@ struct SidebarRepositoryRow: View {
     }
 }
 
-// MARK: - Übersicht, wenn kein Projekt gewählt ist
+// MARK: - Willkommen, solange es keine Projekte gibt
 
-struct WorkspaceOverview: View {
-    let repositories: [RepositorySummary]
-    let showsProjectColor: Bool
-    let onOpen: (URL) -> Void
+private struct WorkspaceWelcome: View {
     let onClone: () -> Void
     let onCreate: () -> Void
     let onOpenFolder: () -> Void
 
-    private let columns = [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: 16)]
-
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                header
-                if !repositories.isEmpty {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                        ForEach(repositories) { repo in
-                            card(repo)
-                        }
-                    }
-                }
-            }
-            .padding(32)
-            .frame(maxWidth: 1000, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .background(Theme.canvas)
-        .navigationTitle("Übersicht")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(repositories.isEmpty ? "Willkommen bei Gitwerk" : "Woran arbeitest du heute?")
-                .font(.largeTitle.weight(.bold))
-            Text(repositories.isEmpty
-                 ? "Hol dir ein Projekt vom Server (z. B. von GitHub), leg ein neues an oder öffne einen Ordner, in dem deine Dateien schon liegen."
-                 : "Wähle ein Projekt – links in der Seitenleiste oder hier.")
-                .foregroundStyle(.secondary)
+        ContentUnavailableView {
+            Label("Willkommen bei Gitwerk", systemImage: "square.stack.3d.up")
+        } description: {
+            Text("Hol dir ein Projekt vom Server, leg ein neues an oder öffne einen Ordner, in dem deine Dateien schon liegen.")
+        } actions: {
             HStack(spacing: 12) {
-                Button(action: onClone) {
-                    Label("Vom Server klonen", systemImage: "arrow.down.circle")
-                }
-                Button(action: onCreate) {
-                    Label("Neues Projekt", systemImage: "plus")
-                }
-                Button(action: onOpenFolder) {
-                    Label("Ordner öffnen", systemImage: "folder")
-                }
+                Button("Vom Server klonen", systemImage: "arrow.down.circle", action: onClone)
+                Button("Neues Projekt", systemImage: "plus", action: onCreate)
+                Button("Ordner öffnen", systemImage: "folder", action: onOpenFolder)
             }
             .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .padding(.top, 4)
         }
-    }
-
-    private func card(_ repo: RepositorySummary) -> some View {
-        Button {
-            onOpen(repo.url)
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    if showsProjectColor {
-                        ProjectMonogram(name: repo.name, size: 40)
-                    } else {
-                        Image(systemName: "externaldrive.connected.to.line.below")
-                            .font(.title2)
-                            .foregroundStyle(.tint)
-                            .frame(width: 40, height: 40)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(repo.name)
-                            .lineLimit(1)
-                        Label(repo.head.displayName, systemImage: "arrow.triangle.branch")
-                            .font(.rowDetail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                cardFooter(repo)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect(cornerRadius: 20))
-        }
-        .buttonStyle(.plain)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 20))
-    }
-
-    private func cardFooter(_ repo: RepositorySummary) -> some View {
-        HStack(spacing: 10) {
-            if repo.changeCount > 0 {
-                Label("\(repo.changeCount) geändert", systemImage: "pencil")
-                    .foregroundStyle(Theme.modified)
-            } else {
-                Label("Alles gespeichert", systemImage: "checkmark")
-                    .foregroundStyle(Theme.added)
-            }
-            Spacer(minLength: 0)
-            AheadBehindView(ahead: repo.head.ahead, behind: repo.head.behind)
-        }
-        .font(.rowDetail)
+        .background(Theme.canvas)
     }
 }

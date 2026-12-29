@@ -24,12 +24,7 @@ enum WidgetBridge {
             var activity: WidgetSnapshot.Activity
             var commits: [WidgetSnapshot.Commit]
         }
-        struct Team: Codable {
-            var date: Date
-            var items: [WidgetSnapshot.Item]
-        }
         var entries: [String: Entry] = [:]
-        var team: [String: Team] = [:]
 
         private static let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("widget-cache.json")
@@ -86,7 +81,8 @@ enum WidgetBridge {
         await loadActivity(for: current)
         save(current)
         guard !Task.isCancelled else { return }
-        if await loadTeam(for: current) { save(current) }
+        await ProjectFeed.shared.refresh(current)
+        save(current)
     }
 
     private static func loadActivity(for repositories: [RepositorySummary]) async {
@@ -113,36 +109,22 @@ enum WidgetBridge {
         }
         let paths = Set(repositories.map(\.url.path))
         cache.entries = cache.entries.filter { paths.contains($0.key) }
-        cache.team = cache.team.filter { paths.contains($0.key) }
         cache.save()
     }
 
-    /// Offene Pull Requests und Issues – nur für verbundene Konten und höchstens alle 15 Minuten je Projekt.
-    private static func loadTeam(for repositories: [RepositorySummary]) async -> Bool {
-        var changed = false
-        for repository in repositories.prefix(30) {
-            let key = repository.url.path
-            if let known = cache.team[key], known.date > .now.addingTimeInterval(-15 * 60) { continue }
-            guard let remote = repository.remoteURL, let forge = ForgeRepo.parse(remoteURL: remote) else { continue }
-            let client = ForgeClient(repo: forge)
-            guard client.isAuthenticated else { continue }
-            guard let pulls = try? await client.pullRequests(state: .open) else { continue }
-            let issues = (try? await client.issues(state: .open)) ?? []
-            if Task.isCancelled { return changed }
-            let items = pulls.prefix(20).map {
+    private static func teamItems(for repositories: [RepositorySummary]) -> [WidgetSnapshot.Item] {
+        repositories.flatMap { repository -> [WidgetSnapshot.Item] in
+            guard let entry = ProjectFeed.shared.entry(for: repository) else { return [] }
+            return entry.pulls.prefix(20).map {
                 WidgetSnapshot.Item(kind: .pull, repository: repository.name, number: $0.number,
                                     title: String($0.title.prefix(120)), author: $0.author,
                                     date: $0.updatedAt ?? $0.createdAt, isDraft: $0.isDraft)
-            } + issues.prefix(20).map {
+            } + entry.issues.prefix(20).map {
                 WidgetSnapshot.Item(kind: .issue, repository: repository.name, number: $0.number,
                                     title: String($0.title.prefix(120)), author: $0.author,
                                     date: $0.createdAt, isDraft: false)
             }
-            cache.team[key] = Cache.Team(date: .now, items: items)
-            changed = true
         }
-        if changed { cache.save() }
-        return changed
     }
 
     private static func save(_ repositories: [RepositorySummary]) {
@@ -158,7 +140,7 @@ enum WidgetBridge {
                 ahead: repository.head.ahead, behind: repository.head.behind,
                 commits: known?.commits ?? [], activity: known?.activity ?? .empty)
         }
-        let items = repositories.flatMap { cache.team[$0.url.path]?.items ?? [] }
+        let items = teamItems(for: repositories)
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         var snapshot = WidgetSnapshot(updated: .now, accent: accentPair, repositories: entries, items: Array(items.prefix(60)))
         guard snapshot.save() else { return }

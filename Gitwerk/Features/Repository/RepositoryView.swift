@@ -51,6 +51,11 @@ enum RepositoryRoute: Hashable {
     case timeTravel(String)
     case webPreview(String)
     case sideBySide(String)
+    case review(ForgePullRequest, focus: String?)
+    case incoming
+    case snapshots
+    case snapshot(SnapshotInfo)
+    case cleanup
 }
 
 /// Zeigt das Ziel einer `RepositoryRoute` an (für Navigation in Stack und Sheets).
@@ -67,8 +72,8 @@ struct RepositoryRouteView: View {
     private var hidesTabBar: Bool {
         guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
         switch route {
-        case .file, .fileDiff, .blame, .conflict, .fileAtCommit, .timeTravel, .sideBySide, .webPreview: return true
-        case .folder, .commit, .fileHistory, .pullRequest, .issue, .reflog: return false
+        case .file, .fileDiff, .blame, .conflict, .fileAtCommit, .timeTravel, .sideBySide, .webPreview, .review: return true
+        case .folder, .commit, .fileHistory, .pullRequest, .issue, .reflog, .incoming, .snapshots, .snapshot, .cleanup: return false
         }
     }
 
@@ -103,6 +108,18 @@ struct RepositoryRouteView: View {
             WebPreviewView(model: model, path: path)
         case .sideBySide(let path):
             SideBySideEditorView(model: model, relativePath: path)
+        case .review(let pull, let focus):
+            if let client = model.team.client {
+                PullRequestReviewView(client: client, pull: pull, focus: focus)
+            }
+        case .incoming:
+            IncomingView(model: model)
+        case .snapshots:
+            SnapshotsView(model: model)
+        case .snapshot(let snapshot):
+            SnapshotDetailView(model: model, snapshot: snapshot)
+        case .cleanup:
+            CleanupView(model: model)
         }
     }
 }
@@ -120,6 +137,8 @@ struct RepositoryView: View {
     @State private var confirmForcePush = false
     @State private var helpTopic: HelpTopic?
     @State private var showShare = false
+    @State private var showRelease = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showConnect = false
     @State private var connectHost = ""
     @Environment(\.openWindow) private var openWindow
@@ -259,6 +278,9 @@ struct RepositoryView: View {
             .sheet(isPresented: $showShare) {
                 ShareRepositoryView(repositoryURL: model.url)
             }
+            .sheet(isPresented: $showRelease) {
+                ReleaseView(model: model)
+            }
             .sheet(isPresented: $showCommit) {
                 CommitComposerView(model: model)
             }
@@ -332,8 +354,21 @@ struct RepositoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
+            .mergeWarning(model)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { saveWork() }
+            }
             .onAppear(perform: showRequestedSection)
             .onChange(of: store.pendingSection) { showRequestedSection() }
+    }
+
+    /// Sichert offene Änderungen beim Verlassen der App. iOS gibt dafür noch einen Moment Zeit.
+    private func saveWork() {
+        let task = UIApplication.shared.beginBackgroundTask()
+        Task {
+            await model.saveSnapshot()
+            UIApplication.shared.endBackgroundTask(task)
+        }
     }
 
     /// Ein Widget oder Link will einen bestimmten Bereich zeigen.
@@ -409,37 +444,63 @@ struct RepositoryView: View {
         .disabled(model.isBusy || model.remotes.isEmpty)
     }
 
+    @ViewBuilder
     private var moreSection: some View {
         Section {
             Button { showCommit = true } label: {
                 Label("Commit", systemImage: "checkmark.circle")
             }
+            if model.head.upstream != nil {
+                NavigationLink(value: RepositoryRoute.incoming) {
+                    Label("Was ist neu", systemImage: "tray.and.arrow.down")
+                }
+            }
+            Button { showRelease = true } label: {
+                Label("Neues Release", systemImage: "shippingbox")
+            }
+            stateActions
+        }
+        Section {
+            NavigationLink(value: RepositoryRoute.snapshots) {
+                Label("Sicherungen", systemImage: "clock.badge.checkmark")
+            }
             NavigationLink(value: RepositoryRoute.reflog) {
                 Label("Rückgängig-Verlauf", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
             }
-            if hasWebsite {
-                NavigationLink(value: RepositoryRoute.webPreview("")) {
-                    Label("Website-Vorschau", systemImage: "safari")
-                }
+            NavigationLink(value: RepositoryRoute.cleanup) {
+                Label("Aufräumen", systemImage: "sparkles")
             }
-            Button { showShare = true } label: {
-                Label("Offline teilen", systemImage: "airplayaudio")
-            }
-            if supportsMultipleWindows {
-                Button { openWindow(id: "repository", value: model.url) } label: {
-                    Label("In neuem Fenster öffnen", systemImage: "macwindow.badge.plus")
-                }
-            }
-            Button { showTargets = true } label: {
-                Label("Sync-Ziele", systemImage: "point.3.connected.trianglepath.dotted")
-            }
-            Button { showRemotes = true } label: {
-                Label("Remotes & Submodule", systemImage: "network")
+            Menu {
+                projectActions
+            } label: {
+                Label("Projekt", systemImage: "folder")
             }
             Button { helpTopic = section.helpTopic } label: {
                 Label("Was ist „\(section.title)“?", systemImage: "questionmark.circle")
             }
-            stateActions
+        }
+    }
+
+    @ViewBuilder
+    private var projectActions: some View {
+        Button { showTargets = true } label: {
+            Label("Sync-Ziele", systemImage: "point.3.connected.trianglepath.dotted")
+        }
+        Button { showRemotes = true } label: {
+            Label("Remotes & Submodule", systemImage: "network")
+        }
+        if hasWebsite {
+            NavigationLink(value: RepositoryRoute.webPreview("")) {
+                Label("Website-Vorschau", systemImage: "safari")
+            }
+        }
+        Button { showShare = true } label: {
+            Label("Offline teilen", systemImage: "airplayaudio")
+        }
+        if supportsMultipleWindows {
+            Button { openWindow(id: "repository", value: model.url) } label: {
+                Label("In neuem Fenster öffnen", systemImage: "macwindow.badge.plus")
+            }
         }
     }
 

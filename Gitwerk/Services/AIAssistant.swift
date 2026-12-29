@@ -112,6 +112,19 @@ extension AIAssistant {
         return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Fasst zusammen, was andere seit dem letzten Pull geändert haben.
+    static func summarizeIncoming(commits: [CommitInfo], diffs: [FileDiff]) async throws -> String {
+        guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
+        let session = LanguageModelSession(instructions: """
+            Du erklärst einem Entwickler auf Deutsch, was sich in seinem Projekt geändert hat. Ein Satz zum Überblick, dann \
+            höchstens fünf Stichpunkte mit dem Wichtigsten, bei jedem den Namen der Person. Keine Einleitung.
+            """)
+        let log = commits.prefix(40).map { "- \($0.authorName): \($0.summary)" }.joined(separator: "\n")
+        var input = "Commits:\n" + log + "\n\nÄnderungen:\n" + DiffText.render(diffs)
+        if input.count > 7000 { input = String(input.prefix(7000)) + "\n… (gekürzt)" }
+        return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Erklärt, warum ein CI-Job fehlgeschlagen sein könnte – anhand der Änderungen.
     static func explainFailure(checkNames: [String], diffs: [FileDiff]) async throws -> String {
         guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
