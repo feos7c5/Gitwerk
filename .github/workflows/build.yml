@@ -52,6 +52,16 @@ jobs:
           ./assistant-check Gitwerk/Resources/assistant.pack 2>&1 | tee assistant-check.log || true
           { echo; echo "## Completion engines"; grep error: assistant-build.log || true; cat assistant-check.log; } >> status/STATUS.md
 
+      # Commits, merges, conflicts, snapshots and server logic on real repositories.
+      - name: Test
+        id: tests
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          bash ci/git-tests/run.sh > git-tests.log && RESULT=passed || RESULT=FAILED
+          { echo; echo "## Tests: $RESULT"; grep -E "error:|Executed" git-tests.log | sort -u | head -40 || true; } >> status/STATUS.md
+          [ "$RESULT" = passed ]
+
       # Pictures of all widgets with example data (build-status branch, folder widgets).
       - name: Render widgets
         continue-on-error: true
@@ -63,7 +73,7 @@ jobs:
           { echo; echo "## Widgets"; grep -E "error:|png" widget-preview.log || true; } >> status/STATUS.md
 
       - name: Publish as release asset
-        if: github.ref == 'refs/heads/main' && (env.IOS_STATUS == '0' || env.MAC_STATUS == '0')
+        if: steps.tests.outcome == 'success' && github.ref == 'refs/heads/main' && (env.IOS_STATUS == '0' || env.MAC_STATUS == '0')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -109,8 +119,9 @@ jobs:
           git commit -qm "Build result for ${GITHUB_SHA::7}"
           git push -qf origin HEAD:build-status
 
-      - name: Fail on build errors
-        if: env.IOS_STATUS != '0' || env.MAC_STATUS != '0'
+      - name: Fail on build or test errors
+        if: env.IOS_STATUS != '0' || env.MAC_STATUS != '0' || steps.tests.outcome != 'success'
         run: |
+          echo "Tests: ${{ steps.tests.outcome }}"
           echo "iOS: ${IOS_STATUS}, Mac: ${MAC_STATUS} - see the build-status branch"
           exit 1

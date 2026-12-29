@@ -10,3 +10,4 @@ DerivedData/
 xcuserdata/
 .DS_Store
 Gitwerk/Resources/assistant.pack
+.git-tests
