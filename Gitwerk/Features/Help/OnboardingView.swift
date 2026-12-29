@@ -12,42 +12,11 @@ struct WhatsNewItem: Identifiable {
 /// Neuigkeiten, die nach einem Update einmalig angezeigt werden.
 /// Für jede neue Version einfach einen Eintrag ergänzen.
 enum WhatsNew {
-    static let releases: [String: [WhatsNewItem]] = [
-        "4.2": [
-            WhatsNewItem(symbol: "sidebar.left",
-                         title: "Alle Projekte auf einen Blick",
-                         text: "Auf iPad und Mac stehen links jetzt alle Projekte – mit Branch, Änderungen und ↑↓. Suche, Einstellungen und Hilfe stehen direkt darunter."),
-            WhatsNewItem(symbol: "arrow.triangle.2.circlepath",
-                         title: "Ein Knopf zum Synchronisieren",
-                         text: "Oben im Projekt zeigt ein Knopf immer den nächsten Schritt: Pull, wenn es Neues gibt – Push, wenn deine Commits warten – sonst Fetch. Den Branch wechselst du über den Titel."),
-            WhatsNewItem(symbol: "point.3.connected.trianglepath.dotted",
-                         title: "Sync-Ziele pro Projekt",
-                         text: "Jedes Projekt synchronisiert, wohin du willst: GitHub & Co., eigener Server per SSH oder ein Ordner in iCloud Drive, auf dem USB-Stick oder NAS. Weitere Ziele werden auf Wunsch bei jedem Push als Backup mitgesichert."),
-            WhatsNewItem(symbol: "folder",
-                         title: "Projekte liegen, wo du willst",
-                         text: "Beim Klonen und Anlegen wählst du den Speicherort: in Gitwerk oder in einem eigenen Ordner (Dokumente, iCloud Drive, USB-Stick). Vorhandene Ordner öffnest du direkt – auch ohne Git, Gitwerk richtet es dann ein."),
-            WhatsNewItem(symbol: "paintpalette",
-                         title: "Neue Farben",
-                         text: "Klarere Farben für Neu, Geändert und Gelöscht. Jedes Projekt hat jetzt seine eigene Farbe, und unter Einstellungen → Darstellung wählst du deine Akzentfarbe."),
-        ],
-        "4.1": [
-            WhatsNewItem(symbol: "person.crop.circle.badge.checkmark",
-                         title: "Konten an einem Ort",
-                         text: "Einstellungen → Konten: GitHub, GitLab, Codeberg und eigene Server – im Browser anmelden, SSH-Schlüssel und dein Name für Commits."),
-            WhatsNewItem(symbol: "safari",
-                         title: "Anmelden mit einem Tipp",
-                         text: "Im Browser „Autorisieren“ tippen – fertig. Name und E-Mail werden automatisch übernommen."),
-            WhatsNewItem(symbol: "macbook.and.iphone",
-                         title: "Auch für den Mac",
-                         text: "Gitwerk läuft jetzt auf iPhone, iPad und Mac – mit Menüleiste, Tastaturkürzeln und mehreren Fenstern."),
-            WhatsNewItem(symbol: "circle.lefthalf.filled",
-                         title: "Hell und Dunkel",
-                         text: "Folgt automatisch deinem Gerät – oder fest einstellbar unter Einstellungen → Darstellung."),
-        ],
-    ]
+    /// Schlüssel ist die Versionsnummer. 1.0.0 ist die erste Version, da gibt es noch nichts Neues zu zeigen.
+    static let releases: [String: [WhatsNewItem]] = [:]
 
     static var currentVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
     }
 
     /// Neuigkeiten für die laufende Version, falls vorhanden.

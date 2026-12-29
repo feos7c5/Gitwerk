@@ -1,5 +1,4 @@
 import SwiftUI
-import libgit2
 
 struct SettingsView: View {
     @Environment(\.appSettings) private var settings
@@ -160,13 +159,12 @@ struct SettingsView: View {
     }
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
 
     private var infoSection: some View {
         Section {
             LabeledContent("Version", value: appVersion)
-            LabeledContent("libgit2", value: libgit2Version)
             NavigationLink {
                 LicensesView()
             } label: {
@@ -175,12 +173,6 @@ struct SettingsView: View {
         } header: {
             Text("Info")
         }
-    }
-
-    private var libgit2Version: String {
-        var major: Int32 = 0, minor: Int32 = 0, patch: Int32 = 0
-        _ = git_libgit2_version(&major, &minor, &patch)
-        return "\(major).\(minor).\(patch)"
     }
 }
 
