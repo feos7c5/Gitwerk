@@ -65,6 +65,16 @@ final class RepositoryModel {
         return ForgeRepo.host(of: url)
     }
 
+    /// Ein Pull oder Merge würde Konflikte bringen – die Oberfläche fragt nach.
+    var mergeWarning: MergeWarning?
+
+    struct MergeWarning: Identifiable {
+        enum Action { case pull(rebase: Bool), merge(BranchInfo) }
+        let id = UUID()
+        let preview: MergePreview
+        let action: Action
+    }
+
     /// Warnung des Geheimnis-Scanners vor einem Push.
     var secretWarning: SecretWarning?
 
@@ -293,7 +303,10 @@ final class RepositoryModel {
     }
 
     func discard(_ entries: [StatusEntry]) async {
-        await perform("Verwerfen", success: "Änderungen verworfen.", fullRefresh: false) { try $0.discard(entries: entries) }
+        await perform("Verwerfen", success: "Änderungen verworfen.", fullRefresh: false) {
+            $0.protectWork("Vor dem Verwerfen")
+            try $0.discard(entries: entries)
+        }
     }
 
     // MARK: Commit
@@ -345,13 +358,34 @@ final class RepositoryModel {
         }
     }
 
-    func pull(identity: GitIdentity, rebase: Bool = false) async {
-        let result = await performRemote(rebase ? "Pull (Rebase)" : "Pull") { repo, session in
-            try repo.pull(identity: identity, rebase: rebase, session: session)
+    /// Holt neue Commits. Gäbe es dabei Konflikte, wird erst gefragt (`mergeWarning`) und nichts verändert.
+    func pull(identity: GitIdentity, rebase: Bool = false, ignoringConflicts: Bool = false) async {
+        enum Outcome { case done(GitRepository.PullResult), warning(MergePreview) }
+        let outcome = await performRemote(rebase ? "Pull (Rebase)" : "Pull") { repo, session -> Outcome in
+            try repo.fetch(session: session)
+            if !ignoringConflicts, let preview = try? repo.previewUpstream(), preview.needsWarning { return .warning(preview) }
+            repo.protectWork("Vor dem Pull")
+            return .done(try repo.pull(identity: identity, rebase: rebase, fetchFirst: false, session: session))
         }
-        if let result {
-            banner = Banner(message: result.message, isError: result.hasConflicts)
+        switch outcome {
+        case .done(let result): banner = Banner(message: result.message, isError: result.hasConflicts)
+        case .warning(let preview): mergeWarning = MergeWarning(preview: preview, action: .pull(rebase: rebase))
+        case nil: break
         }
+    }
+
+    /// Setzt eine Aktion nach der Konflikt-Warnung trotzdem fort.
+    func proceed(_ warning: MergeWarning, identity: GitIdentity) async {
+        switch warning.action {
+        case .pull(let rebase): await pull(identity: identity, rebase: rebase, ignoringConflicts: true)
+        case .merge(let branch): await merge(branch, identity: identity, ignoringConflicts: true)
+        }
+    }
+
+    /// Was der nächste Pull bringt, ohne etwas zu ändern.
+    func incoming() async -> MergePreview? {
+        let url = self.url
+        return (try? await worker.run { try GitRepository(at: url).previewUpstream() }) ?? nil
     }
 
     func push(force: Bool = false, checkSecrets: Bool = true) async {
@@ -444,9 +478,16 @@ final class RepositoryModel {
         await perform("Umbenennen", success: "Branch umbenannt.") { try $0.renameBranch(from: old, to: newName) }
     }
 
-    func merge(_ branch: BranchInfo, identity: GitIdentity) async {
+    func merge(_ branch: BranchInfo, identity: GitIdentity, ignoringConflicts: Bool = false) async {
         let ref = branch.fullReferenceName
         let display = branch.name
+        if !ignoringConflicts {
+            let url = self.url
+            if let preview = try? await worker.run({ try GitRepository(at: url).previewMerge(reference: ref, name: display) }), preview.needsWarning {
+                mergeWarning = MergeWarning(preview: preview, action: .merge(branch))
+                return
+            }
+        }
         let outcome = await perform("Merge") { try $0.merge(referenceName: ref, displayName: display, identity: identity) }
         if let outcome { banner = Banner(message: outcome.message, isError: outcome == .conflicts) }
     }
@@ -458,6 +499,7 @@ final class RepositoryModel {
         }
         let isRebase = head.state == .rebase
         await perform("Abbrechen", success: "Vorgang abgebrochen.") { repo in
+            repo.protectWork("Vor dem Abbrechen")
             if isRebase { try repo.rebaseAbort() } else { try repo.abortMerge() }
         }
     }
@@ -484,7 +526,10 @@ final class RepositoryModel {
 
     func reset(to commit: CommitInfo, mode: ResetMode) async {
         let sha = commit.id
-        await perform("Reset", success: "Auf \(commit.shortID) zurückgesetzt.") { try $0.reset(to: sha, mode: mode) }
+        await perform("Reset", success: "Auf \(commit.shortID) zurückgesetzt.") {
+            $0.protectWork("Vor dem Zurücksetzen")
+            try $0.reset(to: sha, mode: mode)
+        }
     }
 
     func revert(_ commit: CommitInfo) async {
@@ -510,7 +555,10 @@ final class RepositoryModel {
 
     func popStash(_ stash: StashInfo) async {
         let index = stash.index
-        await perform("Stash anwenden", success: "Stash angewendet.") { try $0.stashPop(index: index) }
+        await perform("Stash anwenden", success: "Stash angewendet.") {
+            $0.protectWork("Vor dem Stash")
+            try $0.stashPop(index: index)
+        }
     }
 
     func dropStash(_ stash: StashInfo) async {
@@ -714,6 +762,62 @@ final class RepositoryModel {
         return (try? await worker.run { try GitRepository(at: url).log(limit: limit, allBranches: true) }) ?? []
     }
 
+    // MARK: Sicherungen und Aufräumen
+
+    /// Sichert offene Änderungen im Hintergrund, z. B. wenn die App verlassen wird.
+    func saveSnapshot() async {
+        let url = self.url
+        try? await worker.run { try GitRepository(at: url).protectWork("Automatisch") }
+    }
+
+    func snapshots() async -> [SnapshotInfo] {
+        let url = self.url
+        return (try? await worker.run { try GitRepository(at: url).snapshots() }) ?? []
+    }
+
+    func deleteSnapshot(_ snapshot: SnapshotInfo) async {
+        let url = self.url
+        try? await worker.run { try GitRepository(at: url).deleteSnapshot(snapshot) }
+    }
+
+    func restore(_ snapshot: SnapshotInfo, paths: [String]) async {
+        let text = paths.count == 1 ? "1 Datei zurückgeholt." : "\(paths.count) Dateien zurückgeholt."
+        await perform("Wiederherstellen", success: text) { try $0.restoreSnapshot(snapshot, paths: paths) }
+    }
+
+    func cleanupReport() async -> CleanupReport? {
+        let url = self.url
+        return try? await worker.run { try GitRepository(at: url).cleanupReport() }
+    }
+
+    func deleteBranches(_ branches: [BranchInfo]) async {
+        let names = branches.map(\.name)
+        await perform("Aufräumen", success: names.count == 1 ? "1 Branch gelöscht." : "\(names.count) Branches gelöscht.") { repo in
+            for name in names { try repo.deleteBranch(name: name, isRemote: false) }
+        }
+    }
+
+    // MARK: Release
+
+    func commits(sinceTag tag: String?) async -> [CommitInfo] {
+        let url = self.url
+        return (try? await worker.run { try GitRepository(at: url).commits(sinceTag: tag) }) ?? []
+    }
+
+    /// Legt den Tag an und überträgt Branch und Tag. Scheitert die Übertragung, bleibt der Tag lokal erhalten.
+    func publishTag(name: String, message: String, identity: GitIdentity) async -> Bool {
+        let hasRemote = !remotes.isEmpty
+        let exists = tags.contains { $0.name == name }
+        let done = await performRemote("Release") { repo, session -> Bool in
+            if !exists { try repo.createTag(name: name, sha: nil, message: message, identity: identity) }
+            guard hasRemote else { return true }
+            if repo.headInfo().ahead > 0 || repo.headInfo().upstream == nil { try repo.push(session: session) }
+            try repo.pushTag(name, session: session)
+            return true
+        }
+        return done ?? false
+    }
+
     // MARK: Rückgängig-Verlauf
 
     func reflog() async -> [ReflogEntry] {
@@ -728,7 +832,10 @@ final class RepositoryModel {
 
     /// Springt zu einem früheren Stand (lokale Änderungen werden automatisch gesichert).
     func travel(to sha: String, identity: GitIdentity, description: String) async {
-        let stashed = await perform("Rückgängig") { try $0.travel(to: sha, identity: identity) }
+        let stashed = await perform("Rückgängig") { repo -> Bool in
+            repo.protectWork("Vor dem Zurückspringen")
+            return try repo.travel(to: sha, identity: identity)
+        }
         if let stashed {
             show(message: "Zurück zu: \(description)." + (stashed ? " Deine offenen Änderungen liegen sicher im Stash." : ""))
         }
@@ -814,7 +921,10 @@ final class RepositoryModel {
         case .unstage: title = "Zeilen aus dem Index entfernt."
         case .discard: title = "Zeilen verworfen."
         }
-        let result = await perform("Patch", success: title, fullRefresh: false) { try $0.apply(patch: patch, toIndex: toIndex) }
+        let result = await perform("Patch", success: title, fullRefresh: false) {
+            if !toIndex { $0.protectWork("Vor dem Verwerfen") }
+            try $0.apply(patch: patch, toIndex: toIndex)
+        }
         return result != nil
     }
 

@@ -267,6 +267,28 @@ extension GitRepository {
         }
     }
 
+    /// Überträgt einen Tag zum Sync-Ziel.
+    func pushTag(_ name: String, session: RemoteSession) throws {
+        guard let remoteName = defaultRemoteName() else { throw GitError(.notFound, "Kein Sync-Ziel festgelegt.") }
+        try withRemoteAccess(remoteName) {
+            var remote: OpaquePointer?
+            try gitCheck(git_remote_lookup(&remote, pointer, remoteName), "Remote \(remoteName)")
+            defer { git_remote_free(remote) }
+            var options = git_push_options()
+            try gitCheck(git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION)), "Push")
+            configureRemoteCallbacks(&options.callbacks, session: session)
+            let result = withExtendedLifetime(session) {
+                withGitStrArray(["refs/tags/\(name):refs/tags/\(name)"]) { specs in
+                    git_remote_push(remote, &specs, &options)
+                }
+            }
+            if result < 0 { throw session.error(for: result, context: "Push") }
+            if !session.rejectedReferences.isEmpty {
+                throw GitError(.nonFastForward, "Tag abgelehnt:\n" + session.rejectedReferences.joined(separator: "\n"))
+            }
+        }
+    }
+
     private func pushResolved(branch: String, head: HeadInfo, remoteName: String, force: Bool,
                               updatesUpstream: Bool, session: RemoteSession) throws {
         var remote: OpaquePointer?
@@ -316,12 +338,13 @@ extension GitRepository {
         let hasConflicts: Bool
     }
 
-    func pull(identity: GitIdentity, rebase useRebase: Bool = false, session: RemoteSession) throws -> PullResult {
+    func pull(identity: GitIdentity, rebase useRebase: Bool = false, fetchFirst: Bool = true,
+              session: RemoteSession) throws -> PullResult {
         var head = headInfo()
         guard let branch = head.branchName, !head.isDetached else {
             throw GitError(.general, "Pull ist nur auf einem Branch möglich (HEAD ist losgelöst).")
         }
-        try fetch(session: session)
+        if fetchFirst { try fetch(session: session) }
 
         // Zeigt der Upstream auf ein anderes Ziel als das gewählte, neu verknüpfen.
         if let upstream = head.upstream, let target = defaultRemoteName(), !upstream.hasPrefix(target + "/") {

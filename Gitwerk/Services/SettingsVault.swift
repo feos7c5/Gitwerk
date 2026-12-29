@@ -18,7 +18,7 @@ enum SettingsVault {
         "gitwerk.accounts", "gitwerk.knownHosts", "linkedRepositories", "lastRepositoryName",
         "authorName", "authorEmail", "defaultBranch", "editorFontSize", "showHiddenFiles", "wrapLines",
         "fetchOnOpen", "pushAfterCommit", "pullWithRebase", "syntaxColors", "cloneSubmodules",
-        "appearance", "confirmPush", "scanSecrets", "signCommits", "signingKeyID", "backgroundFetch",
+        "appearance", "confirmPush", "scanSecrets", "autoSnapshots", "signCommits", "signingKeyID", "backgroundFetch",
         "accent", "projectColors", "liveActivities", "historyGraph", "didOnboard", "lastSeenVersion",
     ]
     /// Alle Schlüssel mit diesen Anfängen (pro Server bzw. Ordner).

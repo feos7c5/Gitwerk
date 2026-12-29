@@ -97,6 +97,27 @@ extension GitRepository {
         return try fileDiffs(from: diff)
     }
 
+    /// Alle Dateiänderungen zwischen zwei Commits.
+    func diff(from old: String, to new: String) throws -> [FileDiff] {
+        let oldCommit = try lookupCommit(old)
+        defer { git_commit_free(oldCommit) }
+        let newCommit = try lookupCommit(new)
+        defer { git_commit_free(newCommit) }
+        var oldTree: OpaquePointer?
+        try gitCheck(git_commit_tree(&oldTree, oldCommit), "Tree")
+        defer { git_tree_free(oldTree) }
+        var newTree: OpaquePointer?
+        try gitCheck(git_commit_tree(&newTree, newCommit), "Tree")
+        defer { git_tree_free(newTree) }
+        var options = git_diff_options()
+        try gitCheck(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)), "Diff")
+        var diffOut: OpaquePointer?
+        try gitCheck(git_diff_tree_to_tree(&diffOut, pointer, oldTree, newTree, &options), "Diff")
+        guard let diff = diffOut else { return [] }
+        defer { git_diff_free(diff) }
+        return try fileDiffs(from: diff)
+    }
+
     private func fileDiffs(from diff: OpaquePointer) throws -> [FileDiff] {
         var result: [FileDiff] = []
         let count = git_diff_num_deltas(diff)

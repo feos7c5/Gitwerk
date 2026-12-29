@@ -30,6 +30,8 @@ final class AppSettings {
     var signingKeyID: String { didSet { defaults.set(signingKeyID, forKey: "signingKeyID") } }
     /// Im Hintergrund regelmäßig fetchen und bei Neuigkeiten benachrichtigen.
     var backgroundFetch: Bool { didSet { defaults.set(backgroundFetch, forKey: "backgroundFetch") } }
+    /// Offene Änderungen vor riskanten Schritten und beim Verlassen der App sichern.
+    var autoSnapshots: Bool { didSet { defaults.set(autoSnapshots, forKey: "autoSnapshots") } }
     /// Akzentfarbe der App.
     var accent: AccentTheme { didSet { defaults.set(accent.rawValue, forKey: "accent") } }
     /// Jedes Projekt bekommt eine eigene Farbe (Symbol und Knöpfe im Projekt).
@@ -75,6 +77,7 @@ final class AppSettings {
         signCommits = defaults.bool(forKey: "signCommits")
         signingKeyID = defaults.string(forKey: "signingKeyID") ?? ""
         backgroundFetch = defaults.bool(forKey: "backgroundFetch")
+        autoSnapshots = (defaults.object(forKey: "autoSnapshots") as? Bool) ?? true
         accent = AccentTheme(rawValue: defaults.string(forKey: "accent") ?? "") ?? .ocean
         projectColors = (defaults.object(forKey: "projectColors") as? Bool) ?? true
     }

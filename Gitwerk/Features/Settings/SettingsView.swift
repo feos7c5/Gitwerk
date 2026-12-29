@@ -71,6 +71,14 @@ struct SettingsView: View {
             Toggle("Nach Commit standardmäßig pushen", isOn: $settings.pushAfterCommit)
             Toggle("Pull per Rebase statt Merge", isOn: $settings.pullWithRebase)
             Toggle("Submodule beim Klonen laden", isOn: $settings.cloneSubmodules)
+            Toggle(isOn: $settings.autoSnapshots) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Offene Änderungen automatisch sichern")
+                    Text("Vor riskanten Schritten und beim Verlassen der App")
+                        .font(.rowDetail)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Toggle(isOn: $settings.backgroundFetch) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Im Hintergrund nach Neuem suchen")
