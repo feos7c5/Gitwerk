@@ -201,9 +201,11 @@ struct ActivityView: View {
     let color: Color
     let onlyMine: Bool
     let family: WidgetFamily
+    /// Gesetzt: Beiträge dieses Accounts vom Server statt der Commits auf dem Gerät.
+    var account: WidgetSnapshot.Account?
 
     var body: some View {
-        let counts = DayCounts(repositories, onlyMine: onlyMine)
+        let counts = account.map { DayCounts($0) } ?? DayCounts(repositories, onlyMine: onlyMine)
         VStack(alignment: .leading, spacing: family.isSmall ? 8 : 10) {
             HStack(spacing: 6) {
                 WidgetHeader(title: title, symbol: "square.grid.3x3.fill", tint: color, showsFetch: false)
@@ -289,9 +291,11 @@ struct StatsView: View {
     let color: Color
     let onlyMine: Bool
     let family: WidgetFamily
+    /// Gesetzt: Beiträge dieses Accounts vom Server statt der Commits auf dem Gerät.
+    var account: WidgetSnapshot.Account?
 
     var body: some View {
-        let stats = WidgetStats(repositories, onlyMine: onlyMine)
+        let stats = WidgetStats(repositories, onlyMine: onlyMine, account: account)
         VStack(alignment: .leading, spacing: 0) {
             WidgetHeader(title: title, symbol: "flame.fill", tint: WidgetPalette.changed.color, showsFetch: false)
             Spacer(minLength: 6)
@@ -375,6 +379,7 @@ struct WeekBars: View {
 
 struct CommitsView: View {
     let repositories: [WidgetSnapshot.Repository]
+    let title: String
     let accent: Color
     let family: WidgetFamily
 
@@ -391,8 +396,7 @@ struct CommitsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: family.isLarge ? 11 : 8) {
-            WidgetHeader(title: repositories.count == 1 ? repositories[0].name : "Letzte Commits",
-                         symbol: "clock.arrow.circlepath", tint: accent)
+            WidgetHeader(title: title, symbol: "clock.arrow.circlepath", tint: accent)
             ForEach(rows.prefix(family.isLarge ? 7 : 3)) { row in
                 Link(destination: WidgetSnapshot.link(repository: row.repository.name, section: "history")) {
                     HStack(spacing: 9) {

@@ -58,7 +58,7 @@ jobs:
         timeout-minutes: 6
         run: |
           swiftc -parse-as-library ci/widget-preview/Preview.swift GitwerkShared/WidgetSnapshot.swift GitwerkShared/WidgetExample.swift \
-            GitwerkShared/SharedContainer.swift GitwerkWidget/WidgetStyle.swift GitwerkWidget/WidgetViews.swift -o widget-preview 2>&1 | tee widget-preview.log || true
+            GitwerkShared/SharedContainer.swift GitwerkShared/Heatmap.swift GitwerkWidget/WidgetStyle.swift GitwerkWidget/WidgetViews.swift -o widget-preview 2>&1 | tee widget-preview.log || true
           ./widget-preview status/widgets 2>&1 | tee -a widget-preview.log || true
           { echo; echo "## Widgets"; grep -E "error:|png" widget-preview.log || true; } >> status/STATUS.md
 

@@ -9,6 +9,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var repositories: [Repository]
     /// Offene Pull Requests und Issues, neueste zuerst.
     var items: [Item]
+    /// Verbundene Accounts mit ihren Beiträgen je Tag.
+    var accounts: [Account]?
 
     struct Repository: Codable, Equatable, Identifiable {
         var id: String { name }
@@ -21,6 +23,19 @@ struct WidgetSnapshot: Codable, Equatable {
         var behind: Int
         var commits: [Commit]
         var activity: Activity
+        /// Kennung des Accounts, über den das Projekt läuft.
+        var account: String?
+    }
+
+    struct Account: Codable, Equatable, Hashable, Identifiable {
+        /// „server/name“
+        var id: String
+        var name: String
+        /// z. B. „GitHub“
+        var service: String
+        /// Beiträge je Tag, der letzte Eintrag gehört zu `lastDay`.
+        var days: [Int]
+        var lastDay: Int
     }
 
     struct Commit: Codable, Equatable, Identifiable {

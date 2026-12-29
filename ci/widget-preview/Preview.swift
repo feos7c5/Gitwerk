@@ -25,7 +25,7 @@ struct Preview {
                 if family != .systemLarge {
                     views.append(AnyView(StatsView(repositories: all, title: "Statistik", color: data.accent.color, onlyMine: true, family: family)))
                 }
-                if family != .systemSmall { views.append(AnyView(CommitsView(repositories: all, accent: data.accent.color, family: family))) }
+                if family != .systemSmall { views.append(AnyView(CommitsView(repositories: all, title: "Letzte Commits", accent: data.accent.color, family: family))) }
                 if family == .systemSmall {
                     views.append(AnyView(WidgetMessage(symbol: "lock", title: "Kein Zugriff", detail: "Beim Signieren fehlt die App Group. App neu signieren.")))
                 }

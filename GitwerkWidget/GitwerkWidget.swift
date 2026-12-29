@@ -105,10 +105,10 @@ struct ActivityWidget: Widget {
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    let selection = snapshot.projects(entry.configuration.project)
-                    ActivityView(repositories: selection, title: selection.count == 1 ? selection[0].name : "Aktivität",
-                                 color: selection.count == 1 ? selection[0].color.color : WidgetPalette.added.color,
-                                 onlyMine: entry.configuration.onlyMine, family: family)
+                    let selection = snapshot.projects(entry.configuration.source)
+                    ActivityView(repositories: selection, title: snapshot.title(entry.configuration.source, all: "Aktivität"),
+                                 color: entry.configuration.source?.projectName != nil ? selection.first?.color.color ?? WidgetPalette.added.color : WidgetPalette.added.color,
+                                 onlyMine: entry.configuration.onlyMine, family: family, account: snapshot.account(entry.configuration.source))
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -125,10 +125,10 @@ struct StatsWidget: Widget {
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    let selection = snapshot.projects(entry.configuration.project)
-                    StatsView(repositories: selection, title: selection.count == 1 ? selection[0].name : "Statistik",
-                              color: selection.count == 1 ? selection[0].color.color : snapshot.accent.color,
-                              onlyMine: entry.configuration.onlyMine, family: family)
+                    let selection = snapshot.projects(entry.configuration.source)
+                    StatsView(repositories: selection, title: snapshot.title(entry.configuration.source, all: "Statistik"),
+                              color: entry.configuration.source?.projectName != nil ? selection.first?.color.color ?? snapshot.accent.color : snapshot.accent.color,
+                              onlyMine: entry.configuration.onlyMine, family: family, account: snapshot.account(entry.configuration.source))
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -145,7 +145,8 @@ struct CommitsWidget: Widget {
                                provider: SnapshotProvider<CommitsConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    CommitsView(repositories: snapshot.projects(entry.configuration.project), accent: snapshot.accent.color, family: family)
+                    CommitsView(repositories: snapshot.projects(entry.configuration.source),
+                                title: snapshot.title(entry.configuration.source, all: "Letzte Commits"), accent: snapshot.accent.color, family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -162,7 +163,7 @@ struct TeamWidget: Widget {
                                provider: SnapshotProvider<TeamConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    TeamItemsView(items: items(snapshot, entry.configuration), title: title(entry.configuration), family: family)
+                    TeamItemsView(items: items(snapshot, entry.configuration), title: title(snapshot, entry.configuration), family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -173,8 +174,9 @@ struct TeamWidget: Widget {
     }
 
     private func items(_ snapshot: WidgetSnapshot, _ configuration: TeamConfiguration) -> [WidgetSnapshot.Item] {
-        snapshot.items.filter { item in
-            if let name = configuration.project?.projectName, item.repository != name { return false }
+        let names = Set(snapshot.projects(configuration.source).map(\.name))
+        return snapshot.items.filter { item in
+            guard names.contains(item.repository) else { return false }
             switch configuration.scope {
             case .all: return true
             case .pulls: return item.kind == .pull
@@ -183,12 +185,11 @@ struct TeamWidget: Widget {
         }
     }
 
-    private func title(_ configuration: TeamConfiguration) -> String {
-        if let name = configuration.project?.projectName { return name }
+    private func title(_ snapshot: WidgetSnapshot, _ configuration: TeamConfiguration) -> String {
         switch configuration.scope {
-        case .all: return "Offen"
-        case .pulls: return "Pull Requests"
-        case .issues: return "Issues"
+        case .all: snapshot.title(configuration.source, all: "Offen")
+        case .pulls: snapshot.title(configuration.source, all: "Pull Requests")
+        case .issues: snapshot.title(configuration.source, all: "Issues")
         }
     }
 }
@@ -241,15 +242,15 @@ struct LockScreenView: View {
 
     var body: some View {
         if case .ready(let snapshot) = entry.data {
-            ready(snapshot.projects(entry.configuration.project))
+            ready(snapshot.projects(entry.configuration.source), account: snapshot.account(entry.configuration.source))
         } else {
             Label("Gitwerk öffnen", systemImage: "arrow.triangle.branch").font(.caption)
         }
     }
 
     @ViewBuilder
-    private func ready(_ repositories: [WidgetSnapshot.Repository]) -> some View {
-        let stats = WidgetStats(repositories, onlyMine: true)
+    private func ready(_ repositories: [WidgetSnapshot.Repository], account: WidgetSnapshot.Account?) -> some View {
+        let stats = WidgetStats(repositories, onlyMine: true, account: account)
         let dirty = repositories.filter { $0.changes > 0 }
         let changes = dirty.reduce(0) { $0 + $1.changes }
         switch entry.configuration.content {

@@ -6,40 +6,91 @@ import WidgetKit
 
 // MARK: - Projekt auswählen
 
-/// Auswahl „Alle Projekte“ oder eines davon.
-struct WidgetRepositoryEntity: AppEntity, Identifiable {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Projekt"
-    static let defaultQuery = WidgetRepositoryQuery()
-    /// Schrägstriche kommen in Projektnamen nicht vor.
-    static let all = WidgetRepositoryEntity(id: "/all", detail: "")
+/// Woher die Daten kommen: alles, ein Account oder ein Projekt – in einer gemeinsamen Liste.
+struct WidgetSourceEntity: AppEntity, Identifiable {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Account oder Projekt"
+    static let defaultQuery = WidgetSourceQuery()
+    /// Schrägstriche am Anfang kommen in Projektnamen nicht vor.
+    static let all = WidgetSourceEntity(id: "/all", detail: "")
+    private static let accountPrefix = "/account/"
 
     let id: String
     var detail: String
 
-    /// `nil` steht für alle Projekte.
-    var projectName: String? { id == Self.all.id ? nil : id }
+    init(id: String, detail: String) {
+        self.id = id
+        self.detail = detail
+    }
+
+    init(_ account: WidgetSnapshot.Account) {
+        self.init(id: Self.accountPrefix + account.id, detail: account.service)
+    }
+
+    var projectName: String? { id.hasPrefix("/") ? nil : id }
+    var accountID: String? { id.hasPrefix(Self.accountPrefix) ? String(id.dropFirst(Self.accountPrefix.count)) : nil }
 
     var displayRepresentation: DisplayRepresentation {
-        guard let projectName else {
-            return DisplayRepresentation(title: "Alle Projekte", image: .init(systemName: "square.stack.3d.up"))
+        if let projectName {
+            return DisplayRepresentation(title: "\(projectName)", subtitle: "\(detail)", image: .init(systemName: "folder"))
         }
-        return DisplayRepresentation(title: "\(projectName)", subtitle: "\(detail)", image: .init(systemName: "folder"))
+        if let accountID {
+            let name = accountID.split(separator: "/").last.map(String.init) ?? accountID
+            return DisplayRepresentation(title: "\(name)", subtitle: "\(detail)", image: .init(systemName: "person.crop.circle"))
+        }
+        return DisplayRepresentation(title: "Alles", subtitle: "Alle Accounts und Projekte", image: .init(systemName: "square.stack.3d.up"))
     }
 }
 
-struct WidgetRepositoryQuery: EntityQuery {
-    /// Auch Projekte liefern, die gerade fehlen – sonst vergisst das Widget seine Auswahl.
-    func entities(for identifiers: [String]) async throws -> [WidgetRepositoryEntity] {
+struct WidgetSourceQuery: EntityQuery {
+    /// Auch Einträge liefern, die gerade fehlen – sonst vergisst das Widget seine Auswahl.
+    func entities(for identifiers: [String]) async throws -> [WidgetSourceEntity] {
         let details = ProjectDetails.load()
-        return identifiers.map { WidgetRepositoryEntity(id: $0, detail: details[$0] ?? "") }
+        return identifiers.map { id in
+            let account = details.accounts.map { WidgetSourceEntity($0) }.first { $0.id == id }
+            return account ?? WidgetSourceEntity(id: id, detail: details[id] ?? "")
+        }
     }
 
-    func suggestedEntities() async throws -> [WidgetRepositoryEntity] {
+    func suggestedEntities() async throws -> [WidgetSourceEntity] {
         let details = ProjectDetails.load()
-        return [.all] + details.names.map { WidgetRepositoryEntity(id: $0, detail: details[$0] ?? "") }
+        return [.all] + details.accounts.map { WidgetSourceEntity($0) } + details.names.map { WidgetSourceEntity(id: $0, detail: details[$0] ?? "") }
     }
 
-    func defaultResult() async -> WidgetRepositoryEntity? { .all }
+    func defaultResult() async -> WidgetSourceEntity? { .all }
+}
+
+/// Auswahl „Alle Accounts“ oder einer davon.
+struct WidgetAccountEntity: AppEntity, Identifiable {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Account"
+    static let defaultQuery = WidgetAccountQuery()
+    static let all = WidgetAccountEntity(id: "/all", detail: "")
+
+    let id: String
+    var detail: String
+
+    /// `nil` steht für alle Accounts.
+    var accountID: String? { id == Self.all.id ? nil : id }
+
+    var displayRepresentation: DisplayRepresentation {
+        guard let accountID else {
+            return DisplayRepresentation(title: "Alle Accounts", image: .init(systemName: "person.2.crop.square.stack"))
+        }
+        let name = accountID.split(separator: "/").last.map(String.init) ?? accountID
+        return DisplayRepresentation(title: "\(name)", subtitle: "\(detail)", image: .init(systemName: "person.crop.circle"))
+    }
+}
+
+struct WidgetAccountQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [WidgetAccountEntity] {
+        let accounts = ProjectDetails.load().accounts
+        return identifiers.map { id in WidgetAccountEntity(id: id, detail: accounts.first { $0.id == id }?.service ?? "") }
+    }
+
+    func suggestedEntities() async throws -> [WidgetAccountEntity] {
+        [.all] + ProjectDetails.load().accounts.map { WidgetAccountEntity(id: $0.id, detail: $0.service) }
+    }
+
+    func defaultResult() async -> WidgetAccountEntity? { .all }
 }
 
 /// Auswahl „Zuletzt bearbeitet“ (wechselt von selbst) oder ein festes Projekt.
@@ -79,26 +130,38 @@ struct WidgetSingleProjectQuery: EntityQuery {
 /// Zweite Zeile in der Auswahl: Branch und offene Änderungen.
 private struct ProjectDetails {
     let names: [String]
+    let accounts: [WidgetSnapshot.Account]
     private let details: [String: String]
 
     static func load() -> ProjectDetails {
-        guard case .ready(let snapshot) = WidgetSnapshot.load() else { return ProjectDetails(names: [], details: [:]) }
+        guard case .ready(let snapshot) = WidgetSnapshot.load() else { return ProjectDetails(names: [], accounts: [], details: [:]) }
         let repositories = snapshot.repositories.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let details = repositories.map { repository -> (String, String) in
             let changes = repository.changes == 0 ? nil : repository.changes == 1 ? "1 Änderung" : "\(repository.changes) Änderungen"
             return (repository.name, [repository.branch, changes].compactMap { $0 }.joined(separator: " · "))
         }
-        return ProjectDetails(names: repositories.map(\.name), details: Dictionary(details, uniquingKeysWith: { first, _ in first }))
+        return ProjectDetails(names: repositories.map(\.name), accounts: snapshot.accounts ?? [],
+                              details: Dictionary(details, uniquingKeysWith: { first, _ in first }))
     }
 
     subscript(name: String) -> String? { details[name] }
 }
 
 extension WidgetSnapshot {
-    /// Das gewählte Projekt oder alle.
-    func projects(_ choice: WidgetRepositoryEntity?) -> [Repository] {
-        guard let name = choice?.projectName, let match = repositories.first(where: { $0.name == name }) else { return repositories }
-        return [match]
+    /// Das gewählte Projekt, die Projekte des gewählten Accounts oder alle.
+    func projects(_ source: WidgetSourceEntity?) -> [Repository] {
+        if let name = source?.projectName { return repositories.filter { $0.name == name } }
+        if let id = source?.accountID { return repositories.filter { $0.account == id } }
+        return repositories
+    }
+
+    func account(_ source: WidgetSourceEntity?) -> Account? {
+        source?.accountID.flatMap { id in accounts?.first { $0.id == id } }
+    }
+
+    /// Überschrift passend zur Auswahl.
+    func title(_ source: WidgetSourceEntity?, all: String) -> String {
+        source?.projectName ?? account(source)?.name ?? all
     }
 
     /// Das gewählte Projekt oder das, an dem zuletzt gearbeitet wurde.
@@ -165,6 +228,7 @@ struct WidgetListedProjectQuery: EntityQuery {
 struct OverviewConfiguration: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Projekte"
 
+    @Parameter(title: "Account") var account: WidgetAccountEntity?
     @Parameter(title: "Anzeigen", default: .all) var filter: ProjectFilter
     @Parameter(title: "Projekte") var projects: [WidgetListedProjectEntity]?
     @Parameter(title: "Reihenfolge", default: .attention) var order: ProjectOrder
@@ -179,6 +243,7 @@ struct OverviewConfiguration: WidgetConfigurationIntent {
             }
         } otherwise: {
             Summary {
+                \.$account
                 \.$filter
                 \.$order
             }
@@ -187,6 +252,7 @@ struct OverviewConfiguration: WidgetConfigurationIntent {
 
     func apply(to snapshot: WidgetSnapshot) -> WidgetSnapshot {
         var result = snapshot
+        if filter != .chosen, let id = account?.accountID { result.repositories.removeAll { $0.account != id } }
         switch filter {
         case .all: break
         case .open: result.repositories.removeAll { !$0.needsAttention }
@@ -207,6 +273,8 @@ struct OverviewConfiguration: WidgetConfigurationIntent {
     var emptyMessage: WidgetMessage {
         filter == .chosen
             ? WidgetMessage(symbol: "checklist", title: "Nichts ausgewählt", detail: "Halte das Widget gedrückt und wähle Projekte aus.")
+            : filter == .all
+            ? WidgetMessage(symbol: "square.stack.3d.up", title: "Keine Projekte", detail: "Zu diesem Account gibt es hier kein Projekt.")
             : WidgetMessage(symbol: "checkmark.circle", title: "Alles erledigt", detail: "Kein Projekt hat offene Arbeit.")
     }
 }
@@ -243,14 +311,14 @@ struct RepositoryConfiguration: WidgetConfigurationIntent {
 struct ActivityConfigurationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Aktivität"
 
-    @Parameter(title: "Projekt") var project: WidgetRepositoryEntity?
+    @Parameter(title: "Account oder Projekt") var source: WidgetSourceEntity?
     @Parameter(title: "Nur meine Commits", default: true) var onlyMine: Bool
 }
 
 struct CommitsConfiguration: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Letzte Commits"
 
-    @Parameter(title: "Projekt") var project: WidgetRepositoryEntity?
+    @Parameter(title: "Account oder Projekt") var source: WidgetSourceEntity?
 }
 
 enum TeamScope: String, AppEnum {
@@ -267,7 +335,7 @@ enum TeamScope: String, AppEnum {
 struct TeamConfiguration: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Pull Requests und Issues"
 
-    @Parameter(title: "Projekt") var project: WidgetRepositoryEntity?
+    @Parameter(title: "Account oder Projekt") var source: WidgetSourceEntity?
     @Parameter(title: "Anzeigen", default: .all) var scope: TeamScope
 }
 
@@ -286,5 +354,5 @@ struct LockScreenConfiguration: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Sperrbildschirm"
 
     @Parameter(title: "Anzeigen", default: .changes) var content: LockScreenContent
-    @Parameter(title: "Projekt") var project: WidgetRepositoryEntity?
+    @Parameter(title: "Account oder Projekt") var source: WidgetSourceEntity?
 }

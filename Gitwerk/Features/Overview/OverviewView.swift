@@ -19,6 +19,7 @@ struct OverviewView: View {
 
     enum Destination: Hashable {
         case metric(Metric)
+        case account(String)
         case issues(URL?, label: String?)
         case pulls(URL?, group: PullGroup?)
         case commits(URL, day: Int?)
@@ -48,6 +49,7 @@ struct OverviewView: View {
     private func view(for destination: Destination) -> some View {
         switch destination {
         case .metric(let metric): MetricView(metric: metric, onOpen: onOpen)
+        case .account(let id): AccountActivityView(accountID: id, onOpen: onOpen)
         case .issues(let url, let label): IssueListView(repositoryURL: url, label: label, onOpen: onOpen)
         case .pulls(let url, let group): PullListView(repositoryURL: url, group: group, onOpen: onOpen)
         case .commits(let url, let day): CommitListView(repositoryURL: url, day: day, onOpen: onOpen)
@@ -82,6 +84,13 @@ struct OverviewView: View {
                     .listRowSeparator(.hidden)
                 }
                 attention
+                if !feed.accounts.isEmpty {
+                    Section("Aktivität") {
+                        ForEach(feed.accounts) { account in
+                            NavigationLink(value: Destination.account(account.id)) { AccountHeatmapRow(account: account) }
+                        }
+                    }
+                }
                 if feed.entries.isEmpty && !feed.isLoading {
                     Section {
                         Button("Konto verbinden", systemImage: "person.crop.circle.badge.plus") { showConnect = true }

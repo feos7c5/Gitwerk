@@ -26,12 +26,25 @@ final class ProjectFeed {
     private(set) var isLoading = false
     /// Commits je Tag, aus dem Verlauf auf dem Gerät. Schlüssel wie oben.
     var activities: [String: WidgetSnapshot.Activity] = [:]
+    /// Verbundene Accounts mit Beiträgen je Tag.
+    private(set) var accounts: [WidgetSnapshot.Account] = []
+    /// Accounts, deren Server keine Zahlen liefert; gezählt sind dann die Commits auf dem Gerät.
+    private var localAccounts = Set(UserDefaults.standard.stringArray(forKey: "accounts.local") ?? [])
+    @ObservationIgnored private var accountsDate = Date.distantPast
+    @ObservationIgnored private var connected: [HostAccount] = []
     @ObservationIgnored private var running: Task<Void, Never>?
 
     private static let cacheURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("project-feed.json")
 
+    private static let accountsURL = cacheURL.deletingLastPathComponent().appendingPathComponent("account-activity.json")
+
     private init() {
+        connected = CredentialStore.loadAccounts()
+        if let data = try? Data(contentsOf: Self.accountsURL) {
+            let known = Set(connected.map(\.feedID))
+            accounts = ((try? JSONDecoder().decode([WidgetSnapshot.Account].self, from: data)) ?? []).filter { known.contains($0.id) }
+        }
         guard let data = try? Data(contentsOf: Self.cacheURL),
               let stored = try? JSONDecoder().decode([String: Entry].self, from: data) else { return }
         entries = stored
@@ -42,10 +55,59 @@ final class ProjectFeed {
     /// Lädt veraltete Projekte neu; `maxAge` in Sekunden. Gleichzeitige Aufrufe warten aufeinander.
     func refresh(_ repositories: [RepositorySummary], maxAge: TimeInterval = 15 * 60) async {
         if let running { await running.value }
-        let task = Task { await load(repositories, maxAge: maxAge) }
+        let task = Task {
+            async let projects: Void = load(repositories, maxAge: maxAge)
+            async let activity: Void = loadAccounts(repositories, maxAge: maxAge)
+            _ = await (projects, activity)
+        }
         running = task
         await task.value
         running = nil
+    }
+
+    func isLocal(_ accountID: String) -> Bool { localAccounts.contains(accountID) }
+
+    func accountID(for repository: RepositorySummary) -> String? {
+        repository.remoteURL.flatMap { CredentialStore.account(forRemoteURL: $0, in: connected)?.feedID }
+    }
+
+    /// Beiträge aller Accounts. Ein neu verbundener Account wird sofort geladen.
+    private func loadAccounts(_ repositories: [RepositorySummary], maxAge: TimeInterval) async {
+        connected = CredentialStore.loadAccounts()
+        let ids = connected.map(\.feedID)
+        guard accounts.map(\.id) != ids || accountsDate < .now.addingTimeInterval(-maxAge) else { return }
+        let length = WidgetSnapshot.Activity.length
+        let today = WidgetSnapshot.day(.now)
+        let start = Calendar.current.date(byAdding: .day, value: -length, to: .now) ?? .now
+        var result: [WidgetSnapshot.Account] = []
+        var local: Set<String> = []
+        for account in connected {
+            let loaded = await Task.detached { () -> [Int: Int]? in
+                guard let client = ForgeClient(account: account) else { return nil }
+                return try? await client.contributions(since: start)
+            }.value
+            let provider = AccountProvider.detect(host: account.host)
+            let service = provider == .custom ? account.host : provider.title
+            if let loaded {
+                let days = (0..<length).map { loaded[today - (length - 1 - $0)] ?? 0 }
+                result.append(.init(id: account.feedID, name: account.username, service: service, days: days, lastDay: today))
+            } else if let old = accounts.first(where: { $0.id == account.feedID }), !localAccounts.contains(old.id), old.days.contains(where: { $0 > 0 }) {
+                // Gerade nicht erreichbar: die letzten Zahlen behalten.
+                result.append(old)
+            } else {
+                local.insert(account.feedID)
+                let own = repositories.filter { accountID(for: $0) == account.feedID }.compactMap { activities[$0.url.path] }
+                let days = (0..<length).map { index in
+                    own.reduce(0) { $0 + $1.value($1.mine, on: today - (length - 1 - index)) }
+                }
+                result.append(.init(id: account.feedID, name: account.username, service: service, days: days, lastDay: today))
+            }
+        }
+        accounts = result
+        localAccounts = local
+        UserDefaults.standard.set(Array(local), forKey: "accounts.local")
+        accountsDate = .now
+        try? JSONEncoder().encode(result).write(to: Self.accountsURL, options: .atomic)
     }
 
     private func load(_ repositories: [RepositorySummary], maxAge: TimeInterval) async {

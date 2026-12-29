@@ -140,11 +140,13 @@ enum WidgetBridge {
                 color: usesProjectColors ? ProjectColor.pair(for: repository.name) : accentPair,
                 branch: repository.head.displayName, changes: repository.changeCount,
                 ahead: repository.head.ahead, behind: repository.head.behind,
-                commits: known?.commits ?? [], activity: known?.activity ?? .empty)
+                commits: known?.commits ?? [], activity: known?.activity ?? .empty,
+                account: ProjectFeed.shared.accountID(for: repository))
         }
         let items = teamItems(for: repositories)
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
-        var snapshot = WidgetSnapshot(updated: .now, accent: accentPair, repositories: entries, items: Array(items.prefix(60)))
+        var snapshot = WidgetSnapshot(updated: .now, accent: accentPair, repositories: entries, items: Array(items.prefix(60)),
+                                      accounts: ProjectFeed.shared.accounts)
         guard snapshot.save() else { return }
         // iOS begrenzt, wie oft Widgets neu geladen werden – nur bei echten Änderungen anstoßen.
         snapshot.updated = .distantPast

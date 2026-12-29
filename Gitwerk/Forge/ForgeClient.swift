@@ -10,6 +10,11 @@ struct ForgeClient: Sendable {
         token = CredentialStore.credential(forRemoteURL: "https://\(repo.host)/")?.secret
     }
 
+    init(repo: ForgeRepo, token: String) {
+        self.repo = repo
+        self.token = token
+    }
+
     var isAuthenticated: Bool { token != nil }
 
     // MARK: - Pull Requests

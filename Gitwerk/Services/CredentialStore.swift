@@ -10,6 +10,9 @@ struct HostAccount: Identifiable, Codable, Hashable, Sendable {
     /// Gesetzt, wenn der Zugang per OAuth angemeldet wurde (Token in der Keychain, wird erneuert).
     var oauthKind: OAuthKind?
 
+    /// „server/name“ – in Übersicht und Widgets verwendet.
+    var feedID: String { "\(CredentialStore.normalizeHost(host))/\(username)" }
+
     var isOAuth: Bool { oauthKind != nil }
 }
 
@@ -131,6 +134,14 @@ final class CredentialStore {
         }
         guard let token = readToken(for: account.id) else { return nil }
         return GitCredential(username: account.username, secret: token)
+    }
+
+    /// Account, über den ein Projekt läuft: der Benutzer aus der Adresse, sonst der erste für diesen Server.
+    nonisolated static func account(forRemoteURL urlString: String, in accounts: [HostAccount]) -> HostAccount? {
+        guard let host = ForgeRepo.host(of: urlString) else { return nil }
+        let candidates = accounts.filter { normalizeHost($0.host) == host }
+        let user = URLComponents(string: urlString)?.user
+        return candidates.first { $0.username == user } ?? candidates.first
     }
 
     /// Gibt es für diesen Server ein verbundenes Konto? Darf von jedem Thread aufgerufen werden.
