@@ -124,6 +124,17 @@ extension GitRepository {
         if result < 0 {
             throw session.error(for: result, context: "Klonen")
         }
+        try checkoutSomething(in: destination)
+    }
+
+    /// Zeigt der Server auf einen Branch, den es nicht gibt, bliebe der Klon leer. Dann den wahrscheinlichsten nehmen.
+    private static func checkoutSomething(in destination: URL) throws {
+        let repository = try GitRepository(at: destination)
+        guard repository.isHeadUnborn else { return }
+        let remote = try repository.branches().filter { $0.isRemote && $0.shortName != "HEAD" }
+        guard let branch = remote.first(where: { $0.shortName == "main" }) ?? remote.first(where: { $0.shortName == "master" }) ?? remote.first
+        else { return }
+        try repository.checkout(remoteBranch: branch.name)
     }
 
     // MARK: Remotes

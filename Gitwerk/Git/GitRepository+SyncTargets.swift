@@ -58,7 +58,7 @@ extension GitRepository {
 
     /// Bereitet einen Ordner als Sync-Ziel vor und liefert den Pfad des Git-Repositories darin:
     /// vorhandenes Repository übernehmen, sonst ein neues „<Projekt>.git“ anlegen (ohne Arbeitskopie).
-    static func prepareFolderTarget(in folder: URL, projectName: String) throws -> URL {
+    static func prepareFolderTarget(in folder: URL, projectName: String, branch: String = "main") throws -> URL {
         GitRuntime.ensureInitialized()
         let fm = FileManager.default
         func isBare(_ url: URL) -> Bool {
@@ -74,7 +74,14 @@ extension GitRepository {
             throw GitError("Im Ordner gibt es schon „\(target.lastPathComponent)“, aber das ist kein Git-Repository.")
         }
         var repo: OpaquePointer?
-        try gitCheck(git_repository_init(&repo, target.path, 1), "Ziel-Repository anlegen")
+        var options = git_repository_init_options()
+        try gitCheck(git_repository_init_options_init(&options, UInt32(GIT_REPOSITORY_INIT_OPTIONS_VERSION)), "Init")
+        options.flags = UInt32(GIT_REPOSITORY_INIT_MKPATH.rawValue) | UInt32(GIT_REPOSITORY_INIT_BARE.rawValue)
+        // Ohne Angabe wäre es „master“ – ein Klon davon bliebe bei Projekten mit „main“ leer.
+        try branch.withCString { name in
+            options.initial_head = name
+            try gitCheck(git_repository_init_ext(&repo, target.path, &options), "Ziel-Repository anlegen")
+        }
         git_repository_free(repo)
         return target
     }
