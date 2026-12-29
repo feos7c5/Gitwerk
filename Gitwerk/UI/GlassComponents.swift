@@ -67,44 +67,56 @@ struct SHAChip: View {
 
 // MARK: - Banner
 
-/// Zeigt kurzzeitig einen Glas-Banner mit Erfolg oder Fehler oben im Bild.
+/// Kurze Rückmeldung oben im Bild, wie die Kapsel von iOS bei AirPods oder Stummschalten.
+/// Erfolg bleibt neutral und verschwindet schnell, ein Fehler bleibt länger stehen.
 struct BannerModifier: ViewModifier {
     @Binding var banner: Banner?
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             if let banner {
-                bannerView(banner)
+                capsule(banner)
+                    .id(banner.id)
+                    .transition(.move(edge: .top).combined(with: .scale(scale: 0.7, anchor: .top)).combined(with: .opacity))
             }
         }
-        .animation(.spring(duration: 0.35), value: banner)
+        .animation(.spring(duration: 0.45, bounce: 0.25), value: banner)
+        .sensoryFeedback(trigger: banner) { _, new in new.map { $0.isError ? .error : .success } }
     }
 
-    private func bannerView(_ banner: Banner) -> some View {
-        let icon = banner.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
-        let color: Color = banner.isError ? Theme.deleted : Theme.added
-        let feedback: SensoryFeedback = banner.isError ? .error : .success
-        let delay: Double = banner.isError ? 6 : 2.5
-        return HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-            Text(banner.message)
-                .font(.note)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// Ein kurzer Hinweis braucht keinen Punkt am Ende.
+    private func text(_ banner: Banner) -> String {
+        guard !banner.isError, banner.message.hasSuffix("."), banner.message.filter({ $0 == "." }).count == 1 else { return banner.message }
+        return String(banner.message.dropLast())
+    }
+
+    private func capsule(_ banner: Banner) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: banner.isError ? "exclamationmark" : "checkmark")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(banner.isError ? Color.white : Color.primary)
+                .frame(width: 26, height: 26)
+                .background(banner.isError ? AnyShapeStyle(Theme.deleted) : AnyShapeStyle(.primary.opacity(0.1)), in: .circle)
+            Text(text(banner))
+                .font(.subheadline.weight(.medium))
+                .lineLimit(banner.isError ? 6 : 3)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .glassEffect(.regular.tint(color.opacity(0.12)).interactive(), in: .rect(cornerRadius: 20))
-        .padding(.horizontal)
-        .padding(.top, 4)
-        .transition(.move(edge: .top).combined(with: .opacity))
-        .onTapGesture { withAnimation { self.banner = nil } }
+        .padding(.leading, 10)
+        .padding(.trailing, 18)
+        .padding(.vertical, 9)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 23))
+        .frame(maxWidth: 460)
+        .padding(.horizontal, 24)
+        .padding(.top, 2)
+        .onTapGesture { self.banner = nil }
+        .gesture(DragGesture(minimumDistance: 8).onEnded { if $0.translation.height < 0 { self.banner = nil } })
         .task(id: banner.id) {
-            try? await Task.sleep(for: .seconds(delay))
-            withAnimation { self.banner = nil }
+            AccessibilityNotification.Announcement(banner.message).post()
+            try? await Task.sleep(for: .seconds(banner.isError ? 6 : 2))
+            if !Task.isCancelled { self.banner = nil }
         }
-        .sensoryFeedback(feedback, trigger: banner.id)
+        .accessibilityElement(children: .combine)
     }
 }
 
