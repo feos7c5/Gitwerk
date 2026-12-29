@@ -241,7 +241,7 @@ struct TeamView: View {
                             .font(.note)
                     } else {
                         CIOverviewRow(status: ci)
-                        ForEach(ci.checks) { CheckRow(check: $0) }
+                        ForEach(ci.checks) { CheckLink(check: $0, client: ForgeClient(repo: forge)) }
                     }
                 }
             } header: {
@@ -366,6 +366,7 @@ struct CIOverviewRow: View {
 
 struct CheckRow: View {
     let check: ForgeCheck
+    var showsLink = true
 
     static func format(_ duration: TimeInterval) -> String {
         Duration.seconds(duration).formatted(.units(allowed: [.minutes, .seconds], width: .narrow))
@@ -387,7 +388,7 @@ struct CheckRow: View {
                 .foregroundStyle(.secondary)
             }
             Spacer()
-            if let url = check.url {
+            if showsLink, let url = check.url {
                 Link(destination: url) { Image(systemName: "arrow.up.right.square") }
                     .buttonStyle(.borderless)
             }

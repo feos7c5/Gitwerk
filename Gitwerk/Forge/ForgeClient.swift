@@ -98,38 +98,6 @@ struct ForgeClient: Sendable {
         }
     }
 
-    func review(_ number: Int, verdict: ReviewVerdict, body: String) async throws {
-        switch repo.kind {
-        case .github:
-            let event: String
-            switch verdict {
-            case .approve: event = "APPROVE"
-            case .requestChanges: event = "REQUEST_CHANGES"
-            case .comment: event = "COMMENT"
-            }
-            _ = try await send("repos/\(repo.fullName)/pulls/\(number)/reviews", method: "POST",
-                               json: ["event": event, "body": body])
-        case .gitea:
-            let event: String
-            switch verdict {
-            case .approve: event = "APPROVED"
-            case .requestChanges: event = "REQUEST_CHANGES"
-            case .comment: event = "COMMENT"
-            }
-            _ = try await send("repos/\(repo.fullName)/pulls/\(number)/reviews", method: "POST",
-                               json: ["event": event, "body": body])
-        case .gitlab:
-            switch verdict {
-            case .approve:
-                _ = try await send("\(gitlabProject)/merge_requests/\(number)/approve", method: "POST", json: [:])
-                if !body.isEmpty { try await comment(onPullRequest: number, body: body) }
-            case .requestChanges, .comment:
-                // GitLab kennt kein „Änderungen anfordern“ – als Kommentar hinterlegen.
-                try await comment(onPullRequest: number, body: body.isEmpty ? "Bitte noch einmal überarbeiten." : body)
-            }
-        }
-    }
-
     func merge(_ number: Int, method: MergeMethod) async throws {
         switch repo.kind {
         case .github:
@@ -274,18 +242,30 @@ struct ForgeClient: Sendable {
             }
             return ForgeCIStatus(sha: sha, checks: checks)
         case .gitlab:
-            let pipelines = try await list("\(gitlabProject)/pipelines?sha=\(sha)&per_page=1")
-            guard let pipeline = pipelines.first else { return ForgeCIStatus(sha: sha, checks: []) }
-            let jobs = try await list("\(gitlabProject)/pipelines/\(pipeline.int("id"))/jobs?per_page=100")
-            let checks: [ForgeCheck] = jobs.map { (job: JSONObject) -> ForgeCheck in
-                let stage = job.string("stage")
-                return ForgeCheck(id: "job-\(job.int("id"))",
-                                  name: stage.isEmpty ? job.string("name") : "\(stage) · \(job.string("name"))",
-                                  status: gitlabStatus(job.string("status")), url: job.url("web_url"),
-                                  startedAt: job.date("started_at"), finishedAt: job.date("finished_at"))
-            }
-            return ForgeCIStatus(sha: sha, checks: Array(checks.reversed()))
+            return try await gitlabStatus(query: "sha=\(sha)", sha: sha)
         }
+    }
+
+    /// Prüfungen zum neuesten Commit eines Branches auf dem Server.
+    func ciStatus(branch: String) async throws -> ForgeCIStatus {
+        let name = branch.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? branch
+        var status = repo.kind == .gitlab ? try await gitlabStatus(query: "ref=\(name)", sha: branch) : try await ciStatus(sha: name)
+        status.branch = branch
+        return status
+    }
+
+    private func gitlabStatus(query: String, sha: String) async throws -> ForgeCIStatus {
+        let pipelines = try await list("\(gitlabProject)/pipelines?\(query)&per_page=1")
+        guard let pipeline = pipelines.first else { return ForgeCIStatus(sha: sha, checks: []) }
+        let jobs = try await list("\(gitlabProject)/pipelines/\(pipeline.int("id"))/jobs?per_page=100")
+        let checks: [ForgeCheck] = jobs.map { (job: JSONObject) -> ForgeCheck in
+            let stage = job.string("stage")
+            return ForgeCheck(id: "job-\(job.int("id"))",
+                              name: stage.isEmpty ? job.string("name") : "\(stage) · \(job.string("name"))",
+                              status: gitlabStatus(job.string("status")), url: job.url("web_url"),
+                              startedAt: job.date("started_at"), finishedAt: job.date("finished_at"))
+        }
+        return ForgeCIStatus(sha: sha, checks: Array(checks.reversed()))
     }
 
     func defaultBranch() async throws -> String {
@@ -297,7 +277,7 @@ struct ForgeClient: Sendable {
 
     // MARK: - Umwandlung
 
-    private var gitlabProject: String {
+    var gitlabProject: String {
         "projects/" + (repo.fullName.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? repo.fullName)
     }
 
@@ -314,7 +294,8 @@ struct ForgeClient: Sendable {
                                 headSHA: head.optionalString("sha"), createdAt: json.date("created_at"),
                                 updatedAt: json.date("updated_at"), webURL: json.url("html_url"),
                                 commentCount: json.int("comments"),
-                                isFromFork: !headRepo.isEmpty && !baseRepo.isEmpty && headRepo != baseRepo)
+                                isFromFork: !headRepo.isEmpty && !baseRepo.isEmpty && headRepo != baseRepo,
+                                reviewers: json.array("requested_reviewers").map { $0.string("login") })
     }
 
     private func giteaPull(_ json: JSONObject) -> ForgePullRequest {
@@ -325,7 +306,7 @@ struct ForgeClient: Sendable {
                                     state: pull.state, isDraft: true, sourceBranch: pull.sourceBranch,
                                     targetBranch: pull.targetBranch, headSHA: pull.headSHA, createdAt: pull.createdAt,
                                     updatedAt: pull.updatedAt, webURL: pull.webURL, commentCount: pull.commentCount,
-                                    isFromFork: pull.isFromFork)
+                                    isFromFork: pull.isFromFork, reviewers: pull.reviewers)
         }
         return pull
     }
@@ -343,7 +324,8 @@ struct ForgeClient: Sendable {
                                 headSHA: json.optionalString("sha"), createdAt: json.date("created_at"),
                                 updatedAt: json.date("updated_at"), webURL: json.url("web_url"),
                                 commentCount: json.int("user_notes_count"),
-                                isFromFork: json.int("source_project_id") != json.int("target_project_id"))
+                                isFromFork: json.int("source_project_id") != json.int("target_project_id"),
+                                reviewers: json.array("reviewers").map { $0.string("username") })
     }
 
     private func githubIssue(_ json: JSONObject) -> ForgeIssue {
@@ -351,7 +333,8 @@ struct ForgeClient: Sendable {
                    author: json.object("user").string("login"),
                    state: json.string("state") == "open" ? .open : .closed,
                    labels: json.array("labels").map { $0.string("name") }, createdAt: json.date("created_at"),
-                   webURL: json.url("html_url"), commentCount: json.int("comments"))
+                   webURL: json.url("html_url"), commentCount: json.int("comments"),
+                   assignees: json.array("assignees").map { $0.string("login") })
     }
 
     private func gitlabIssue(_ json: JSONObject) -> ForgeIssue {
@@ -359,15 +342,16 @@ struct ForgeClient: Sendable {
                    author: json.object("author").string("username"),
                    state: json.string("state") == "opened" ? .open : .closed,
                    labels: (json["labels"] as? [String]) ?? [], createdAt: json.date("created_at"),
-                   webURL: json.url("web_url"), commentCount: json.int("user_notes_count"))
+                   webURL: json.url("web_url"), commentCount: json.int("user_notes_count"),
+                   assignees: json.array("assignees").map { $0.string("username") })
     }
 
-    private func comment(_ json: JSONObject) -> ForgeComment {
+    func comment(_ json: JSONObject) -> ForgeComment {
         ForgeComment(id: String(json.int("id")), author: json.object("user").string("login"),
                      body: json.string("body"), createdAt: json.date("created_at"))
     }
 
-    private func gitlabNote(_ json: JSONObject) -> ForgeComment {
+    func gitlabNote(_ json: JSONObject) -> ForgeComment {
         ForgeComment(id: String(json.int("id")), author: json.object("author").string("username"),
                      body: json.string("body"), createdAt: json.date("created_at"))
     }
@@ -417,7 +401,7 @@ struct ForgeClient: Sendable {
 
     // MARK: - HTTP
 
-    private func list(_ path: String) async throws -> [JSONObject] {
+    func list(_ path: String) async throws -> [JSONObject] {
         let data = try await send(path)
         guard let array = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             throw GitError("Unerwartete Antwort vom Server.")
@@ -425,7 +409,7 @@ struct ForgeClient: Sendable {
         return array.map(JSONObject.init)
     }
 
-    private func object(_ path: String) async throws -> JSONObject {
+    func object(_ path: String) async throws -> JSONObject {
         let data = try await send(path)
         guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw GitError("Unerwartete Antwort vom Server.")
@@ -433,7 +417,7 @@ struct ForgeClient: Sendable {
         return JSONObject(dictionary)
     }
 
-    private func sendObject(_ path: String, method: String, json: [String: Any]) async throws -> JSONObject {
+    func sendObject(_ path: String, method: String, json: [String: Any]) async throws -> JSONObject {
         let data = try await send(path, method: method, json: json)
         guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw GitError("Unerwartete Antwort vom Server.")
@@ -441,8 +425,9 @@ struct ForgeClient: Sendable {
         return JSONObject(dictionary)
     }
 
-    private func send(_ path: String, method: String = "GET", json: [String: Any]? = nil,
-                      accept: String? = nil) async throws -> Data {
+    @discardableResult
+    func send(_ path: String, method: String = "GET", json: [String: Any]? = nil,
+              accept: String? = nil) async throws -> Data {
         guard let url = URL(string: repo.apiBase.absoluteString + "/" + path) else {
             throw GitError("Ungültige Adresse.")
         }
@@ -466,12 +451,24 @@ struct ForgeClient: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: json)
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.data(for: request, delegate: RedirectGuard.shared)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
             throw ForgeError(status: code, body: data, kind: repo.kind, isAuthenticated: token != nil)
         }
         return data
+    }
+}
+
+/// Build-Protokolle liegen auf fremden Servern. Bei einer Weiterleitung dorthin darf das Token nicht mitgehen.
+private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
+    static let shared = RedirectGuard()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        var next = request
+        if request.url?.host != task.originalRequest?.url?.host { next.setValue(nil, forHTTPHeaderField: "Authorization") }
+        return next
     }
 }
 

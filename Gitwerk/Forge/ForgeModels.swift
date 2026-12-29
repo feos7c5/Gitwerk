@@ -102,7 +102,7 @@ struct ForgeRepo: Hashable, Sendable {
     }
 }
 
-enum ForgeItemState: String, Hashable, Sendable {
+enum ForgeItemState: String, Codable, Hashable, Sendable {
     case open, closed, merged
 
     var label: String {
@@ -135,7 +135,7 @@ enum ForgeStateFilter: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct ForgePullRequest: Identifiable, Hashable, Sendable {
+struct ForgePullRequest: Identifiable, Codable, Hashable, Sendable {
     var id: Int { number }
     let number: Int
     let title: String
@@ -152,9 +152,11 @@ struct ForgePullRequest: Identifiable, Hashable, Sendable {
     let commentCount: Int
     /// Stammt der Branch aus einem Fork? Dann kann er nicht direkt über „origin“ ausgecheckt werden.
     let isFromFork: Bool
+    /// Wer um ein Review gebeten wurde.
+    var reviewers: [String] = []
 }
 
-struct ForgeIssue: Identifiable, Hashable, Sendable {
+struct ForgeIssue: Identifiable, Codable, Hashable, Sendable {
     var id: Int { number }
     let number: Int
     let title: String
@@ -165,6 +167,7 @@ struct ForgeIssue: Identifiable, Hashable, Sendable {
     let createdAt: Date?
     let webURL: URL?
     let commentCount: Int
+    var assignees: [String] = []
 }
 
 struct ForgeComment: Identifiable, Hashable, Sendable {
@@ -216,7 +219,7 @@ enum CheckStatus: String, Hashable, Sendable, Codable {
     }
 }
 
-struct ForgeCheck: Identifiable, Hashable, Sendable {
+struct ForgeCheck: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let name: String
     let status: CheckStatus
@@ -230,9 +233,11 @@ struct ForgeCheck: Identifiable, Hashable, Sendable {
     }
 }
 
-struct ForgeCIStatus: Hashable, Sendable {
+struct ForgeCIStatus: Codable, Hashable, Sendable {
     let sha: String
     let checks: [ForgeCheck]
+    /// Gesetzt, wenn nach einem Branch statt nach einem Commit gefragt wurde.
+    var branch: String? = nil
     var overall: CheckStatus? { CheckStatus.combine(checks.map(\.status)) }
     var finishedCount: Int { checks.filter(\.status.isFinished).count }
 }
@@ -249,6 +254,64 @@ enum MergeMethod: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-enum ReviewVerdict: Sendable {
-    case approve, requestChanges, comment
+enum ReviewVerdict: String, CaseIterable, Identifiable, Sendable {
+    case comment, approve, requestChanges
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .comment: "Nur kommentieren"
+        case .approve: "Genehmigen"
+        case .requestChanges: "Änderungen anfordern"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .comment: "text.bubble"
+        case .approve: "checkmark.circle"
+        case .requestChanges: "exclamationmark.bubble"
+        }
+    }
+}
+
+/// Abgegebenes Review einer Person (nur das jeweils letzte).
+struct ForgeReview: Identifiable, Hashable, Sendable {
+    var id: String { author }
+    let author: String
+    let verdict: ReviewVerdict
+    let date: Date?
+}
+
+/// Stelle in einem Diff. `isOld` meint die linke, gelöschte Seite.
+struct ReviewAnchor: Codable, Hashable, Sendable {
+    var path: String
+    var oldPath: String
+    var line: Int
+    var isOld: Bool
+    /// Nummer auf der anderen Seite, wenn die Zeile unverändert ist (GitLab braucht beide).
+    var otherLine: Int?
+}
+
+/// Unterhaltung an einer Codezeile.
+struct ReviewThread: Identifiable, Hashable, Sendable {
+    let id: String
+    let path: String
+    /// `nil`: Die Zeile gibt es im aktuellen Stand nicht mehr.
+    let line: Int?
+    let isOld: Bool
+    let isResolved: Bool
+    var comments: [ForgeComment]
+}
+
+/// Noch nicht abgeschickter Kommentar.
+struct ReviewDraft: Identifiable, Codable, Hashable, Sendable {
+    var id = UUID()
+    var anchor: ReviewAnchor
+    var body: String
+}
+
+struct ForgeRelease: Hashable, Sendable {
+    let name: String
+    let url: URL?
 }

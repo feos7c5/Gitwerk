@@ -14,8 +14,7 @@ struct PullRequestDetailView: View {
     @State private var isLoading = true
     @State private var error: String?
     @State private var pendingMerge: MergeMethod?
-    @State private var showRequestChanges = false
-    @State private var reviewText = ""
+    @State private var reviews: [ForgeReview] = []
 
     private var forge: ForgeRepo? { model.team.forge }
     private var kind: ForgeKind { forge?.kind ?? .github }
@@ -33,6 +32,8 @@ struct PullRequestDetailView: View {
                 Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted).font(.note) }
             }
 
+            reviewSection
+
             if pull.state == .open {
                 actionsSection
             }
@@ -49,7 +50,9 @@ struct PullRequestDetailView: View {
     private func ciSection(_ ci: ForgeCIStatus) -> some View {
         Section("Automatische Prüfungen") {
             CIOverviewRow(status: ci)
-            ForEach(ci.checks) { CheckRow(check: $0) }
+            ForEach(ci.checks) { check in
+                if let client = model.team.client { CheckLink(check: check, client: client) } else { CheckRow(check: check) }
+            }
             if let forge, let sha = pull.headSHA, ci.overall?.isFinished == false {
                 CIWatchButton(forge: forge, sha: sha, repositoryName: model.name, isFinished: false)
             }
@@ -64,31 +67,44 @@ struct PullRequestDetailView: View {
 
     private var filesSection: some View {
         Section {
-            if isLoading {
+            if isLoading && files.isEmpty {
                 ProgressView().frame(maxWidth: .infinity)
             }
             ForEach(files) { file in
-                fileRow(file)
+                NavigationLink(value: RepositoryRoute.review(pull, focus: file.newPath)) {
+                    HStack(spacing: 10) {
+                        StatusBadge(kind: file.kind)
+                        Text(file.displayPath).lineLimit(1).truncationMode(.head)
+                        Spacer()
+                        DiffCount(file: file)
+                    }
+                }
             }
         } header: {
             Text(filesHeader)
         }
     }
 
-    private func fileRow(_ file: FileDiff) -> some View {
-        let title = (file.newPath as NSString).lastPathComponent
-        return NavigationLink(value: RepositoryRoute.fileDiff(file, title: title)) {
-            HStack(spacing: 10) {
-                StatusBadge(kind: file.kind)
-                Text(file.displayPath)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                Spacer()
-                Group {
-                    Text("+\(file.additions)").foregroundStyle(Theme.added)
-                    Text("−\(file.deletions)").foregroundStyle(Theme.deleted)
+    private var reviewSection: some View {
+        Section("Review") {
+            NavigationLink(value: RepositoryRoute.review(pull, focus: nil)) {
+                Label("Code ansehen und kommentieren", systemImage: "text.bubble")
+            }
+            ForEach(reviews) { review in
+                HStack(spacing: 10) {
+                    Image(systemName: review.verdict.systemImage)
+                        .foregroundStyle(review.verdict == .approve ? Theme.added : review.verdict == .requestChanges ? Theme.deleted : Color.secondary)
+                    Text(review.author)
+                    Spacer()
+                    Text(review.verdict == .approve ? "Genehmigt" : review.verdict == .requestChanges ? "Änderungen nötig" : "Kommentiert")
+                        .font(.rowDetail)
+                        .foregroundStyle(.secondary)
                 }
-                .font(.rowDetail.monospacedDigit())
+            }
+            let waiting = pull.reviewers.filter { name in !reviews.contains { $0.author == name } }
+            if !waiting.isEmpty {
+                Label("Wartet auf \(waiting.joined(separator: ", "))", systemImage: "clock")
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -148,11 +164,6 @@ struct PullRequestDetailView: View {
             } message: {
                 Text("Die Änderungen aus „\(pull.sourceBranch)“ werden in „\(pull.targetBranch)“ übernommen.")
             }
-            .alert("Änderungen anfordern", isPresented: $showRequestChanges) {
-                TextField("Was soll geändert werden?", text: $reviewText)
-                Button("Senden") { Task { await review(.requestChanges, body: reviewText) } }
-                Button("Abbrechen", role: .cancel) {}
-            }
     }
 
     // MARK: Abschnitte
@@ -202,23 +213,12 @@ struct PullRequestDetailView: View {
 
     private var actionsSection: some View {
         Section {
-            Button {
-                Task { await review(.approve, body: "") }
-            } label: {
-                Label("Genehmigen", systemImage: "hand.thumbsup")
-            }
             Menu {
                 ForEach(MergeMethod.allCases) { method in
                     Button(method.label) { pendingMerge = method }
                 }
             } label: {
                 Label("Mergen", systemImage: "arrow.triangle.merge")
-            }
-            Button {
-                reviewText = ""
-                showRequestChanges = true
-            } label: {
-                Label("Änderungen anfordern", systemImage: "exclamationmark.bubble")
             }
             if pull.isFromFork {
                 Label("Stammt aus einem Fork – zum Auschecken bitte im Browser öffnen.", systemImage: "tuningfork")
@@ -239,7 +239,7 @@ struct PullRequestDetailView: View {
         } header: {
             Text("Aktionen")
         } footer: {
-            Text("„Genehmigen“ heißt: Ich habe es angesehen und finde es gut. „Mergen“ übernimmt die Änderungen in „\(pull.targetBranch)“.")
+            Text("„Mergen“ übernimmt die Änderungen in „\(pull.targetBranch)“.")
         }
     }
 
@@ -257,6 +257,7 @@ struct PullRequestDetailView: View {
             pull = try await detail
             files = (try? await diff) ?? files
             comments = (try? await notes) ?? comments
+            reviews = (try? await client.reviews(number)) ?? reviews
             if let sha = pull.headSHA {
                 ci = try? await client.ciStatus(sha: sha)
             }
@@ -285,11 +286,6 @@ struct PullRequestDetailView: View {
         let text = newComment.trimmingCharacters(in: .whitespacesAndNewlines)
         await perform("Kommentar gesendet.") { try await $0.comment(onPullRequest: pull.number, body: text) }
         if error == nil { newComment = "" }
-    }
-
-    private func review(_ verdict: ReviewVerdict, body: String) async {
-        let message = verdict == .approve ? "Genehmigt." : "Änderungen angefordert."
-        await perform(message) { try await $0.review(pull.number, verdict: verdict, body: body) }
     }
 
     private func merge(_ method: MergeMethod) async {
