@@ -1,5 +1,5 @@
 import XCTest
-@testable import GitwerkCore
+@testable import GezweigCore
 
 final class LogicTests: XCTestCase {
     // MARK: Suggestions

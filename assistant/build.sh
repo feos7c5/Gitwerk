@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the completion engines and packs them into Gitwerk/Resources/assistant.pack (not checked in, CI builds it):
+# Builds the completion engines and packs them into Gezweig/Resources/assistant.pack (not checked in, CI builds it):
 #   csharp      Roslyn as WebAssembly   typescript  TypeScript's language service
 #   python      basedpyright            general     every other language
 # Needs Node.js and the .NET 10 SDK. Without the file the app falls back to keywords and words from the open file.
@@ -16,4 +16,4 @@ PACKAGES="${NUGET_PACKAGES:-$HOME/.nuget/packages}"
 for name in microsoft.netcore.app.ref microsoft.aspnetcore.app.ref; do
   cp "$PACKAGES/$name"/10.0.16/ref/net10.0/*.dll build/site/csharp/refs/
 done
-python3 pack.py build/site ../Gitwerk/Resources/assistant.pack
+python3 pack.py build/site ../Gezweig/Resources/assistant.pack

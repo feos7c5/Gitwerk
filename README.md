@@ -1,4 +1,4 @@
-# Gitwerk
+# Gezweig
 
 Git client for iPhone, iPad and Mac.
 
@@ -6,8 +6,8 @@ Git client for iPhone, iPad and Mac.
 
 **Releases → Latest build**, rebuilt on every push to `main`:
 
-- `Gitwerk.ipa`: unsigned, sign before installing
-- `Gitwerk-macOS.zip`: right-click → Open on first launch
+- `Gezweig.ipa`: unsigned, sign before installing
+- `Gezweig-macOS.zip`: right-click → Open on first launch
 
 ## Features
 
@@ -34,4 +34,4 @@ Git client for iPhone, iPad and Mac.
 
 ## Licenses
 
-libgit2 (GPLv2 with linking exception, unmodified), SwiftNIO, CodeMirror, Roslyn, .NET, TypeScript, basedpyright and more. Full list and texts: Settings → Lizenzen, or [licenses.json](Gitwerk/Resources/licenses.json).
+libgit2 (GPLv2 with linking exception, unmodified), SwiftNIO, CodeMirror, Roslyn, .NET, TypeScript, basedpyright and more. Full list and texts: Settings → Lizenzen, or [licenses.json](Gezweig/Resources/licenses.json).

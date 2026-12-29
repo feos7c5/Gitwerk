@@ -3,11 +3,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "GitwerkTests",
+    name: "GezweigTests",
     platforms: [.macOS(.v14)],
     dependencies: [.package(url: "https://github.com/ibrahimcetin/libgit2.git", exact: "1.9.2")],
     targets: [
-        .target(name: "GitwerkCore", dependencies: [.product(name: "libgit2", package: "libgit2")]),
-        .testTarget(name: "GitwerkCoreTests", dependencies: ["GitwerkCore"]),
+        .target(name: "GezweigCore", dependencies: [.product(name: "libgit2", package: "libgit2")]),
+        .testTarget(name: "GezweigCoreTests", dependencies: ["GezweigCore"]),
     ]
 )

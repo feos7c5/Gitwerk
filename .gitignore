@@ -3,11 +3,11 @@ build-ios/
 build-mac/
 .spm/
 *.log
-Gitwerk-Simulator.zip
-Gitwerk-macOS.zip
+Gezweig-Simulator.zip
+Gezweig-macOS.zip
 DerivedData/
 *.xcuserstate
 xcuserdata/
 .DS_Store
-Gitwerk/Resources/assistant.pack
+Gezweig/Resources/assistant.pack
 .git-tests

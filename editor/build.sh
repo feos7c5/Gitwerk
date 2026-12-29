@@ -8,6 +8,6 @@ node -e '
   const fs = require("fs");
   const html = fs.readFileSync("src/index.html", "utf8");
   const js = fs.readFileSync("build/bundle.js", "utf8").replace(/<\/script/gi, "<\\/script");
-  fs.writeFileSync("../Gitwerk/Resources/code-editor.html", html.replace("/*BUNDLE*/", () => js));
+  fs.writeFileSync("../Gezweig/Resources/code-editor.html", html.replace("/*BUNDLE*/", () => js));
 '
-ls -lh ../Gitwerk/Resources/code-editor.html
+ls -lh ../Gezweig/Resources/code-editor.html

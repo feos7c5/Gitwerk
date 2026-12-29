@@ -2,7 +2,7 @@
   "name": "gitwerk-assistant",
   "private": true,
   "type": "module",
-  "description": "Completion engines for Gitwerk's editor. Run ../build.sh to regenerate Gitwerk/Resources/assistant.pack.",
+  "description": "Completion engines for Gezweig's editor. Run ../build.sh to regenerate Gezweig/Resources/assistant.pack.",
   "dependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",

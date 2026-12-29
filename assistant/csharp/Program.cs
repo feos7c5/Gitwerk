@@ -1,4 +1,4 @@
-// Gitwerk's C# assistant: keeps the user's project in a Roslyn workspace and answers completion requests.
+// Gezweig's C# assistant: keeps the user's project in a Roslyn workspace and answers completion requests.
 using System.Runtime.InteropServices.JavaScript;
 using System.Text.Json;
 using System.Text.Json.Nodes;
