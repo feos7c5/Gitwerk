@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Etwas, das Aufmerksamkeit braucht – quer über alle Projekte.
+/// Etwas, das auf den Nutzer wartet – quer über alle Projekte. Reine Mengen stehen in den Kacheln.
 struct AttentionItem: Identifiable {
     enum Kind: Int {
         // Reihenfolge = Dringlichkeit
-        case conflict, buildFailed, review, incoming, assigned, outgoing, uncommitted
+        case conflict, buildFailed, review, assigned
     }
 
     enum Target {
@@ -12,7 +12,6 @@ struct AttentionItem: Identifiable {
         case pull(ForgePullRequest)
         case issue(ForgeIssue)
         case builds
-        case incoming
     }
 
     /// Enthält den Zustand: Ändert sich etwas, taucht ein abgehakter Eintrag wieder auf.
@@ -28,10 +27,7 @@ struct AttentionItem: Identifiable {
         case .conflict: "exclamationmark.triangle.fill"
         case .buildFailed: "xmark.circle.fill"
         case .review: "eye.fill"
-        case .incoming: "arrow.down.circle.fill"
         case .assigned: "smallcircle.filled.circle"
-        case .outgoing: "arrow.up.circle.fill"
-        case .uncommitted: "pencil.circle.fill"
         }
     }
 
@@ -40,10 +36,7 @@ struct AttentionItem: Identifiable {
         case .conflict: Theme.conflicted
         case .buildFailed: Theme.deleted
         case .review: Theme.typeChange
-        case .incoming: Theme.renamed
         case .assigned: Theme.added
-        case .outgoing: Theme.renamed
-        case .uncommitted: Theme.modified
         }
     }
 
@@ -57,18 +50,6 @@ struct AttentionItem: Identifiable {
             }
             if let label = head.state.label {
                 add(.conflict, head.state.rawValue, label, "Erst abschließen oder abbrechen", .section(.changes))
-            }
-            if head.behind > 0 {
-                add(.incoming, "\(head.behind)-\(head.shortSHA ?? "")", head.behind == 1 ? "1 neuer Commit" : "\(head.behind) neue Commits",
-                    "von \(head.upstream ?? "Server")", .incoming)
-            }
-            if head.ahead > 0 {
-                add(.outgoing, "\(head.ahead)-\(head.shortSHA ?? "")", head.ahead == 1 ? "1 Commit nicht gepusht" : "\(head.ahead) Commits nicht gepusht",
-                    head.displayName, .section(.history))
-            }
-            if repository.changeCount > 0 {
-                add(.uncommitted, "\(repository.changeCount)", repository.changeCount == 1 ? "1 offene Änderung" : "\(repository.changeCount) offene Änderungen",
-                    head.displayName, .section(.changes))
             }
             guard let entry = feed.entry(for: repository) else { continue }
             if entry.buildState == .failure {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Startseite: Was ist zu tun, und wie steht es um alle Projekte?
+/// Startseite: Kennzahlen aller Projekte. Jede Kachel führt Stufe für Stufe bis ins Projekt.
 struct OverviewView: View {
     /// Öffnet ein Projekt im angegebenen Bereich.
     let onOpen: (URL, RepositorySection?) -> Void
@@ -8,87 +8,98 @@ struct OverviewView: View {
     let onAdd: () -> Void
 
     @Environment(\.repositoryStore) private var store
-    @Environment(\.appSettings) private var settings
-    @State private var filter: Filter = .all
+    @State private var path = NavigationPath()
     @State private var showBatch = false
     @State private var showConnect = false
     /// Abgehakte Einträge (Kennung enthält den Zustand).
     @State private var done = Set(UserDefaults.standard.stringArray(forKey: "overview.done") ?? [])
 
     private var feed: ProjectFeed { .shared }
+    private var repositories: [RepositorySummary] { store.repositories }
 
-    enum Filter: String, CaseIterable, Identifiable {
-        case all, pulls, issues, builds
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .all: "Alles"
-            case .pulls: "PRs"
-            case .issues: "Issues"
-            case .builds: "Builds"
-            }
-        }
-    }
-
-    /// Ziele, die ein Projekt im Hintergrund brauchen.
     enum Destination: Hashable {
+        case metric(Metric)
+        case issues(URL?, label: String?)
+        case pulls(URL?, group: PullGroup?)
+        case commits(URL, day: Int?)
         case pull(URL, remote: String, ForgePullRequest)
         case issue(URL, remote: String, ForgeIssue)
+        case commit(URL, CommitInfo)
         case builds(URL)
         case incoming(URL)
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             list
                 .navigationTitle("Übersicht")
                 .toolbar { toolbar }
-                .navigationDestination(for: Destination.self) { destination in
-                    OverviewDestinationView(destination: destination, onOpen: onOpen)
-                }
+                .navigationDestination(for: Destination.self) { view(for: $0) }
         }
         .sheet(isPresented: $showBatch) { BatchView() }
-        .sheet(isPresented: $showConnect, onDismiss: { Task { await feed.refresh(store.repositories, maxAge: 0) } }) {
+        .sheet(isPresented: $showConnect, onDismiss: { Task { await feed.refresh(repositories, maxAge: 0) } }) {
             OAuthLoginView(host: nil)
         }
-        .task(id: store.repositories.map(\.url)) { await feed.refresh(store.repositories, maxAge: 120) }
+        .task(id: repositories.map(\.url)) { await feed.refresh(repositories, maxAge: 120) }
         .task { await followRunningBuilds() }
     }
 
+    @ViewBuilder
+    private func view(for destination: Destination) -> some View {
+        switch destination {
+        case .metric(let metric): MetricView(metric: metric, onOpen: onOpen)
+        case .issues(let url, let label): IssueListView(repositoryURL: url, label: label, onOpen: onOpen)
+        case .pulls(let url, let group): PullListView(repositoryURL: url, group: group, onOpen: onOpen)
+        case .commits(let url, let day): CommitListView(repositoryURL: url, day: day, onOpen: onOpen)
+        case .builds(let url): BuildsView(repositoryURL: url).openProjectButton(url, section: .team, onOpen: onOpen)
+        case .pull(let url, _, _), .issue(let url, _, _): ProjectDestinationView(url: url, destination: destination)
+        case .commit(let url, _), .incoming(let url):
+            ProjectDestinationView(url: url, destination: destination)
+        }
+    }
+
+    @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if feed.isLoading { ProgressView().controlSize(.small) }
-            Button("Mehrere Projekte", systemImage: "square.stack.3d.up") { showBatch = true }
-                .disabled(store.repositories.isEmpty)
+        if feed.isLoading {
+            ToolbarItem(placement: .topBarTrailing) { ProgressView().controlSize(.small) }
+        }
+        if repositories.count > 1 {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Mehrere Projekte", systemImage: "square.stack.3d.up") { showBatch = true }
+            }
         }
     }
 
     private var list: some View {
         List {
-            if store.repositories.isEmpty {
-                if !store.isLoading {
-                    ContentUnavailableView {
-                        Label("Noch keine Projekte", systemImage: "square.stack.3d.up")
-                    } description: {
-                        Text("Klone eins vom Server oder lege ein neues an.")
-                    } actions: {
-                        Button("Projekt hinzufügen", action: onAdd).buttonStyle(.bordered)
-                    }
-                }
-            } else {
+            if !repositories.isEmpty {
                 Section {
-                    Picker("Anzeigen", selection: $filter) {
-                        ForEach(Filter.allCases) { Text(title($0)).tag($0) }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                        ForEach(Metric.allCases) { tile($0) }
                     }
-                    .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
                 }
-                switch filter {
-                case .all: everything
-                case .pulls: pulls
-                case .issues: issues
-                case .builds: builds
+                attention
+                if feed.entries.isEmpty && !feed.isLoading {
+                    Section {
+                        Button("Konto verbinden", systemImage: "person.crop.circle.badge.plus") { showConnect = true }
+                    } footer: {
+                        Text("Dann siehst du hier auch Issues, Pull Requests und Builds.")
+                    }
+                }
+                errors
+            }
+        }
+        .overlay {
+            if repositories.isEmpty && !store.isLoading {
+                ContentUnavailableView {
+                    Label("Noch keine Projekte", systemImage: "square.stack.3d.up")
+                } description: {
+                    Text("Klone eins vom Server oder lege ein neues an.")
+                } actions: {
+                    Button("Projekt hinzufügen", action: onAdd).buttonStyle(.bordered)
                 }
             }
         }
@@ -98,54 +109,106 @@ struct OverviewView: View {
         }
     }
 
-    private func title(_ filter: Filter) -> String {
-        let count: Int
-        switch filter {
-        case .all: return filter.label
-        case .pulls: count = allPulls.count
-        case .issues: count = allIssues.count
-        case .builds: count = store.repositories.filter { feed.entry(for: $0)?.buildState == .failure }.count
-        }
-        return count > 0 ? "\(filter.label) \(count)" : filter.label
+    // MARK: Kacheln
+
+    private struct Figure {
+        var value: String
+        var detail: String
+        var color: Color = .primary
+        /// Nichts los: Die Kachel tritt in den Hintergrund.
+        var isQuiet = false
     }
 
-    // MARK: Alles
+    private func tile(_ metric: Metric) -> some View {
+        let isMissing = metric.needsAccount && feed.entries.isEmpty
+        let figure = isMissing ? Figure(value: "–", detail: "Kein Konto", isQuiet: true) : self.figure(metric)
+        return Button {
+            if isMissing { showConnect = true } else { path.append(Destination.metric(metric)) }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: metric.systemImage)
+                    Text(metric.title).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .font(.note)
+                .foregroundStyle(.secondary)
+                Text(figure.value)
+                    .font(.title.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(figure.isQuiet ? Color.secondary : figure.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(figure.detail)
+                    .font(.rowDetail)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+            .contentShape(.rect(cornerRadius: 20))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(metric.title): \(figure.value), \(figure.detail)")
+    }
+
+    private func projects(_ count: Int) -> String { count == 1 ? "in 1 Projekt" : "in \(count) Projekten" }
+
+    private func figure(_ metric: Metric) -> Figure {
+        switch metric {
+        case .issues:
+            let all = feed.issues(in: repositories)
+            if all.isEmpty { return Figure(value: "0", detail: "Nichts offen", isQuiet: true) }
+            return Figure(value: "\(all.count)", detail: projects(Set(all.map(\.repository.url)).count))
+        case .pulls:
+            let all = feed.pulls(in: repositories)
+            if all.isEmpty { return Figure(value: "0", detail: "Nichts offen", isQuiet: true) }
+            let waiting = all.filter { PullGroup($0) == .waiting }.count
+            return Figure(value: "\(all.count)", detail: waiting == 0 ? projects(Set(all.map(\.repository.url)).count)
+                          : waiting == 1 ? "1 wartet auf dich" : "\(waiting) warten auf dich")
+        case .builds:
+            let states = repositories.compactMap { feed.entry(for: $0)?.buildState }
+            let failed = states.filter { $0 == .failure }.count
+            let running = states.filter { !$0.isFinished }.count
+            if states.isEmpty { return Figure(value: "0", detail: "Keine gefunden", isQuiet: true) }
+            if failed > 0 { return Figure(value: "\(failed) rot", detail: "von \(states.count)", color: Theme.deleted) }
+            if running > 0 { return Figure(value: "\(running)", detail: running == 1 ? "läuft gerade" : "laufen gerade", color: Theme.modified) }
+            return Figure(value: "\(states.count)", detail: "Alles in Ordnung", color: Theme.added)
+        case .commits:
+            let week = ProjectFeed.week
+            let count = repositories.reduce(0) { sum, repository in sum + week.reduce(0) { $0 + feed.commitCount(repository, on: $1) } }
+            return Figure(value: "\(count)", detail: "in 7 Tagen", isQuiet: count == 0)
+        case .changes:
+            let changed = repositories.filter { $0.changeCount > 0 }
+            if changed.isEmpty { return Figure(value: "0", detail: "Alles committet", isQuiet: true) }
+            return Figure(value: "\(changed.reduce(0) { $0 + $1.changeCount })", detail: projects(changed.count))
+        case .sync:
+            let ahead = repositories.reduce(0) { $0 + $1.head.ahead }
+            let behind = repositories.reduce(0) { $0 + $1.head.behind }
+            if ahead == 0 && behind == 0 { return Figure(value: "0", detail: "Alles synchron", isQuiet: true) }
+            let value = [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap { $0 }.joined(separator: " ")
+            return Figure(value: value, detail: projects(repositories.filter { $0.head.ahead > 0 || $0.head.behind > 0 }.count))
+        }
+    }
+
+    // MARK: Braucht dich
 
     @ViewBuilder
-    private var everything: some View {
-        let items = AttentionItem.collect(store.repositories, feed: feed).filter { !done.contains($0.id) }
-        Section("Zu erledigen") {
-            if items.isEmpty {
-                Label("Alles erledigt", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Theme.added)
-            }
-            ForEach(items) { item in
-                row(item)
-                    .swipeActions(edge: .trailing) {
-                        Button("Erledigt", systemImage: "checkmark") { markDone(item) }.tint(.green)
-                    }
-                    .contextMenu {
-                        Button("Erledigt", systemImage: "checkmark") { markDone(item) }
-                        Button("Projekt öffnen", systemImage: "folder") { onOpen(item.repository.url, nil) }
-                    }
-            }
-        }
-        Section {
-            ForEach(store.repositories) { repository in
-                Button { onOpen(repository.url, nil) } label: {
-                    ProjectStatusRow(repository: repository, entry: feed.entry(for: repository), showsColor: settings.projectColors)
+    private var attention: some View {
+        let items = AttentionItem.collect(repositories, feed: feed).filter { !done.contains($0.id) }
+        if !items.isEmpty {
+            Section("Braucht dich") {
+                ForEach(items) { item in
+                    row(item)
+                        .swipeActions(edge: .trailing) {
+                            Button("Erledigt", systemImage: "checkmark") { markDone(item) }.tint(.green)
+                        }
+                        .contextMenu {
+                            Button("Erledigt", systemImage: "checkmark") { markDone(item) }
+                            Button("Projekt öffnen", systemImage: "folder") { onOpen(item.repository.url, nil) }
+                        }
                 }
-            }
-        } header: {
-            Text("Projekte")
-        } footer: {
-            if feed.entries.isEmpty && !feed.isLoading {
-                Text("Für Pull Requests, Issues und Builds verbinde ein Konto.")
-            }
-        }
-        if feed.entries.isEmpty && !feed.isLoading {
-            Section {
-                Button("Konto verbinden", systemImage: "person.crop.circle.badge.plus") { showConnect = true }
             }
         }
     }
@@ -162,136 +225,26 @@ struct OverviewView: View {
             NavigationLink(value: Destination.issue(url, remote: remote, issue)) { AttentionRow(item: item) }
         case .builds:
             NavigationLink(value: Destination.builds(url)) { AttentionRow(item: item) }
-        case .incoming:
-            NavigationLink(value: Destination.incoming(url)) { AttentionRow(item: item) }
         }
     }
 
     private func markDone(_ item: AttentionItem) {
         withAnimation { _ = done.insert(item.id) }
         // Nur Kennungen behalten, die es noch gibt – sonst wächst die Liste ewig.
-        let current = Set(AttentionItem.collect(store.repositories, feed: feed).map(\.id))
+        let current = Set(AttentionItem.collect(repositories, feed: feed).map(\.id))
         UserDefaults.standard.set(Array(done.intersection(current)), forKey: "overview.done")
     }
 
-    // MARK: Pull Requests und Issues
-
-    private struct Located<Value: Identifiable>: Identifiable {
-        let repository: RepositorySummary
-        let kind: ForgeKind
-        let me: String
-        let value: Value
-        var id: String { "\(repository.url.path)#\(value.id)" }
-    }
-
-    private func located<Value: Identifiable>(_ values: (ProjectFeed.Entry) -> [Value]) -> [Located<Value>] {
-        store.repositories.flatMap { repository -> [Located<Value>] in
-            guard let entry = feed.entry(for: repository) else { return [] }
-            let kind = repository.remoteURL.flatMap { ForgeRepo.parse(remoteURL: $0)?.kind } ?? .github
-            return values(entry).map { Located(repository: repository, kind: kind, me: entry.me.lowercased(), value: $0) }
-        }
-    }
-
-    private var allPulls: [Located<ForgePullRequest>] {
-        located(\.pulls).sorted { ($0.value.updatedAt ?? .distantPast) > ($1.value.updatedAt ?? .distantPast) }
-    }
-
-    private var allIssues: [Located<ForgeIssue>] {
-        located(\.issues).sorted { ($0.value.createdAt ?? .distantPast) > ($1.value.createdAt ?? .distantPast) }
-    }
-
+    /// Projekte, deren Zahlen gerade nicht geladen werden konnten.
     @ViewBuilder
-    private var pulls: some View {
-        let all = allPulls
-        let waiting = all.filter { item in item.value.reviewers.contains { $0.lowercased() == item.me } }
-        let mine = all.filter { !$0.me.isEmpty && $0.value.author.lowercased() == $0.me }
-        let taken = Set((waiting + mine).map(\.id))
-        pullSection("Dein Review ist gefragt", waiting)
-        pullSection("Von dir", mine.filter { item in !waiting.contains { $0.id == item.id } })
-        pullSection(taken.isEmpty ? "Offen" : "Weitere", all.filter { !taken.contains($0.id) })
-        if all.isEmpty { emptyRow("Keine offenen Pull Requests") }
-    }
-
-    @ViewBuilder
-    private func pullSection(_ title: String, _ items: [Located<ForgePullRequest>]) -> some View {
-        if !items.isEmpty {
-            Section(title) {
-                ForEach(items) { item in
-                    NavigationLink(value: Destination.pull(item.repository.url, remote: item.repository.remoteURL ?? "", item.value)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            projectName(item.repository)
-                            PullRequestRow(pull: item.value, kind: item.kind)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var issues: some View {
-        let all = allIssues
-        let mine = all.filter { item in item.value.assignees.contains { $0.lowercased() == item.me } }
-        let taken = Set(mine.map(\.id))
-        issueSection("Dir zugewiesen", mine)
-        issueSection(mine.isEmpty ? "Offen" : "Weitere", all.filter { !taken.contains($0.id) })
-        if all.isEmpty { emptyRow("Keine offenen Issues") }
-    }
-
-    @ViewBuilder
-    private func issueSection(_ title: String, _ items: [Located<ForgeIssue>]) -> some View {
-        if !items.isEmpty {
-            Section(title) {
-                ForEach(items) { item in
-                    NavigationLink(value: Destination.issue(item.repository.url, remote: item.repository.remoteURL ?? "", item.value)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            projectName(item.repository)
-                            IssueRow(issue: item.value)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func projectName(_ repository: RepositorySummary) -> some View {
-        Text(repository.name)
-            .font(.badge)
-            .foregroundStyle(settings.projectColors ? ProjectColor.color(for: repository.name) : Color.secondary)
-    }
-
-    private func emptyRow(_ text: String) -> some View {
-        Text(text).foregroundStyle(.secondary)
-    }
-
-    // MARK: Builds
-
-    private struct BuildEntry: Identifiable {
-        let repository: RepositorySummary
-        let status: ForgeCIStatus
-        var id: URL { repository.url }
-    }
-
-    private var allBuilds: [BuildEntry] {
-        store.repositories.compactMap { repository -> BuildEntry? in
-            guard let status = feed.entry(for: repository)?.builds, !status.checks.isEmpty else { return nil }
-            return BuildEntry(repository: repository, status: status)
-        }
-    }
-
-    @ViewBuilder
-    private var builds: some View {
-        let known = allBuilds
-        if known.isEmpty {
-            emptyRow("Keine Builds gefunden")
-        } else {
-            Section {
-                ForEach(known) { item in
-                    NavigationLink(value: Destination.builds(item.repository.url)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            projectName(item.repository)
-                            CIOverviewRow(status: item.status)
-                        }
+    private var errors: some View {
+        let failed = repositories.filter { feed.entry(for: $0)?.error != nil }
+        if !failed.isEmpty {
+            Section("Nicht aktuell") {
+                ForEach(failed) { repository in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(repository.name)
+                        Text(feed.entry(for: repository)?.error ?? "").font(.rowDetail).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -302,89 +255,25 @@ struct OverviewView: View {
     private func followRunningBuilds() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(20))
-            let running = store.repositories.filter { feed.entry(for: $0)?.buildState?.isFinished == false }
+            let running = repositories.filter { feed.entry(for: $0)?.buildState?.isFinished == false }
             if !running.isEmpty { await feed.refreshBuilds(running) }
         }
     }
 }
 
-/// Ein Projekt mit allem, was man auf einen Blick wissen will.
-struct ProjectStatusRow: View {
-    let repository: RepositorySummary
-    let entry: ProjectFeed.Entry?
-    let showsColor: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if showsColor { ProjectMonogram(name: repository.name, size: 36) }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(repository.name).lineLimit(1)
-                HStack(spacing: 10) {
-                    Label(repository.head.displayName, systemImage: "arrow.triangle.branch").lineLimit(1)
-                    AheadBehindView(ahead: repository.head.ahead, behind: repository.head.behind)
-                    count(entry?.pulls.count, "arrow.triangle.pull", "Pull Requests")
-                    count(entry?.issues.count, "smallcircle.filled.circle", "Issues")
-                }
-                .labelStyle(CompactLabelStyle())
-                .font(.rowDetail.monospacedDigit())
-                .foregroundStyle(.secondary)
-                if let error = entry?.error {
-                    Text(error).font(.rowMeta).foregroundStyle(Theme.deleted).lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
-            if repository.changeCount > 0 {
-                Text("\(repository.changeCount)")
-                    .font(.badge.monospacedDigit())
-                    .foregroundStyle(Theme.modified)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Theme.modified.opacity(0.15), in: .capsule)
-                    .accessibilityLabel("\(repository.changeCount) Änderungen")
-            }
-            if let state = entry?.buildState {
-                Image(systemName: state.systemImage)
-                    .foregroundStyle(state.color)
-                    .accessibilityLabel("Build: \(state.label)")
-            }
-        }
-        .contentShape(.rect)
-    }
-
-    @ViewBuilder
-    private func count(_ value: Int?, _ symbol: String, _ name: String) -> some View {
-        if let value, value > 0 {
-            Label("\(value)", systemImage: symbol).accessibilityLabel("\(value) \(name)")
-        }
-    }
-}
-
-private struct CompactLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            configuration.icon.imageScale(.small)
-            configuration.title
-        }
-    }
-}
-
 /// Lädt das Projekt zu einem Eintrag der Übersicht und zeigt die passende Ansicht.
-private struct OverviewDestinationView: View {
+private struct ProjectDestinationView: View {
     let destination: OverviewView.Destination
-    let onOpen: (URL, RepositorySection?) -> Void
     @State private var model: RepositoryModel
 
-    init(destination: OverviewView.Destination, onOpen: @escaping (URL, RepositorySection?) -> Void) {
+    init(url: URL, destination: OverviewView.Destination) {
         self.destination = destination
-        self.onOpen = onOpen
-        let model: RepositoryModel
+        let model = RepositoryModel(url: url)
         switch destination {
-        case .pull(let url, let remote, _), .issue(let url, let remote, _):
-            model = RepositoryModel(url: url)
+        case .pull(_, let remote, _), .issue(_, let remote, _):
             // Den Dienst sofort kennen, damit die Ansicht laden kann, bevor das Projekt eingelesen ist.
             model.team.configure(remotes: [RemoteInfo(name: "origin", url: remote, pushURL: nil)])
-        case .builds(let url), .incoming(let url):
-            model = RepositoryModel(url: url)
+        default: break
         }
         _model = State(initialValue: model)
     }
@@ -402,8 +291,9 @@ private struct OverviewDestinationView: View {
         switch destination {
         case .pull(_, _, let pull): PullRequestDetailView(model: model, pull: pull)
         case .issue(_, _, let issue): IssueDetailView(model: model, issue: issue)
-        case .builds(let url): BuildsView(repositoryURL: url)
+        case .commit(_, let commit): CommitDetailView(model: model, commit: commit)
         case .incoming: IncomingView(model: model)
+        default: EmptyView()
         }
     }
 }

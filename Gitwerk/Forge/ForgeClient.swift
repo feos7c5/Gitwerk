@@ -18,11 +18,11 @@ struct ForgeClient: Sendable {
         switch repo.kind {
         case .github:
             let value = state == .all ? "all" : state.rawValue
-            return try await list("repos/\(repo.fullName)/pulls?state=\(value)&per_page=50&sort=updated&direction=desc")
+            return try await list(allPages: state == .open, "repos/\(repo.fullName)/pulls?state=\(value)&per_page=50&sort=updated&direction=desc")
                 .map(githubPull)
         case .gitea:
             let value = state == .all ? "all" : state.rawValue
-            return try await list("repos/\(repo.fullName)/pulls?state=\(value)&limit=50&sort=recentupdate")
+            return try await list(allPages: state == .open, "repos/\(repo.fullName)/pulls?state=\(value)&limit=50&sort=recentupdate")
                 .map(giteaPull)
         case .gitlab:
             let value: String
@@ -31,7 +31,7 @@ struct ForgeClient: Sendable {
             case .closed: value = "closed"
             case .all: value = "all"
             }
-            var result = try await list("\(gitlabProject)/merge_requests?state=\(value)&per_page=50&order_by=updated_at")
+            var result = try await list(allPages: state == .open, "\(gitlabProject)/merge_requests?state=\(value)&per_page=50&order_by=updated_at")
                 .map(gitlabMR)
             if state == .closed {
                 result += try await list("\(gitlabProject)/merge_requests?state=merged&per_page=50&order_by=updated_at")
@@ -151,12 +151,12 @@ struct ForgeClient: Sendable {
         switch repo.kind {
         case .github:
             let value = state == .all ? "all" : state.rawValue
-            return try await list("repos/\(repo.fullName)/issues?state=\(value)&per_page=50&sort=updated")
+            return try await list(allPages: state == .open, "repos/\(repo.fullName)/issues?state=\(value)&per_page=50&sort=updated")
                 .filter { $0["pull_request"] == nil }
                 .map(githubIssue)
         case .gitea:
             let value = state == .all ? "all" : state.rawValue
-            return try await list("repos/\(repo.fullName)/issues?state=\(value)&type=issues&limit=50")
+            return try await list(allPages: state == .open, "repos/\(repo.fullName)/issues?state=\(value)&type=issues&limit=50")
                 .map(githubIssue)
         case .gitlab:
             let value: String
@@ -165,7 +165,7 @@ struct ForgeClient: Sendable {
             case .closed: value = "closed"
             case .all: value = "all"
             }
-            return try await list("\(gitlabProject)/issues?state=\(value)&per_page=50&order_by=updated_at")
+            return try await list(allPages: state == .open, "\(gitlabProject)/issues?state=\(value)&per_page=50&order_by=updated_at")
                 .map(gitlabIssue)
         }
     }
@@ -407,6 +407,19 @@ struct ForgeClient: Sendable {
             throw GitError("Unerwartete Antwort vom Server.")
         }
         return array.map(JSONObject.init)
+    }
+
+    /// Seitenweise (je 50), damit die Zahlen in der Übersicht stimmen. Nach 500 Einträgen ist Schluss.
+    private func list(allPages: Bool, _ path: String) async throws -> [JSONObject] {
+        var result = try await list(path)
+        var last = result.count, page = 2
+        while allPages, last == 50, page <= 10 {
+            let next = try await list("\(path)&page=\(page)")
+            result += next
+            last = next.count
+            page += 1
+        }
+        return result
     }
 
     func object(_ path: String) async throws -> JSONObject {

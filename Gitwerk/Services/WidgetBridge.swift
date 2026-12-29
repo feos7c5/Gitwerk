@@ -78,7 +78,9 @@ enum WidgetBridge {
 
     private static func refresh() async {
         guard let current = summaries else { return }
+        ProjectFeed.shared.activities = cache.entries.mapValues(\.activity)
         await loadActivity(for: current)
+        ProjectFeed.shared.activities = cache.entries.mapValues(\.activity)
         save(current)
         guard !Task.isCancelled else { return }
         await ProjectFeed.shared.refresh(current)

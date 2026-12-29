@@ -11,7 +11,7 @@ Git client for iPhone, iPad and Mac.
 
 ## Features
 
-- **Overview:** to-dos, pull requests, issues and builds of all projects, batch fetch/pull/push
+- **Overview:** issues, pull requests, builds, commits and changes of all projects in numbers, with drill-down; batch fetch/pull/push
 - **Projects:** clone (HTTPS/SSH), create, open existing folders, store anywhere
 - **Sync targets per project:** Git hosts, SSH servers, folders (iCloud, USB, NAS), auto-backup on push
 - **Changes:** stage by file, hunk or line; amend; stash; conflict resolver; secret scanner

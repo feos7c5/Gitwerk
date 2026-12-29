@@ -24,6 +24,8 @@ final class ProjectFeed {
     /// Schlüssel: Pfad des Projekts.
     private(set) var entries: [String: Entry] = [:]
     private(set) var isLoading = false
+    /// Commits je Tag, aus dem Verlauf auf dem Gerät. Schlüssel wie oben.
+    var activities: [String: WidgetSnapshot.Activity] = [:]
     @ObservationIgnored private var running: Task<Void, Never>?
 
     private static let cacheURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
