@@ -53,7 +53,7 @@ struct ReviewFileBody: View {
                 .frame(height: 0)
                 .task(id: file) { await colorize() }
             ForEach(session.detachedThreads(in: file)) { thread in
-                ThreadCard(thread: thread, note: "Zu einem älteren Stand") { reply(thread, nil) }
+                ThreadCard(thread: thread, session: session, line: nil, note: "Zu einem älteren Stand") { reply(thread, nil) }
             }
             if file.isBinary {
                 placeholder("Binärdatei", "doc.zipper")
@@ -97,7 +97,8 @@ struct ReviewFileBody: View {
     @ViewBuilder
     private func comments(_ line: DiffLine) -> some View {
         ForEach(session.shownThreads(in: file, at: line)) { thread in
-            ThreadCard(thread: thread) { reply(thread, line) }
+            ThreadCard(thread: thread, session: session, line: line) { reply(thread, line) }
+                .id("\(thread.id)-\(thread.isResolved)")
         }
         ForEach(session.shownDrafts(in: file, at: line)) { draft in
             DraftCard(draft: draft) {
@@ -233,12 +234,18 @@ struct CodeBlock: View {
 /// Unterhaltung an einer Zeile.
 private struct ThreadCard: View {
     let thread: ReviewThread
+    let session: ReviewSession
+    let line: DiffLine?
     var note: String?
     let onReply: () -> Void
     @State private var isExpanded: Bool
+    @State private var isWorking = false
+    @State private var confirmSuggestion = false
 
-    init(thread: ReviewThread, note: String? = nil, onReply: @escaping () -> Void) {
+    init(thread: ReviewThread, session: ReviewSession, line: DiffLine?, note: String? = nil, onReply: @escaping () -> Void) {
         self.thread = thread
+        self.session = session
+        self.line = line
         self.note = note
         self.onReply = onReply
         _isExpanded = State(initialValue: !thread.isResolved)
@@ -261,12 +268,49 @@ private struct ThreadCard: View {
             }
             if isExpanded {
                 ForEach(thread.comments) { CommentRow(comment: $0) }
-                Button("Antworten", systemImage: "arrowshape.turn.up.left", action: onReply)
-                    .font(.note)
-                    .buttonStyle(.plain)
+                actions
             }
         }
         .reviewCard()
+        .alert("Vorschlag übernehmen?", isPresented: $confirmSuggestion) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Übernehmen") {
+                guard let suggestion = session.suggestion(in: thread) else { return }
+                run { await session.apply(suggestion, thread, line: line) }
+            }
+        } message: {
+            Text("Gitwerk schreibt die Änderung als Commit in „\(session.pull.sourceBranch)“ auf dem Server.")
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 18) {
+            if isWorking {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Antworten", systemImage: "arrowshape.turn.up.left", action: onReply)
+                if session.canResolve(thread) {
+                    Button(thread.isResolved ? "Wieder öffnen" : "Erledigt", systemImage: thread.isResolved ? "arrow.uturn.backward" : "checkmark") {
+                        run { await session.setResolved(!thread.isResolved, thread) }
+                    }
+                }
+                if session.suggestion(in: thread) != nil {
+                    Button("Übernehmen", systemImage: "wand.and.stars") { confirmSuggestion = true }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.note)
+        .lineLimit(1)
+        .buttonStyle(.plain)
+    }
+
+    private func run(_ work: @escaping () async -> Void) {
+        isWorking = true
+        Task {
+            await work()
+            isWorking = false
+        }
     }
 }
 

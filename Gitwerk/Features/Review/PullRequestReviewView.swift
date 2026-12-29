@@ -12,7 +12,6 @@ struct PullRequestReviewView: View {
     @State private var showFiles = false
     @State private var showSubmit = false
     @State private var composing: Composition?
-    @State private var banner: Banner?
 
     /// Was der Kommentar-Editor gerade bearbeitet.
     struct Composition: Identifiable {
@@ -44,7 +43,7 @@ struct PullRequestReviewView: View {
         }
         .navigationTitle(progress)
         .navigationBarTitleDisplayMode(.inline)
-        .banner($banner)
+        .banner(Binding(get: { session.notice }, set: { session.notice = $0 }))
         .overlay { overlay }
         .task { await session.load() }
         .sheet(isPresented: $showFiles) {
@@ -59,7 +58,7 @@ struct PullRequestReviewView: View {
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showSubmit) {
-            SubmitReviewView(session: session) { banner = Banner(message: "Review abgeschickt.", isError: false) }
+            SubmitReviewView(session: session) { session.notice = Banner(message: "Review abgeschickt", isError: false) }
         }
         .sheet(item: $composing) { composition in
             ReviewComposer(session: session, composition: composition)

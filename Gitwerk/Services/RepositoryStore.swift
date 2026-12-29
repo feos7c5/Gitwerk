@@ -65,6 +65,7 @@ final class RepositoryStore {
     struct SectionRequest: Equatable {
         let url: URL
         let section: RepositorySection
+        var tab: TeamTab?
     }
     /// iPhone: das gerade geöffnete Projekt (ersetzt die Projektliste samt Tab-Leiste).
     var openRepository: URL?
@@ -169,16 +170,17 @@ final class RepositoryStore {
         guard url.host == "repo" else { return }
         let name = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !name.isEmpty else { return }
-        let section = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
-            .first { $0.name == "section" }?.value.flatMap(RepositorySection.init(rawValue:))
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let section = query.first { $0.name == "section" }?.value.flatMap(RepositorySection.init(rawValue:))
+        let tab = query.first { $0.name == "tab" }?.value.flatMap(TeamTab.init(rawValue:))
         if let match = repositories.first(where: { $0.name == name }) {
-            pendingSection = section.map { SectionRequest(url: match.url, section: $0) }
+            pendingSection = section.map { SectionRequest(url: match.url, section: $0, tab: tab) }
             pendingOpen = match.url
             return
         }
         let target = rootURL.appendingPathComponent(name, isDirectory: true)
         if FileManager.default.fileExists(atPath: target.path) {
-            pendingSection = section.map { SectionRequest(url: target, section: $0) }
+            pendingSection = section.map { SectionRequest(url: target, section: $0, tab: tab) }
             pendingOpen = target
         }
     }

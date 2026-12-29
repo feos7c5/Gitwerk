@@ -8,18 +8,7 @@ import Observation
 final class ProjectFeed {
     static let shared = ProjectFeed()
 
-    struct Entry: Codable {
-        var date: Date
-        /// Benutzername des verbundenen Kontos.
-        var me: String
-        var pulls: [ForgePullRequest]
-        var issues: [ForgeIssue]
-        /// Prüfungen des aktuellen Branches auf dem Server.
-        var builds: ForgeCIStatus?
-        var error: String?
-
-        var buildState: CheckStatus? { builds?.overall }
-    }
+    typealias Entry = ProjectFeedEntry
 
     /// Schlüssel: Pfad des Projekts.
     private(set) var entries: [String: Entry] = [:]
@@ -139,6 +128,7 @@ final class ProjectFeed {
                     group.addTask { (job.path, await Self.fetch(job.forge, branch: job.branch, known: job.known)) }
                     running += 1
                 } else if let (path, entry) = await group.next() {
+                    if let known = entries[path], known.error == nil, entry.error == nil { announce(from: known, to: entry, path: path, in: due) }
                     entries[path] = entry
                     running -= 1
                 }
@@ -153,8 +143,17 @@ final class ProjectFeed {
             guard let remote = repository.remoteURL, let forge = ForgeRepo.parse(remoteURL: remote),
                   let branch = entries[repository.url.path]?.builds?.branch,
                   let status = try? await ForgeClient(repo: forge).ciStatus(branch: branch) else { continue }
-            entries[repository.url.path]?.builds = status
+            guard let known = entries[repository.url.path] else { continue }
+            var next = known
+            next.builds = status
+            entries[repository.url.path] = next
+            announce(from: known, to: next, path: repository.url.path, in: [repository])
         }
+    }
+
+    private func announce(from old: Entry, to new: Entry, path: String, in repositories: [RepositorySummary]) {
+        guard let repository = repositories.first(where: { $0.url.path == path }) else { return }
+        for event in FeedEvent.changes(from: old, to: new) { ProjectNotifications.post(event, repository: repository, me: new.me) }
     }
 
     nonisolated private static func fetch(_ forge: ForgeRepo, branch: String?, known: Entry?) async -> Entry {
@@ -169,10 +168,21 @@ final class ProjectFeed {
             var builds: ForgeCIStatus?
             if let target, !target.isEmpty { builds = try? await client.ciStatus(branch: target) }
             // Issues sind bei manchen Projekten abgeschaltet – das ist kein Fehler.
-            return Entry(date: .now, me: me, pulls: try await pulls, issues: (try? await issues) ?? [], builds: builds, error: nil)
+            var openPulls = try await pulls
+            if forge.kind == .github, !openPulls.isEmpty, let counts = try? await client.githubCommentCounts() {
+                for index in openPulls.indices { openPulls[index].commentCount = counts[openPulls[index].number] ?? openPulls[index].commentCount }
+            }
+            // Urteile nur für die eigenen, zuletzt geänderten Pull Requests – sonst werden es zu viele Anfragen.
+            var verdicts: [Int: [String]] = [:]
+            for pull in openPulls.filter({ !me.isEmpty && $0.author.lowercased() == me.lowercased() }).prefix(5) {
+                if let reviews = try? await client.reviews(pull.number) {
+                    verdicts[pull.number] = reviews.map { "\($0.author):\($0.verdict.rawValue)" }
+                }
+            }
+            return Entry(date: .now, me: me, pulls: openPulls, issues: (try? await issues) ?? [], builds: builds, error: nil, verdicts: verdicts)
         } catch {
             return Entry(date: .now, me: known?.me ?? "", pulls: known?.pulls ?? [], issues: known?.issues ?? [],
-                         builds: known?.builds, error: error.localizedDescription)
+                         builds: known?.builds, error: error.localizedDescription, verdicts: known?.verdicts)
         }
     }
 }

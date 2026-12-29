@@ -8,6 +8,12 @@ struct IssueDetailView: View {
     @State private var newComment = ""
     @State private var isWorking = false
     @State private var error: String?
+    @State private var editing: Field?
+
+    private enum Field: String, Identifiable {
+        case labels, assignees, milestone
+        var id: String { rawValue }
+    }
 
     var body: some View {
         withToolbar(listContent)
@@ -23,6 +29,7 @@ struct IssueDetailView: View {
                 Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted).font(.note) }
             }
 
+            if model.team.client?.isAuthenticated ?? false { fieldsSection }
             conversationSection
             stateSection
         }
@@ -59,6 +66,42 @@ struct IssueDetailView: View {
                 }
             }
         }
+    }
+
+    private var fieldsSection: some View {
+        Section {
+            ForgeOptionRow(title: "Labels", systemImage: "tag", values: issue.labels) { editing = .labels }
+            ForgeOptionRow(title: "Zuständig", systemImage: "person", values: issue.assignees) { editing = .assignees }
+            ForgeOptionRow(title: "Meilenstein", systemImage: "flag", values: issue.milestone.map { [$0] } ?? []) { editing = .milestone }
+        }
+    }
+
+    @ViewBuilder
+    private func picker(_ field: Field) -> some View {
+        if let client = model.team.client {
+            let number = issue.number
+            switch field {
+            case .labels:
+                ForgeOptionPicker(title: "Labels", current: issue.labels) { try await client.labels() } save: {
+                    update(try await client.setLabels($0, issue: number))
+                }
+            case .assignees:
+                ForgeOptionPicker(title: "Zuständig", current: issue.assignees) { try await client.members() } save: {
+                    update(try await client.setAssignees($0, issue: number))
+                }
+            case .milestone:
+                ForgeOptionPicker(title: "Meilenstein", current: issue.milestone.map { [$0] } ?? [], allowsMultiple: false) {
+                    try await client.milestones()
+                } save: {
+                    update(try await client.setMilestone($0.first, issue: number))
+                }
+            }
+        }
+    }
+
+    private func update(_ changed: ForgeIssue) {
+        issue = changed
+        Task { await model.team.loadIssues() }
     }
 
     private var canSendComment: Bool {
@@ -102,6 +145,7 @@ struct IssueDetailView: View {
                     ToolbarItem(placement: .topBarTrailing) { ShareLink(item: url) }
                 }
             }
+            .sheet(item: $editing) { picker($0) }
             .task { await load() }
             .refreshable { await load() }
             .disabled(isWorking)
@@ -138,9 +182,7 @@ struct IssueDetailView: View {
         defer { isWorking = false }
         do {
             try await client.setIssue(issue.number, open: open)
-            issue = ForgeIssue(number: issue.number, title: issue.title, body: issue.body, author: issue.author,
-                               state: open ? .open : .closed, labels: issue.labels, createdAt: issue.createdAt,
-                               webURL: issue.webURL, commentCount: issue.commentCount)
+            issue.state = open ? .open : .closed
             model.show(message: open ? "Issue wieder geöffnet." : "Issue geschlossen.")
             await model.team.loadIssues()
         } catch {

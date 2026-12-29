@@ -18,8 +18,10 @@ Git client for iPhone, iPad and Mac.
 - **History:** graph with drag & drop, interactive rebase, cherry-pick, revert, reset, tags, undo timeline
 - **Sync:** fetch, pull (merge/rebase), push, Git LFS, submodules
 - **Accounts:** browser sign-in, tokens, SSH keys incl. Secure Enclave, signed commits
-- **Team:** pull requests, issues, CI status with build logs and rerun for GitHub, GitLab, Gitea/Forgejo
-- **Code review:** line comments, suggestions, threads, viewed files, drafts that survive offline
+- **Team:** pull requests, issues with labels, assignees and milestones, CI status with build logs and rerun for GitHub, GitLab, Gitea/Forgejo
+- **Code review:** line comments, suggestions applied with one tap, threads to resolve, reviewers, viewed files, drafts that survive offline
+- **Builds:** start workflows by hand, download release files and artifacts
+- **Notifications:** builds, reviews, comments, issues and commits, per project, restart failed builds from the notification
 - **Releases:** version and notes suggested from commits
 - **Safety:** conflict warning before pull and merge, automatic snapshots, cleanup helper
 - **Editor:** syntax highlighting, offline code completion (C#, TypeScript/JavaScript, Python; project-aware for all other languages), Markdown/web preview, blame, file history, time travel

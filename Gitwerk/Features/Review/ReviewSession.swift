@@ -13,6 +13,8 @@ final class ReviewSession {
     private(set) var me = ""
     private(set) var isLoading = false
     var error: String?
+    /// Kurze Rückmeldung zu einer Aktion.
+    var notice: Banner?
     var drafts: [ReviewDraft] { didSet { save() } }
     /// Pfad → Fingerabdruck des Diffs, als er abgehakt wurde. Ändert sich die Datei, ist sie wieder offen.
     private var viewed: [String: String] { didSet { save() } }
@@ -128,6 +130,37 @@ final class ReviewSession {
     func reply(to thread: ReviewThread, body: String) async throws {
         try await client.reply(to: thread, pull: pull, body: body)
         threads = (try? await client.reviewThreads(pull.number)) ?? threads
+    }
+
+    /// Gitea und Forgejo bieten das Abschließen nicht an.
+    func canResolve(_ thread: ReviewThread) -> Bool {
+        client.isAuthenticated && (client.repo.kind == .gitlab || (client.repo.kind == .github && thread.nodeID != nil))
+    }
+
+    func setResolved(_ resolved: Bool, _ thread: ReviewThread) async {
+        do {
+            try await client.setResolved(resolved, thread: thread, pull: pull)
+            if let index = threads.firstIndex(where: { $0.id == thread.id }) { threads[index].isResolved = resolved }
+        } catch {
+            notice = Banner(message: error.localizedDescription, isError: true)
+        }
+    }
+
+    /// Vorschlag aus dem letzten passenden Kommentar, wenn er sich noch anwenden lässt.
+    func suggestion(in thread: ReviewThread) -> Suggestion? {
+        guard client.isAuthenticated, pull.state == .open, !pull.isFromFork, thread.line != nil, !thread.isOld, !thread.isResolved else { return nil }
+        return thread.comments.reversed().lazy.compactMap { Suggestion.parse($0.body) }.first
+    }
+
+    func apply(_ suggestion: Suggestion, _ thread: ReviewThread, line: DiffLine?) async {
+        do {
+            try await client.apply(suggestion, thread: thread, expected: line?.content, pull: pull)
+            if canResolve(thread) { try? await client.setResolved(true, thread: thread, pull: pull) }
+            notice = Banner(message: "Vorschlag übernommen", isError: false)
+            await load()
+        } catch {
+            notice = Banner(message: error.localizedDescription, isError: true)
+        }
     }
 
     func submit(verdict: ReviewVerdict, body: String) async throws {

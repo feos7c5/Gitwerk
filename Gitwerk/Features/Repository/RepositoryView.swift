@@ -56,6 +56,7 @@ enum RepositoryRoute: Hashable {
     case snapshots
     case snapshot(SnapshotInfo)
     case cleanup
+    case buildFiles
 }
 
 /// Zeigt das Ziel einer `RepositoryRoute` an (für Navigation in Stack und Sheets).
@@ -73,7 +74,7 @@ struct RepositoryRouteView: View {
         guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
         switch route {
         case .file, .fileDiff, .blame, .conflict, .fileAtCommit, .timeTravel, .sideBySide, .webPreview, .review: return true
-        case .folder, .commit, .fileHistory, .pullRequest, .issue, .reflog, .incoming, .snapshots, .snapshot, .cleanup: return false
+        case .folder, .commit, .fileHistory, .pullRequest, .issue, .reflog, .incoming, .snapshots, .snapshot, .cleanup, .buildFiles: return false
         }
     }
 
@@ -120,6 +121,8 @@ struct RepositoryRouteView: View {
             SnapshotDetailView(model: model, snapshot: snapshot)
         case .cleanup:
             CleanupView(model: model)
+        case .buildFiles:
+            if let client = model.team.client { BuildFilesView(client: client) }
         }
     }
 }
@@ -376,6 +379,7 @@ struct RepositoryView: View {
         guard let request = store.pendingSection, request.url == model.url else { return }
         store.pendingSection = nil
         section = request.section
+        if let tab = request.tab { model.team.requestedTab = tab }
     }
 
     /// Gibt es eine index.html oder README.md für die Website-Vorschau?

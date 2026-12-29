@@ -206,6 +206,12 @@ struct ForgeClient: Sendable {
         }
     }
 
+    /// Kommentarzahl offener Issues und Pull Requests. GitHub nennt sie in der PR-Liste nicht.
+    func githubCommentCounts() async throws -> [Int: Int] {
+        let entries = try await list("repos/\(repo.fullName)/issues?state=open&per_page=100&sort=updated")
+        return Dictionary(entries.map { ($0.int("number"), $0.int("comments")) }, uniquingKeysWith: { first, _ in first })
+    }
+
     func createIssue(title: String, body: String) async throws -> ForgeIssue {
         switch repo.kind {
         case .github, .gitea:
@@ -333,22 +339,24 @@ struct ForgeClient: Sendable {
                                 reviewers: json.array("reviewers").map { $0.string("username") })
     }
 
-    private func githubIssue(_ json: JSONObject) -> ForgeIssue {
+    func githubIssue(_ json: JSONObject) -> ForgeIssue {
         ForgeIssue(number: json.int("number"), title: json.string("title"), body: json.string("body"),
                    author: json.object("user").string("login"),
                    state: json.string("state") == "open" ? .open : .closed,
                    labels: json.array("labels").map { $0.string("name") }, createdAt: json.date("created_at"),
                    webURL: json.url("html_url"), commentCount: json.int("comments"),
-                   assignees: json.array("assignees").map { $0.string("login") })
+                   assignees: json.array("assignees").map { $0.string("login") },
+                   milestone: json.object("milestone").optionalString("title"))
     }
 
-    private func gitlabIssue(_ json: JSONObject) -> ForgeIssue {
+    func gitlabIssue(_ json: JSONObject) -> ForgeIssue {
         ForgeIssue(number: json.int("iid"), title: json.string("title"), body: json.string("description"),
                    author: json.object("author").string("username"),
                    state: json.string("state") == "opened" ? .open : .closed,
                    labels: (json["labels"] as? [String]) ?? [], createdAt: json.date("created_at"),
                    webURL: json.url("web_url"), commentCount: json.int("user_notes_count"),
-                   assignees: json.array("assignees").map { $0.string("username") })
+                   assignees: json.array("assignees").map { $0.string("username") },
+                   milestone: json.object("milestone").optionalString("title"))
     }
 
     func comment(_ json: JSONObject) -> ForgeComment {
@@ -443,9 +451,7 @@ struct ForgeClient: Sendable {
         return JSONObject(dictionary)
     }
 
-    @discardableResult
-    func send(_ path: String, method: String = "GET", json: [String: Any]? = nil,
-              accept: String? = nil) async throws -> Data {
+    func request(_ path: String, method: String = "GET", json: [String: Any]? = nil, accept: String? = nil) throws -> URLRequest {
         guard let url = URL(string: repo.apiBase.absoluteString + "/" + path) else {
             throw GitError("Ungültige Adresse.")
         }
@@ -469,6 +475,13 @@ struct ForgeClient: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: json)
         }
+        return request
+    }
+
+    @discardableResult
+    func send(_ path: String, method: String = "GET", json: [String: Any]? = nil,
+              accept: String? = nil) async throws -> Data {
+        let request = try self.request(path, method: method, json: json, accept: accept)
         let (data, response) = try await URLSession.shared.data(for: request, delegate: RedirectGuard.shared)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
@@ -479,7 +492,7 @@ struct ForgeClient: Sendable {
 }
 
 /// Build-Protokolle liegen auf fremden Servern. Bei einer Weiterleitung dorthin darf das Token nicht mitgehen.
-private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
+class RedirectGuard: NSObject, URLSessionTaskDelegate {
     static let shared = RedirectGuard()
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,

@@ -3,7 +3,7 @@ import BackgroundTasks
 #endif
 import Foundation
 
-/// Holt im Hintergrund regelmäßig Neuigkeiten (Fetch) und meldet neue Commits per Mitteilung.
+/// Holt im Hintergrund regelmäßig Neuigkeiten und meldet sie (siehe `ProjectNotifications`).
 /// iOS entscheidet selbst, wann und wie oft die App im Hintergrund laufen darf (meist einige Male am Tag).
 enum BackgroundRefresh {
     static let identifier = "de.gitwerk.refresh"
@@ -29,6 +29,9 @@ enum BackgroundRefresh {
     static func run() async {
         schedule()
         guard isEnabled else { return }
+        // Zuerst Builds, Reviews und Issues: iOS lässt nur etwa 30 Sekunden Zeit.
+        await RepositoryStore.shared.refresh()
+        await ProjectFeed.shared.refresh(RepositoryStore.shared.repositories, maxAge: 60)
         let root = RepositoryLocator.root
         let fm = FileManager.default
         let items = ((try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey],
@@ -49,14 +52,14 @@ enum BackgroundRefresh {
             let branch = result.branch.map { " (\($0))" } ?? ""
             let text = result.newCommits == 1 ? "1 neuer Commit" : "\(result.newCommits) neue Commits"
             let encoded = result.name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? result.name
-            Notifier.post(title: "\(result.name)\(branch)",
-                          body: "\(text) auf dem Server. Tippen zum Öffnen – dann „Pull“.",
-                          link: "gitwerk://repo/\(encoded)",
+            guard ProjectNotifications.isOn(.commits), !ProjectNotifications.isMuted(result.name) else { continue }
+            Notifier.post(title: text, subtitle: result.name, body: "Auf dem Server\(branch)",
+                          info: ["link": "gitwerk://repo/\(encoded)"],
                           identifier: "fetch-\(result.name)")
         }
         UserDefaults.standard.set(Date(), forKey: "lastBackgroundFetch")
         // Widgets mit den neuen „↓“-Zahlen aktualisieren
-        await RepositoryStore().refresh()
+        await RepositoryStore.shared.refresh()
         await WidgetBridge.finish()
     }
 }

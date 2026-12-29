@@ -47,6 +47,15 @@ struct SettingsView: View {
                 }
             }
             NavigationLink {
+                NotificationSettingsView()
+            } label: {
+                LabeledContent {
+                    Text(settings.backgroundFetch ? "Ein" : "Aus")
+                } label: {
+                    Label("Mitteilungen", systemImage: "bell.badge")
+                }
+            }
+            NavigationLink {
                 SecuritySettingsView()
             } label: {
                 LabeledContent {
@@ -78,20 +87,6 @@ struct SettingsView: View {
                         .font(.rowDetail)
                         .foregroundStyle(.secondary)
                 }
-            }
-            Toggle(isOn: $settings.backgroundFetch) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Im Hintergrund nach Neuem suchen")
-                    Text("Meldet neue Commits auf dem Server per Mitteilung")
-                        .font(.rowDetail)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .onChange(of: settings.backgroundFetch) { _, isOn in
-                if isOn {
-                    Task { _ = await Notifier.requestAuthorization() }
-                }
-                BackgroundRefresh.schedule()
             }
         }
     }

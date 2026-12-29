@@ -42,6 +42,7 @@ extension ForgeClient {
         case .github:
             var threads: [ReviewThread] = []
             var positions: [Int: Int] = [:]
+            let states = isAuthenticated ? (try? await githubThreadStates(number)) ?? [:] : [:]
             for page in 1...5 {
                 let entries = try await list("repos/\(repo.fullName)/pulls/\(number)/comments?per_page=100&page=\(page)")
                 for entry in entries {
@@ -52,7 +53,9 @@ extension ForgeClient {
                     let line = entry.int("line")
                     positions[entry.int("id")] = threads.count
                     threads.append(ReviewThread(id: String(entry.int("id")), path: entry.string("path"), line: line > 0 ? line : nil,
-                                                isOld: entry.string("side") == "LEFT", isResolved: false, comments: [comment(entry)]))
+                                                isOld: entry.string("side") == "LEFT", isResolved: states[entry.int("id")]?.isResolved ?? false,
+                                                comments: [comment(entry)], startLine: entry.int("start_line") > 0 ? entry.int("start_line") : nil,
+                                                nodeID: states[entry.int("id")]?.id))
                 }
                 if entries.count < 100 { break }
             }

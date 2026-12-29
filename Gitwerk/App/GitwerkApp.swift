@@ -17,6 +17,7 @@ struct GitwerkApp: App {
         GitRuntime.ensureInitialized()
         FileProviderBridge.register()
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        ProjectNotifications.registerActions()
         #if !targetEnvironment(macCatalyst)
         FetchAllIntent.handler = {
             await RepositoryStore.shared.fetchAllRepositories()

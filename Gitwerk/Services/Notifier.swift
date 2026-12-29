@@ -17,13 +17,17 @@ enum Notifier {
         }
     }
 
-    /// Zeigt eine Mitteilung. `link` öffnet beim Antippen z. B. `gitwerk://repo/<Name>`.
-    static func post(title: String, body: String, link: String? = nil, identifier: String = UUID().uuidString) {
+    /// Zeigt eine Mitteilung. `link` in `info` öffnet beim Antippen z. B. `gitwerk://repo/<Name>`.
+    static func post(title: String, subtitle: String = "", body: String, info: [String: String] = [:], category: String? = nil,
+                     identifier: String = UUID().uuidString) {
         let content = UNMutableNotificationContent()
         content.title = title
+        content.subtitle = subtitle
+        content.threadIdentifier = subtitle
         content.body = body
         content.sound = .default
-        if let link { content.userInfo = ["link": link] }
+        content.userInfo = info
+        if let category { content.categoryIdentifier = category }
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
@@ -40,7 +44,12 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["link"] as? String,
+        let info = response.notification.request.content.userInfo
+        if response.actionIdentifier == ProjectNotifications.rerunAction {
+            await ProjectNotifications.rerun(info: info)
+            return
+        }
+        guard let link = info["link"] as? String,
               let url = URL(string: link) else { return }
         await MainActor.run { openURL?(url) }
     }

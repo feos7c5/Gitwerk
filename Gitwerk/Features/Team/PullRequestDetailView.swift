@@ -15,6 +15,7 @@ struct PullRequestDetailView: View {
     @State private var error: String?
     @State private var pendingMerge: MergeMethod?
     @State private var reviews: [ForgeReview] = []
+    @State private var showReviewers = false
 
     private var forge: ForgeRepo? { model.team.forge }
     private var kind: ForgeKind { forge?.kind ?? .github }
@@ -101,6 +102,9 @@ struct PullRequestDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if pull.state == .open, model.team.client?.isAuthenticated ?? false {
+                ForgeOptionRow(title: "Reviewer", systemImage: "person.badge.plus", values: pull.reviewers) { showReviewers = true }
+            }
             let waiting = pull.reviewers.filter { name in !reviews.contains { $0.author == name } }
             if !waiting.isEmpty {
                 Label("Wartet auf \(waiting.joined(separator: ", "))", systemImage: "clock")
@@ -156,6 +160,17 @@ struct PullRequestDetailView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
+            .sheet(isPresented: $showReviewers) {
+                if let client = model.team.client {
+                    let author = pull.author.lowercased()
+                    ForgeOptionPicker(title: "Reviewer", current: pull.reviewers) {
+                        try await client.members().filter { $0.name.lowercased() != author }
+                    } save: {
+                        try await client.setReviewers($0, pull: pull)
+                        await load()
+                    }
+                }
+            }
             .alert("\(kind.pullRequestName) mergen?", isPresented: mergeDialogShown) {
                 Button("Abbrechen", role: .cancel) {}
                 if let method = pendingMerge {

@@ -634,7 +634,7 @@ final class RepositoryModel {
         let added = await perform("Ordner vorbereiten") { repo -> Bool in
             let started = folder.startAccessingSecurityScopedResource()
             defer { if started { folder.stopAccessingSecurityScopedResource() } }
-            let target = try GitRepository.prepareFolderTarget(in: folder, projectName: projectName)
+            let target = try GitRepository.prepareFolderTarget(in: folder, projectName: projectName, branch: repo.headInfo().branchName ?? "main")
             try LocalRemoteAccess.remember(target)
             try repo.addRemote(name: name, url: target.path)
             if mirror { try repo.setMirror(name, enabled: true) }

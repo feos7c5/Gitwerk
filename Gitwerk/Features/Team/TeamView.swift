@@ -12,6 +12,7 @@ struct TeamView: View {
     @State private var showCreatePull = false
     @State private var showCreateIssue = false
     @State private var showConnect = false
+    @State private var showStartBuild = false
 
     private var team: TeamModel { model.team }
 
@@ -116,7 +117,11 @@ struct TeamView: View {
                     ProgressView()
                 }
             }
-            .onAppear { team.configure(remotes: model.remotes) }
+            .onAppear {
+                team.configure(remotes: model.remotes)
+                showRequestedTab()
+            }
+            .onChange(of: team.requestedTab) { showRequestedTab() }
             .onChange(of: model.remotes) { _, remotes in team.configure(remotes: remotes) }
             .task(id: taskKey) {
                 await reload()
@@ -129,6 +134,12 @@ struct TeamView: View {
             .refreshable { await reload() }
     }
 
+    private func showRequestedTab() {
+        guard let requested = team.requestedTab else { return }
+        team.requestedTab = nil
+        tab = requested
+    }
+
     private func withSheets(_ content: some View) -> some View {
         content
             .sheet(isPresented: $showCreatePull) {
@@ -136,6 +147,13 @@ struct TeamView: View {
             }
             .sheet(isPresented: $showConnect, onDismiss: { model.team.refreshAuthentication() }) {
                 OAuthLoginView(host: model.team.forge?.host)
+            }
+            .sheet(isPresented: $showStartBuild) {
+                if let client = team.client {
+                    StartBuildView(client: client, projectName: model.name, preferredBranch: model.head.branchName) {
+                        model.show(message: "Build gestartet")
+                    }
+                }
             }
             .sheet(isPresented: $showCreateIssue) {
                 CreateIssueView(model: model)
@@ -228,6 +246,14 @@ struct TeamView: View {
 
     @ViewBuilder
     private func ciSection(_ forge: ForgeRepo) -> some View {
+        if team.isAuthenticated {
+            Section {
+                Button("Build starten", systemImage: "play.circle") { showStartBuild = true }
+                NavigationLink(value: RepositoryRoute.buildFiles) {
+                    Label("Dateien laden", systemImage: "arrow.down.circle")
+                }
+            }
+        }
         if let head = model.commits.first {
             Section {
                 HStack {

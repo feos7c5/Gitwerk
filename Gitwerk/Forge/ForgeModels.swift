@@ -149,7 +149,7 @@ struct ForgePullRequest: Identifiable, Codable, Hashable, Sendable {
     let createdAt: Date?
     let updatedAt: Date?
     let webURL: URL?
-    let commentCount: Int
+    var commentCount: Int
     /// Stammt der Branch aus einem Fork? Dann kann er nicht direkt über „origin“ ausgecheckt werden.
     let isFromFork: Bool
     /// Wer um ein Review gebeten wurde.
@@ -162,12 +162,13 @@ struct ForgeIssue: Identifiable, Codable, Hashable, Sendable {
     let title: String
     let body: String
     let author: String
-    let state: ForgeItemState
+    var state: ForgeItemState
     let labels: [String]
     let createdAt: Date?
     let webURL: URL?
     let commentCount: Int
     var assignees: [String] = []
+    var milestone: String? = nil
 }
 
 struct ForgeComment: Identifiable, Hashable, Sendable {
@@ -300,8 +301,12 @@ struct ReviewThread: Identifiable, Hashable, Sendable {
     /// `nil`: Die Zeile gibt es im aktuellen Stand nicht mehr.
     let line: Int?
     let isOld: Bool
-    let isResolved: Bool
+    var isResolved: Bool
     var comments: [ForgeComment]
+    /// Erste Zeile, wenn sich der Kommentar auf mehrere bezieht.
+    var startLine: Int? = nil
+    /// Kennung zum Abschließen (nur GitHub).
+    var nodeID: String? = nil
 }
 
 /// Noch nicht abgeschickter Kommentar.

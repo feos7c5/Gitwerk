@@ -4,6 +4,8 @@ import SwiftUI
 struct BuildsView: View {
     let repositoryURL: URL
     @Environment(\.repositoryStore) private var store
+    @State private var showStart = false
+    @State private var notice: Banner?
 
     private var feed: ProjectFeed { .shared }
     private var repository: RepositorySummary? { store.repositories.first { $0.url == repositoryURL } }
@@ -13,6 +15,16 @@ struct BuildsView: View {
 
     var body: some View {
         List {
+            if let client, client.isAuthenticated {
+                Section {
+                    Button("Build starten", systemImage: "play.circle") { showStart = true }
+                    NavigationLink {
+                        BuildFilesView(client: client)
+                    } label: {
+                        Label("Dateien laden", systemImage: "arrow.down.circle")
+                    }
+                }
+            }
             if let repository, let client, let status = feed.entry(for: repository)?.builds {
                 Section(status.branch ?? "") {
                     CIOverviewRow(status: status)
@@ -29,6 +41,18 @@ struct BuildsView: View {
         }
         .navigationTitle(repository?.name ?? "Builds")
         .navigationBarTitleDisplayMode(.inline)
+        .banner($notice)
+        .sheet(isPresented: $showStart) {
+            if let client {
+                StartBuildView(client: client, projectName: repository?.name ?? client.repo.name, preferredBranch: repository?.head.branchName) {
+                    notice = Banner(message: "Build gestartet", isError: false)
+                    Task {
+                        try? await Task.sleep(for: .seconds(8))
+                        await reload()
+                    }
+                }
+            }
+        }
         .refreshable { await reload() }
         .task {
             await reload()

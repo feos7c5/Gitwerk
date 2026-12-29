@@ -18,6 +18,8 @@ final class TeamModel {
 
     var pullFilter: ForgeStateFilter = .open
     var issueFilter: ForgeStateFilter = .open
+    /// Von einer Mitteilung oder einem Link gewünschter Bereich.
+    var requestedTab: TeamTab?
 
     @ObservationIgnored private var remoteURL: String?
 
@@ -96,14 +98,20 @@ final class TeamModel {
 enum CIWatcher {
     private static var tasks: [String: Task<Void, Never>] = [:]
 
+    private static var projects: [String: String] = [:]
+
     static func isWatching(sha: String) -> Bool { tasks[sha] != nil }
+    static func isWatching(repository: String) -> Bool { projects.contains { $0.value == repository && tasks[$0.key] != nil } }
 
     /// Fragt alle 15 Sekunden den Status ab, bis alle Jobs fertig sind (höchstens 45 Minuten).
-    static func watch(repo: ForgeRepo, sha: String, repositoryName: String, onUpdate: ((ForgeCIStatus) -> Void)? = nil) {
+    static func watch(repo: ForgeRepo, sha: String, repositoryName: String, delay: Double = 0,
+                      onUpdate: ((ForgeCIStatus) -> Void)? = nil) {
         guard tasks[sha] == nil else { return }
         let live = LiveActivityHandle(operation: "CI", repository: repositoryName, symbol: "gearshape.2.fill")
         let client = ForgeClient(repo: repo)
+        projects[sha] = repositoryName
         tasks[sha] = Task {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             let deadline = Date().addingTimeInterval(45 * 60)
             var lastError: String?
             while !Task.isCancelled && Date() < deadline {
@@ -129,8 +137,9 @@ enum CIWatcher {
                                 finalMessage = "Fehlgeschlagen: " + failedText
                             }
                             live.finish(message: finalMessage, isError: overall == .failure)
-                            Notifier.post(title: overall == .failure ? "CI fehlgeschlagen" : "CI erfolgreich",
-                                          body: "\(repositoryName) · \(String(sha.prefix(7)))")
+                            Notifier.post(title: overall == .failure ? "Build fehlgeschlagen" : "Build erfolgreich", subtitle: repositoryName,
+                                          body: finalMessage, info: ["link": ProjectNotifications.link(repositoryName, tab: "ci")],
+                                          identifier: "\(repositoryName)-build")
                             tasks[sha] = nil
                             return
                         }
