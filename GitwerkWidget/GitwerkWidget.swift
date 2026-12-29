@@ -2,85 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// MARK: - Einstellungen der Widgets
-
-/// Projekt zur Auswahl beim Bearbeiten eines Widgets.
-struct WidgetRepositoryEntity: AppEntity, Identifiable {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Projekt"
-    static let defaultQuery = WidgetRepositoryQuery()
-
-    let id: String
-
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
-}
-
-struct WidgetRepositoryQuery: EntityQuery {
-    /// Auch Projekte liefern, die gerade fehlen – sonst vergisst das Widget seine Auswahl.
-    func entities(for identifiers: [String]) async throws -> [WidgetRepositoryEntity] {
-        identifiers.map(WidgetRepositoryEntity.init(id:))
-    }
-
-    func suggestedEntities() async throws -> [WidgetRepositoryEntity] {
-        guard case .ready(let snapshot) = WidgetSnapshot.load() else { return [] }
-        return snapshot.repositories.map { WidgetRepositoryEntity(id: $0.name) }
-    }
-}
-
-enum CommitScope: String, AppEnum {
-    case mine, everyone
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Commits"
-    static let caseDisplayRepresentations: [CommitScope: DisplayRepresentation] = [
-        .mine: "Nur meine", .everyone: "Von allen",
-    ]
-}
-
-enum TeamScope: String, AppEnum {
-    case all, pulls, issues
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Inhalt"
-    static let caseDisplayRepresentations: [TeamScope: DisplayRepresentation] = [
-        .all: "Alles", .pulls: "Pull Requests", .issues: "Issues",
-    ]
-}
-
-enum LockScreenContent: String, AppEnum {
-    case changes, streak, week
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Inhalt"
-    static let caseDisplayRepresentations: [LockScreenContent: DisplayRepresentation] = [
-        .changes: "Offene Änderungen", .streak: "Serie", .week: "Commits diese Woche",
-    ]
-}
-
-struct RepositoryConfiguration: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Projekt"
-
-    @Parameter(title: "Projekt") var repository: WidgetRepositoryEntity?
-}
-
-struct ActivityConfigurationIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Aktivität"
-    static let description: IntentDescription? = IntentDescription("Ohne Auswahl zählen alle Projekte.")
-
-    @Parameter(title: "Projekt") var repository: WidgetRepositoryEntity?
-    @Parameter(title: "Commits", default: .mine) var scope: CommitScope
-}
-
-struct TeamConfiguration: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Pull Requests und Issues"
-
-    @Parameter(title: "Projekt") var repository: WidgetRepositoryEntity?
-    @Parameter(title: "Inhalt", default: .all) var scope: TeamScope
-}
-
-struct LockScreenConfiguration: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Sperrbildschirm"
-
-    @Parameter(title: "Inhalt", default: .changes) var content: LockScreenContent
-    @Parameter(title: "Projekt") var repository: WidgetRepositoryEntity?
-}
-
 // MARK: - Timeline
 
 struct SnapshotEntry<Configuration>: TimelineEntry {
@@ -133,20 +54,6 @@ struct SnapshotContent<Content: View>: View {
     }
 }
 
-extension WidgetSnapshot {
-    /// Das gewählte Projekt oder alle.
-    func selection(_ entity: WidgetRepositoryEntity?) -> [Repository] {
-        guard let entity, let match = repositories.first(where: { $0.name == entity.id }) else { return repositories }
-        return [match]
-    }
-
-    /// Ohne Auswahl das Projekt, an dem zuletzt gearbeitet wurde.
-    func single(_ entity: WidgetRepositoryEntity?) -> Repository? {
-        if let entity { return repositories.first { $0.name == entity.id } }
-        return repositories.max { ($0.commits.first?.date ?? .distantPast) < ($1.commits.first?.date ?? .distantPast) }
-    }
-}
-
 // MARK: - Widgets
 
 struct RepositoriesWidget: Widget {
@@ -154,7 +61,14 @@ struct RepositoriesWidget: Widget {
         AppIntentConfiguration(kind: "GitwerkRepositories", intent: OverviewConfiguration.self,
                                provider: SnapshotProvider<OverviewConfiguration>()) { entry in
             FamilyReader { family in
-                SnapshotContent(data: entry.data) { OverviewView(snapshot: $0, family: family) }
+                SnapshotContent(data: entry.data) { snapshot in
+                    let shown = entry.configuration.apply(to: snapshot)
+                    if shown.repositories.isEmpty {
+                        entry.configuration.emptyMessage
+                    } else {
+                        OverviewView(snapshot: shown, family: family)
+                    }
+                }
             }
             .containerBackground(.background, for: .widget)
         }
@@ -164,19 +78,14 @@ struct RepositoriesWidget: Widget {
     }
 }
 
-/// Die Übersicht hat nichts einzustellen.
-struct OverviewConfiguration: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Projekte"
-}
-
 struct SingleRepositoryWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "GitwerkRepository", intent: RepositoryConfiguration.self,
                                provider: SnapshotProvider<RepositoryConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    if let repository = snapshot.single(entry.configuration.repository) {
-                        RepositoryDetailView(repository: repository, family: family)
+                    if let repository = snapshot.project(entry.configuration.project) {
+                        RepositoryDetailView(repository: repository, family: family, section: entry.configuration.target.section(for: repository))
                     } else {
                         WidgetMessage(symbol: "questionmark.folder", title: "Projekt fehlt", detail: "Halte das Widget gedrückt und wähle ein anderes.")
                     }
@@ -196,10 +105,10 @@ struct ActivityWidget: Widget {
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    let selection = snapshot.selection(entry.configuration.repository)
+                    let selection = snapshot.projects(entry.configuration.project)
                     ActivityView(repositories: selection, title: selection.count == 1 ? selection[0].name : "Aktivität",
                                  color: selection.count == 1 ? selection[0].color.color : WidgetPalette.added.color,
-                                 onlyMine: entry.configuration.scope == .mine, family: family)
+                                 onlyMine: entry.configuration.onlyMine, family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -216,10 +125,10 @@ struct StatsWidget: Widget {
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    let selection = snapshot.selection(entry.configuration.repository)
+                    let selection = snapshot.projects(entry.configuration.project)
                     StatsView(repositories: selection, title: selection.count == 1 ? selection[0].name : "Statistik",
                               color: selection.count == 1 ? selection[0].color.color : snapshot.accent.color,
-                              onlyMine: entry.configuration.scope == .mine, family: family)
+                              onlyMine: entry.configuration.onlyMine, family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -232,11 +141,11 @@ struct StatsWidget: Widget {
 
 struct CommitsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkCommits", intent: RepositoryConfiguration.self,
-                               provider: SnapshotProvider<RepositoryConfiguration>()) { entry in
+        AppIntentConfiguration(kind: "GitwerkCommits", intent: CommitsConfiguration.self,
+                               provider: SnapshotProvider<CommitsConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
-                    CommitsView(repositories: snapshot.selection(entry.configuration.repository), accent: snapshot.accent.color, family: family)
+                    CommitsView(repositories: snapshot.projects(entry.configuration.project), accent: snapshot.accent.color, family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -265,7 +174,7 @@ struct TeamWidget: Widget {
 
     private func items(_ snapshot: WidgetSnapshot, _ configuration: TeamConfiguration) -> [WidgetSnapshot.Item] {
         snapshot.items.filter { item in
-            if let repository = configuration.repository, item.repository != repository.id { return false }
+            if let name = configuration.project?.projectName, item.repository != name { return false }
             switch configuration.scope {
             case .all: return true
             case .pulls: return item.kind == .pull
@@ -275,7 +184,7 @@ struct TeamWidget: Widget {
     }
 
     private func title(_ configuration: TeamConfiguration) -> String {
-        if let repository = configuration.repository { return repository.id }
+        if let name = configuration.project?.projectName { return name }
         switch configuration.scope {
         case .all: return "Offen"
         case .pulls: return "Pull Requests"
@@ -332,7 +241,7 @@ struct LockScreenView: View {
 
     var body: some View {
         if case .ready(let snapshot) = entry.data {
-            ready(snapshot.selection(entry.configuration.repository))
+            ready(snapshot.projects(entry.configuration.project))
         } else {
             Label("Gitwerk öffnen", systemImage: "arrow.triangle.branch").font(.caption)
         }

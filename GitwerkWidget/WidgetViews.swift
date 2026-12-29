@@ -7,14 +7,8 @@ struct OverviewView: View {
     let snapshot: WidgetSnapshot
     let family: WidgetFamily
 
-    private var sorted: [WidgetSnapshot.Repository] {
-        // Wo etwas zu tun ist, zuerst; danach die zuletzt bearbeiteten.
-        snapshot.repositories.sorted { lhs, rhs in
-            let left = lhs.changes + lhs.ahead + lhs.behind > 0, right = rhs.changes + rhs.ahead + rhs.behind > 0
-            if left != right { return left }
-            return (lhs.commits.first?.date ?? .distantPast) > (rhs.commits.first?.date ?? .distantPast)
-        }
-    }
+    /// Auswahl und Reihenfolge legt „Widget bearbeiten“ fest.
+    private var repositories: [WidgetSnapshot.Repository] { snapshot.repositories }
     private var changes: Int { snapshot.repositories.reduce(0) { $0 + $1.changes } }
     private var ahead: Int { snapshot.repositories.reduce(0) { $0 + $1.ahead } }
     private var behind: Int { snapshot.repositories.reduce(0) { $0 + $1.behind } }
@@ -44,7 +38,7 @@ struct OverviewView: View {
                 Text("Alles committet").font(.system(size: 13, weight: .semibold))
             }
             HStack(spacing: 8) {
-                Text(changes > 0 ? "in \(sorted.filter { $0.changes > 0 }.count) von \(sorted.count)" : "\(sorted.count) \(sorted.count == 1 ? "Projekt" : "Projekte")")
+                Text(changes > 0 ? "in \(repositories.filter { $0.changes > 0 }.count) von \(repositories.count)" : "\(repositories.count) \(repositories.count == 1 ? "Projekt" : "Projekte")")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 SyncCount(symbol: "arrow.up", count: ahead)
@@ -53,13 +47,13 @@ struct OverviewView: View {
             .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .widgetURL(sorted.first.map { WidgetSnapshot.link(repository: $0.name, section: $0.changes > 0 ? "changes" : nil) })
+        .widgetURL(repositories.first.map { WidgetSnapshot.link(repository: $0.name, section: $0.changes > 0 ? "changes" : nil) })
     }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: family.isLarge ? 11 : 8) {
             WidgetHeader(title: "Projekte", symbol: "square.stack.3d.up.fill", tint: snapshot.accent.color)
-            ForEach(sorted.prefix(family.isLarge ? 7 : 3)) { repository in
+            ForEach(repositories.prefix(family.isLarge ? 7 : 3)) { repository in
                 Link(destination: WidgetSnapshot.link(repository: repository.name, section: repository.changes > 0 ? "changes" : nil)) {
                     RepositoryRow(repository: repository, size: family.isLarge ? 30 : 26)
                 }
@@ -96,6 +90,8 @@ struct RepositoryRow: View {
 struct RepositoryDetailView: View {
     let repository: WidgetSnapshot.Repository
     let family: WidgetFamily
+    /// Bereich der App, der beim Antippen aufgeht.
+    var section: String?
 
     var body: some View {
         Group {
@@ -123,7 +119,7 @@ struct RepositoryDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .widgetURL(WidgetSnapshot.link(repository: repository.name, section: repository.changes > 0 ? "changes" : nil))
+        .widgetURL(WidgetSnapshot.link(repository: repository.name, section: section))
     }
 
     private var title: some View {
