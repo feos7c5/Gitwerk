@@ -65,7 +65,7 @@ struct RemotesView: View {
             }
         }
         .swipeActions(allowsFullSwipe: false) {
-            Button(role: .destructive) { pendingDelete = remote } label: { Label("Löschen", systemImage: "trash") }
+            Button { pendingDelete = remote } label: { Label("Löschen", systemImage: "trash") }
                 .tint(.red)
         }
         .contextMenu {

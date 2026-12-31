@@ -220,7 +220,7 @@ struct FileBrowserView: View {
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) { pendingDelete = item } label: { Label("Löschen", systemImage: "trash") }
+            Button { pendingDelete = item } label: { Label("Löschen", systemImage: "trash") }
                 .tint(.red)
             Button { renameText = item.name; renaming = item } label: { Label("Umbenennen", systemImage: "pencil") }
                 .tint(Theme.accent)

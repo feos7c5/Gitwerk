@@ -69,7 +69,7 @@ struct SSHKeysView: View {
                 UIPasteboard.general.string = key.publicKeyString
             }
             .swipeActions(allowsFullSwipe: false) {
-                Button(role: .destructive) { pendingDelete = key } label: { Label("Löschen", systemImage: "trash") }
+                Button { pendingDelete = key } label: { Label("Löschen", systemImage: "trash") }
                     .tint(.red)
             }
         }

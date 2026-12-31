@@ -69,7 +69,8 @@ struct RepositoryListView: View {
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) { pendingDelete = repo } label: {
+            // Ohne `.destructive`: Sonst nimmt die Liste die Zeile schon vor der Rückfrage heraus, auch wenn man abbricht.
+            Button { pendingDelete = repo } label: {
                 Label("Löschen", systemImage: "trash")
             }
             .tint(.red)

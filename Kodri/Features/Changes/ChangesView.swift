@@ -189,7 +189,7 @@ struct ChangesView: View {
                                 .tint(Theme.added)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) { pendingDiscard = [entry] } label: {
+                                Button { pendingDiscard = [entry] } label: {
                                     Label("Verwerfen", systemImage: "arrow.uturn.backward")
                                 }
                                 .tint(.red)

@@ -168,7 +168,7 @@ struct SyncTargetsView: View {
         }
         .disabled(model.isBusy)
         .swipeActions(allowsFullSwipe: false) {
-            Button(role: .destructive) { pendingDelete = remote } label: {
+            Button { pendingDelete = remote } label: {
                 Label("Entfernen", systemImage: "trash")
             }
             .tint(.red)

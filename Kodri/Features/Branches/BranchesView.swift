@@ -75,7 +75,7 @@ struct BranchesView: View {
     private func tagRow(_ tag: TagInfo) -> some View {
         TagRowLabel(tag: tag)
             .swipeActions(allowsFullSwipe: false) {
-                Button(role: .destructive) { pendingTagDelete = tag } label: { Label("Löschen", systemImage: "trash") }
+                Button { pendingTagDelete = tag } label: { Label("Löschen", systemImage: "trash") }
                     .tint(.red)
             }
             .contextMenu {
@@ -186,7 +186,7 @@ struct BranchesView: View {
         .disabled(model.isBusy)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !branch.isRemote && !branch.isHead {
-                Button(role: .destructive) { pendingDelete = branch } label: { Label("Löschen", systemImage: "trash") }
+                Button { pendingDelete = branch } label: { Label("Löschen", systemImage: "trash") }
                     .tint(.red)
             }
             if !branch.isHead {
