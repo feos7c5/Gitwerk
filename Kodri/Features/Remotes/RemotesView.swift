@@ -130,7 +130,7 @@ struct RemotesView: View {
             ForEach(model.lfsPatterns, id: \.self) { pattern in
                 Label(pattern, systemImage: "shippingbox")
                     .swipeActions {
-                        Button(role: .destructive) { Task { await model.untrackLFS(pattern: pattern) } } label: {
+                        Button { Task { await model.untrackLFS(pattern: pattern) } } label: {
                             Label("Entfernen", systemImage: "trash")
                         }
                         .tint(.red)

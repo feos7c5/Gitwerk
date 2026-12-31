@@ -54,6 +54,7 @@ struct BuildsView: View {
             }
         }
         .refreshable { await reload() }
+        .onReturnToApp { await reload() }
         .task {
             await reload()
             while !Task.isCancelled, let repository, feed.entry(for: repository)?.buildState?.isFinished == false {

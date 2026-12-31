@@ -42,6 +42,7 @@ struct OverviewView: View {
             OAuthLoginView(host: nil)
         }
         .task(id: repositories.map(\.url)) { await feed.refresh(repositories, maxAge: 120) }
+        .onReturnToApp { await feed.refresh(repositories, maxAge: 60) }
         .task { await followRunningBuilds() }
     }
 

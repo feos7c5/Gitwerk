@@ -229,7 +229,7 @@ struct ChangesView: View {
                             .tint(Theme.accent)
                         }
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) { Task { await model.dropStash(stash) } } label: {
+                            Button { Task { await model.dropStash(stash) } } label: {
                                 Label("Löschen", systemImage: "trash")
                             }
                             .tint(.red)

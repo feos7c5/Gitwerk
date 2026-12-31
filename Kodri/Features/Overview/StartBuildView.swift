@@ -135,7 +135,6 @@ struct StartBuildView: View {
 /// Dateien aus Releases und Builds laden, zum Beispiel eine App.
 struct BuildFilesView: View {
     let client: ForgeClient
-    @Environment(\.scenePhase) private var scenePhase
     @State private var files: [BuildFile] = []
     @State private var isLoading = true
     @State private var error: String?
@@ -154,7 +153,8 @@ struct BuildFilesView: View {
         }
         .navigationTitle("Dateien")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: scenePhase) { if scenePhase == .active { await load() } }
+        .task { await load() }
+        .onReturnToApp { await load() }
         .refreshable { await load() }
     }
 

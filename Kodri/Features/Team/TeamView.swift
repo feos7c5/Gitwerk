@@ -127,6 +127,7 @@ struct TeamView: View {
                 }
             }
             .refreshable { await reload() }
+            .onReturnToApp { await reload() }
     }
 
     private func showRequestedTab() {

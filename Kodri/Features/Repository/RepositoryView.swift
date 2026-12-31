@@ -347,6 +347,8 @@ struct RepositoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
+            // Dateien können inzwischen in einer anderen App geändert worden sein.
+            .onReturnToApp { if !model.isBusy { await model.refresh() } }
             .mergeWarning(model)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { saveWork() }
