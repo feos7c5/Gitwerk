@@ -280,7 +280,7 @@ private struct ProjectDestinationView: View {
 
     var body: some View {
         content
-            .banner(Binding(get: { model.banner }, set: { model.banner = $0 }))
+            .banner(Bindable(model).banner)
             .task { await model.refresh() }
             .navigationDestination(for: RepositoryRoute.self) { RepositoryRouteView(model: model, route: $0) }
             .mergeWarning(model)

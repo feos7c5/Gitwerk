@@ -130,4 +130,31 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(file.additions, 2)
         XCTAssertEqual(file.deletions, 1)
     }
+
+    func testServerDates() throws {
+        let expected = Date(timeIntervalSince1970: 1_700_000_000)
+        for text in ["2023-11-14T22:13:20Z", "2023-11-14T22:13:20.000Z", "2023-11-14T23:13:20+01:00", "2023-11-14T23:13:20.000+01:00", "2023-11-14T22:13:20.000000+00:00"] {
+            XCTAssertEqual(try XCTUnwrap(JSONObject.parseDate(text), text).timeIntervalSince1970, expected.timeIntervalSince1970, accuracy: 0.001, text)
+        }
+        XCTAssertNil(JSONObject.parseDate("yesterday"))
+    }
+
+    func testTextFileKeepsEncoding() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old = Data([0x47, 0x72, 0xFC, 0xDF, 0x65])
+        var file = TextFile()
+        file.read(old)
+        XCTAssertEqual(file.text, "Grüße")
+        XCTAssertFalse(try file.save(to: url))
+        file.text += "!"
+        file.read(Data("other".utf8))
+        XCTAssertEqual(file.text, "Grüße!")
+        XCTAssertTrue(try file.save(to: url))
+        XCTAssertEqual(try Data(contentsOf: url), old + Data("!".utf8))
+        file.text += "🎉"
+        XCTAssertTrue(try file.save(to: url))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Grüße!🎉")
+        XCTAssertFalse(file.isDirty)
+    }
 }

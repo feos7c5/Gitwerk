@@ -32,11 +32,8 @@ struct JSONObject {
     }
 
     static func parseDate(_ text: String) -> Date? {
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: text) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: text)
+        (try? Date(text, strategy: fractional)) ?? (try? Date(text, strategy: .iso8601))
     }
+
+    private static let fractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 }

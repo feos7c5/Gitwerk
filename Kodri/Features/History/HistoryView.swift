@@ -130,7 +130,7 @@ struct HistoryView: View {
 
     private func withCommitDialogs(_ content: some View) -> some View {
         content
-            .alert("Branch erstellen", isPresented: Binding(get: { branchFrom != nil }, set: { if !$0 { branchFrom = nil } })) {
+            .alert("Branch erstellen", isPresented: Binding(isPresent: $branchFrom)) {
                 TextField("Branch-Name", text: $newName)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -144,7 +144,7 @@ struct HistoryView: View {
             } message: {
                 Text(branchFromText)
             }
-            .alert("Tag erstellen", isPresented: Binding(get: { tagAt != nil }, set: { if !$0 { tagAt = nil } })) {
+            .alert("Tag erstellen", isPresented: Binding(isPresent: $tagAt)) {
                 TextField("Tag-Name, z. B. v1.0.0", text: $newName)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -157,9 +157,7 @@ struct HistoryView: View {
                     }
                 }
             }
-            .alert(resetTitle, isPresented: Binding(
-                get: { resetTarget != nil }, set: { if !$0 { resetTarget = nil } }
-            ), presenting: resetTarget) { commit in
+            .alert(resetTitle, isPresented: Binding(isPresent: $resetTarget), presenting: resetTarget) { commit in
                 Button("Abbrechen", role: .cancel) {}
                 ForEach(ResetMode.allCases) { mode in
                     Button(mode.label, role: resetRole(mode)) {
@@ -182,17 +180,13 @@ struct HistoryView: View {
             } message: {
                 Text("Der Branch wird auf den Stand vor dem letzten interaktiven Rebase zurückgesetzt. Spätere Änderungen gehen verloren.")
             }
-            .alert("Commits zusammenfassen?", isPresented: Binding(
-                get: { squashTarget != nil }, set: { if !$0 { squashTarget = nil } }
-            ), presenting: squashTarget) { commit in
+            .alert("Commits zusammenfassen?", isPresented: Binding(isPresent: $squashTarget), presenting: squashTarget) { commit in
                 Button("Abbrechen", role: .cancel) {}
                 Button("Ab \(commit.shortID) bis HEAD zusammenfassen") { Task { await model.squash(from: commit) } }
             } message: { _ in
                 Text("Die Commits werden zu einem neuen Commit zusammengefasst. Bereits gepushte Commits erfordern danach einen Force-Push.")
             }
-            .alert("Commit rückgängig machen?", isPresented: Binding(
-                get: { revertTarget != nil }, set: { if !$0 { revertTarget = nil } }
-            ), presenting: revertTarget) { commit in
+            .alert("Commit rückgängig machen?", isPresented: Binding(isPresent: $revertTarget), presenting: revertTarget) { commit in
                 Button("Abbrechen", role: .cancel) {}
                 Button("Revert vorbereiten") { Task { await model.revert(commit) } }
             } message: { commit in

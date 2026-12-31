@@ -545,7 +545,7 @@ private struct WholeFilePicker: View {
 
     private func detail(_ data: Data?) -> String {
         guard let data else { return String(localized: "Gelöscht – Datei entfernen") }
-        let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+        let size = Int64(data.count).formatted(.byteCount(style: .file))
         if isImage, let image = UIImage(data: data) {
             return "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale)) · \(size)"
         }

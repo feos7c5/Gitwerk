@@ -67,15 +67,11 @@ struct AppIconView: View {
         }
         .navigationTitle("App-Icon")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Icon nicht geändert", isPresented: showsError) {
+        .alert("Icon nicht geändert", isPresented: Binding(isPresent: $errorMessage)) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "")
         }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
     }
 
     private func iconButton(_ choice: AppIconChoice) -> some View {

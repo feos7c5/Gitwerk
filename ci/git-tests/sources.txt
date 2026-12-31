@@ -6,3 +6,4 @@ Forge/WorkflowFile.swift
 Services/FeedEvents.swift
 Forge/JSONObject.swift
 Forge/Bitbucket.swift
+Features/Files/TextFile.swift

@@ -30,7 +30,7 @@ struct IssueDetailView: View {
             }
 
             if model.team.client?.isAuthenticated ?? false { fieldsSection }
-            conversationSection
+            ConversationSection(comments: comments, draft: $newComment, isDisabled: isWorking, onSend: sendComment)
             stateSection
         }
     }
@@ -102,26 +102,6 @@ struct IssueDetailView: View {
     private func update(_ changed: ForgeIssue) {
         issue = changed
         Task { await model.team.loadIssues() }
-    }
-
-    private var canSendComment: Bool {
-        !newComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking
-    }
-
-    private var conversationSection: some View {
-        Section("Unterhaltung (\(comments.count))") {
-            ForEach(comments) { CommentRow(comment: $0) }
-            HStack(alignment: .bottom) {
-                TextField("Kommentar schreiben", text: $newComment, axis: .vertical)
-                    .lineLimit(1...6)
-                Button {
-                    Task { await sendComment() }
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.title2)
-                }
-                .disabled(!canSendComment)
-            }
-        }
     }
 
     private var stateSection: some View {

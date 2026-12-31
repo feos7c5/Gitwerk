@@ -131,25 +131,18 @@ final class NearbySync: NSObject {
             phase = .failed(String(localized: "Empfang nicht möglich."))
             return
         }
-        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".tar")
-        do {
-            try FileManager.default.copyItem(at: url, to: copy)
-        } catch {
-            phase = .failed(error.localizedDescription)
-            return
-        }
         let nameParts: [String] = peer.displayName.lowercased()
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
         let remoteName: String = "nearby-" + nameParts.joined(separator: "-")
         Task {
             do {
-                let message = try await store.importArchive(copy, remoteName: remoteName)
+                let message = try await store.importArchive(url, remoteName: remoteName)
                 phase = .done(message)
             } catch {
                 phase = .failed(error.localizedDescription)
             }
-            try? FileManager.default.removeItem(at: copy)
+            try? FileManager.default.removeItem(at: url)
         }
     }
 }

@@ -205,6 +205,11 @@ struct TransferStats: Sendable, Equatable {
     var totalDeltas: Int = 0
     var receivedBytes: Int = 0
 
+    var summary: String {
+        let bytes = Int64(receivedBytes).formatted(.byteCount(style: .file))
+        return String(localized: "\(receivedObjects) von \(totalObjects) Objekten · \(bytes)")
+    }
+
     var fraction: Double {
         if totalObjects == 0 { return 0 }
         if receivedObjects < totalObjects {

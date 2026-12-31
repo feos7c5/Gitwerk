@@ -1,45 +1,6 @@
 import SwiftUI
 import WebKit
 
-/// Code-Editor für Dateien: CodeMirror 6 in einer Web-Ansicht (läuft komplett offline).
-/// Über 140 Sprachen mit Syntaxfarben, Autovervollständigung, Suchen & Ersetzen, Einklappen,
-/// Klammer-Ergänzung und eine Tastenzeile mit Tab und Sonderzeichen über der iPhone-Tastatur.
-/// Zeitreise, Blame und Vergleich zeigen ihren Code mit demselben Editor.
-/// Fehlt das Editor-Paket, fällt die Ansicht auf den einfachen Text-Editor zurück.
-struct CodeEditor: View {
-    @Binding var text: String
-    var fileName: String
-    var isEditable = true
-    var annotations = CodeAnnotations()
-    var comparison: CodeComparison? = nil
-    var proxy: CodeEditorProxy? = nil
-    /// Mit Ort kennen die Vorschläge das ganze Projekt.
-    var location: CodeLocation? = nil
-    var onLineTap: ((Int) -> Void)? = nil
-
-    @Environment(\.appSettings) private var settings
-
-    var body: some View {
-        if CodeEditorView.isAvailable {
-            CodeEditorView(text: $text,
-                           fileName: fileName,
-                           showsColors: settings.syntaxColors,
-                           fontSize: settings.editorFontSize,
-                           wrapLines: settings.wrapLines,
-                           isEditable: isEditable,
-                           annotations: annotations,
-                           comparison: comparison,
-                           proxy: proxy,
-                           location: location,
-                           onLineTap: onLineTap)
-        } else {
-            CodeTextView(text: $text, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
-                         language: settings.syntaxColors ? SyntaxLanguage.detect(fileName: fileName) : nil,
-                         isEditable: isEditable)
-        }
-    }
-}
-
 /// Markierungen neben und hinter dem Code.
 struct CodeAnnotations: Equatable {
     /// Zeilenblock eines Commits für Blame (Zeilen ab 1).
@@ -73,26 +34,27 @@ final class CodeEditorProxy {
     func previousChange() { webView?.evaluateJavaScript("window.kodri.previousChange()") }
 }
 
-struct CodeEditorView: UIViewRepresentable {
+/// Code-Editor für Dateien: CodeMirror 6 in einer Web-Ansicht (läuft komplett offline).
+/// Über 140 Sprachen mit Syntaxfarben, Autovervollständigung, Suchen & Ersetzen, Einklappen,
+/// Klammer-Ergänzung und eine Tastenzeile mit Tab und Sonderzeichen über der iPhone-Tastatur.
+/// Zeitreise, Blame und Vergleich zeigen ihren Code mit demselben Editor.
+struct CodeEditor: UIViewRepresentable {
     @Binding var text: String
     var fileName: String
-    /// Nur die Farben: Die Sprache bleibt auch ohne sie geladen, sonst fehlten die Vorschläge.
-    var showsColors = true
-    var fontSize: Double
-    var wrapLines: Bool
     var isEditable = true
     var annotations = CodeAnnotations()
     var comparison: CodeComparison?
     var proxy: CodeEditorProxy?
+    /// Mit Ort kennen die Vorschläge das ganze Projekt.
     var location: CodeLocation?
     var onLineTap: ((Int) -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appSettings) private var settings
 
-    static let resourceURL = Bundle.main.url(forResource: "code-editor", withExtension: "html")
-    static var isAvailable: Bool { resourceURL != nil }
+    private static let page = Bundle.main.url(forResource: "code-editor", withExtension: "html")
 
-    /// Alles, was der Editor außer dem Text wissen muss.
+    /// Alles, was der Editor außer dem Text wissen muss. Ohne Farben bleibt die Sprache geladen, sonst fehlten die Vorschläge.
     struct Options: Equatable {
         var fileName: String
         var showsColors: Bool
@@ -109,7 +71,7 @@ struct CodeEditorView: UIViewRepresentable {
     }
 
     private var options: Options {
-        Options(fileName: fileName, showsColors: showsColors, fontSize: fontSize, wrapLines: wrapLines,
+        Options(fileName: fileName, showsColors: settings.syntaxColors, fontSize: settings.editorFontSize, wrapLines: settings.wrapLines,
                 isDark: colorScheme == .dark, isEditable: isEditable)
     }
 
@@ -139,7 +101,7 @@ struct CodeEditorView: UIViewRepresentable {
         context.coordinator.onLineTap = onLineTap
         context.coordinator.location = location
         context.coordinator.update(content: content, options: options)
-        if let url = Self.resourceURL {
+        if let url = Self.page {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
         return webView
@@ -321,9 +283,9 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 
 /// Beantwortet Anfragen des Editors nach Vorschlägen.
 private final class AssistantRequestHandler: NSObject, WKScriptMessageHandlerWithReply {
-    private weak var coordinator: CodeEditorView.Coordinator?
+    private weak var coordinator: CodeEditor.Coordinator?
 
-    init(_ coordinator: CodeEditorView.Coordinator) { self.coordinator = coordinator }
+    init(_ coordinator: CodeEditor.Coordinator) { self.coordinator = coordinator }
 
     func userContentController(_ controller: WKUserContentController,
                                didReceive message: WKScriptMessage) async -> (Any?, String?) {

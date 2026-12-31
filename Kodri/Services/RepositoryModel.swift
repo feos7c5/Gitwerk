@@ -879,26 +879,23 @@ final class RepositoryModel {
     /// Kopiert Dateien (z. B. per Drag & Drop aus einer anderen App) in einen Ordner des Repositories.
     func importFiles(_ urls: [URL], into relativeFolder: String) async {
         let folder = relativeFolder.isEmpty ? url : url.appendingPathComponent(relativeFolder, isDirectory: true)
-        var count = 0
-        for source in urls {
-            let accessing = source.startAccessingSecurityScopedResource()
-            defer { if accessing { source.stopAccessingSecurityScopedResource() } }
-            if source.standardizedFileURL.deletingLastPathComponent() == folder.standardizedFileURL { continue }
-            let target = folder.appendingPathComponent(source.lastPathComponent)
-            do {
-                if FileManager.default.fileExists(atPath: target.path) {
-                    try FileManager.default.removeItem(at: target)
+        do {
+            let count = try await worker.run { () -> Int in
+                let sources = urls.filter { $0.standardizedFileURL.deletingLastPathComponent() != folder.standardizedFileURL }
+                for source in sources {
+                    let accessing = source.startAccessingSecurityScopedResource()
+                    defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+                    let target = folder.appendingPathComponent(source.lastPathComponent)
+                    if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+                    try FileManager.default.copyItem(at: source, to: target)
                 }
-                try FileManager.default.copyItem(at: source, to: target)
-                count += 1
-            } catch {
-                show(error)
+                return sources.count
             }
+            if count > 0 { show(message: count == 1 ? String(localized: "1 Datei hinzugefügt.") : String(localized: "\(count) Dateien hinzugefügt.")) }
+        } catch {
+            show(error)
         }
-        if count > 0 {
-            show(message: count == 1 ? String(localized: "1 Datei hinzugefügt.") : String(localized: "\(count) Dateien hinzugefügt."))
-            await refreshStatus()
-        }
+        await refreshStatus()
     }
 
     /// Nach Dateioperationen im Editor/Browser den Status aktualisieren.

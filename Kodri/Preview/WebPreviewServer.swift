@@ -88,7 +88,7 @@ final class WebPreviewServer: @unchecked Sendable {
         let requestLine = header.components(separatedBy: "\r\n").first ?? ""
         let parts = requestLine.split(separator: " ")
         guard parts.count >= 2, parts[0] == "GET" || parts[0] == "HEAD" else {
-            send(status: "405 Method Not Allowed", type: "text/plain", body: Data("Nur GET".utf8), on: connection)
+            send(status: "405 Method Not Allowed", type: "text/plain", body: Data("GET only".utf8), on: connection)
             return
         }
         let rawPath = String(parts[1]).components(separatedBy: "?").first ?? "/"
@@ -122,7 +122,8 @@ final class WebPreviewServer: @unchecked Sendable {
         }
 
         guard let data = try? Data(contentsOf: fileURL) else {
-            let page = "<!doctype html><meta charset=utf-8><title>Nicht gefunden</title><body style=\"font:17px -apple-system;padding:2em\"><h1>Nicht gefunden</h1><p>\(MarkdownHTML.escape(relative))</p>\(Self.reloadScript)</body>"
+            let title = String(localized: "Nicht gefunden")
+            let page = "<!doctype html><meta charset=utf-8><title>\(title)</title><body style=\"font:17px -apple-system;padding:2em\"><h1>\(title)</h1><p>\(MarkdownHTML.escape(relative))</p>\(Self.reloadScript)</body>"
             send(status: "404 Not Found", type: "text/html; charset=utf-8", body: Data(page.utf8), on: connection)
             return
         }

@@ -27,7 +27,7 @@ struct ShareRepositoryView: View {
 
     private func archiveSize(_ archive: URL) -> String {
         let size = (try? archive.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+        return Int64(size).formatted(.byteCount(style: .file))
     }
 
     private var fileSection: some View {
@@ -127,11 +127,6 @@ struct ReceiveNearbyView: View {
     @Environment(\.dismiss) private var dismiss
     private var nearby: NearbySync { NearbySync.shared }
 
-    private var invitationShown: Binding<Bool> {
-        Binding(get: { NearbySync.shared.invitation != nil },
-                set: { if !$0 { NearbySync.shared.invitation = nil } })
-    }
-
     var body: some View {
         NavigationStack {
             VStack(spacing: 24) {
@@ -161,7 +156,7 @@ struct ReceiveNearbyView: View {
                 nearby.startReceiving()
             }
             .onDisappear { nearby.stopReceiving() }
-            .alert("Repository empfangen?", isPresented: invitationShown,
+            .alert("Repository empfangen?", isPresented: Binding(isPresent: Bindable(NearbySync.shared).invitation),
                    presenting: nearby.invitation) { invitation in
                 Button("Annehmen") { invitation.respond(true); nearby.invitation = nil }
                 Button("Ablehnen", role: .cancel) { invitation.respond(false); nearby.invitation = nil }

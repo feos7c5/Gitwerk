@@ -27,7 +27,7 @@ struct ProviderAccountsView: View {
         .navigationTitle(provider.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $target) { ConnectSheet(target: $0) }
-        .alert("Abmelden?", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+        .alert("Abmelden?", isPresented: Binding(isPresent: $pendingRemoval),
                presenting: pendingRemoval) { account in
             Button("Abbrechen", role: .cancel) {}
             Button("Abmelden", role: .destructive) { credentials.delete(account) }

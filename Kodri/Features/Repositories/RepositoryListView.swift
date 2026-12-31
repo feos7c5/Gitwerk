@@ -1,264 +1,59 @@
-import Combine
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct RepositoryListView: View {
     @Environment(\.repositoryStore) private var store
-    @State private var showClone = false
-    @State private var showCreate = false
-    @State private var showOpenFolder = false
-    @State private var pendingDelete: RepositorySummary?
-    @State private var renaming: RepositorySummary?
-    @State private var renameText = ""
-    @State private var banner: Banner?
+    @State private var actions = ProjectActions()
     @State private var showHelp = false
-    @State private var showImporter = false
-    @State private var showReceive = false
-    @State private var sharing: RepositorySummary?
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
     var body: some View {
-        withStoreObservers(
-            NavigationStack {
-                withBanner(withDialogs(withSheets(withToolbar(listContent))))
-            }
-        )
+        NavigationStack {
+            list
+                .navigationTitle("Projekte")
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Hilfe", systemImage: "questionmark.circle") { showHelp = true }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu("Hinzufügen", systemImage: "plus") { AddProjectMenu(actions: actions) }
+                    }
+                }
+                .refreshable { await store.refresh() }
+                .sheet(isPresented: $showHelp) { HelpSheet(isLarge: true) { HelpView() } }
+                .projectActions(actions) { store.openRepository = $0 }
+        }
     }
 
-    private var listContent: some View {
+    private var list: some View {
         List {
             if let job = store.cloneJob {
-                Section {
-                    CloneProgressRow(job: job)
-                }
+                Section { CloneProgressRow(job: job) }
             }
             Section {
-                ForEach(store.repositories) { repo in
-                    repositoryRow(repo)
-                }
+                ForEach(store.repositories) { row($0) }
             }
         }
         .listStyle(.insetGrouped)
         .overlay {
-            if showsEmptyState {
-                emptyState
+            if store.repositories.isEmpty, store.cloneJob == nil, !store.isLoading {
+                ContentUnavailableView("Noch keine Projekte", systemImage: "square.stack.3d.up.slash", description: Text("Mit „+“ hinzufügen."))
             }
         }
     }
 
-    private var showsEmptyState: Bool {
-        store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading
-    }
-
-    /// Leere Liste: nur ein Hinweis – Klonen, Anlegen und Ordner öffnen stehen im „+“-Menü der Toolbar.
-    private var emptyState: some View {
-        ContentUnavailableView("Noch keine Projekte", systemImage: "square.stack.3d.up.slash",
-                               description: Text("Mit „+“ hinzufügen."))
-    }
-
-    private func repositoryRow(_ repo: RepositorySummary) -> some View {
+    /// Der Löschen-Knopf ist nicht `destructive`: Sonst nimmt die Liste die Zeile schon vor der Rückfrage heraus.
+    private func row(_ repository: RepositorySummary) -> some View {
         Button {
-            store.openRepository = repo.url
+            store.openRepository = repository.url
         } label: {
             HStack {
-                RepositoryRow(summary: repo)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                RepositoryRow(summary: repository)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button { pendingDelete = repo } label: {
-                Label("Löschen", systemImage: "trash")
-            }
-            .tint(.red)
+            Button("Löschen", systemImage: "trash") { actions.pendingDelete = repository }.tint(.red)
         }
-        .contextMenu {
-            repositoryMenu(repo)
-        }
-    }
-
-    @ViewBuilder
-    private func repositoryMenu(_ repo: RepositorySummary) -> some View {
-        if supportsMultipleWindows {
-            Button { openWindow(id: "repository", value: repo.url) } label: {
-                Label("In neuem Fenster öffnen", systemImage: "macwindow.badge.plus")
-            }
-        }
-        #if targetEnvironment(macCatalyst)
-        Button { UIApplication.shared.open(repo.url) } label: {
-            Label("Im Finder zeigen", systemImage: "folder")
-        }
-        #endif
-        Button { sharing = repo } label: {
-            Label("Offline teilen", systemImage: "airplayaudio")
-        }
-        if !repo.isLinked {
-            Button { startRename(repo) } label: { Label("Umbenennen", systemImage: "pencil") }
-        }
-        if let remote = repo.remoteURL {
-            Button { UIPasteboard.general.string = remote } label: {
-                Label("Remote-URL kopieren", systemImage: "doc.on.doc")
-            }
-        }
-        Divider()
-        Button(role: .destructive) { pendingDelete = repo } label: {
-            Label("Löschen", systemImage: "trash")
-        }
-    }
-
-    private var addMenu: some View {
-        Menu {
-            Button { showClone = true } label: {
-                Label("Vom Server klonen", systemImage: "arrow.down.circle")
-            }
-            Button { showCreate = true } label: {
-                Label("Neues Projekt", systemImage: "plus.square.on.square")
-            }
-            .keyboardShortcut("n", modifiers: .command)
-            Button { showOpenFolder = true } label: {
-                Label("Ordner öffnen", systemImage: "folder")
-            }
-            Divider()
-            Button { showImporter = true } label: {
-                Label("Archiv importieren", systemImage: "shippingbox")
-            }
-            Button { showReceive = true } label: {
-                Label("Aus der Nähe empfangen", systemImage: "dot.radiowaves.left.and.right")
-            }
-        } label: {
-            Label("Hinzufügen", systemImage: "plus")
-        }
-    }
-
-    private func withToolbar(_ content: some View) -> some View {
-        content
-            .navigationTitle("Projekte")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showHelp = true } label: {
-                        Label("Hilfe", systemImage: "questionmark.circle")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    addMenu
-                }
-            }
-            .refreshable { await store.refresh() }
-    }
-
-    private static let archiveTypes: [UTType] = [UTType(filenameExtension: "tar") ?? .data]
-
-    private func withSheets(_ content: some View) -> some View {
-        content
-            .sheet(isPresented: $showHelp) {
-                HelpSheet(isLarge: true) { HelpView() }
-            }
-            .sheet(isPresented: $showReceive) {
-                ReceiveNearbyView()
-            }
-            .sheet(item: $sharing) { repo in
-                ShareRepositoryView(repositoryURL: repo.url)
-            }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.archiveTypes) { result in
-                handleImport(result)
-            }
-            .sheet(isPresented: $showClone) {
-                CloneRepositoryView { url in store.openRepository = url }
-            }
-            .sheet(isPresented: $showCreate) {
-                NewRepositoryView { url in store.openRepository = url }
-            }
-            .openFolderFlow(isPresented: $showOpenFolder) { url in store.openRepository = url }
-    }
-
-    private func handleImport(_ result: Result<URL, Error>) {
-        guard case .success(let url) = result else { return }
-        Task {
-            do {
-                let message = try await store.importArchive(url)
-                banner = Banner(message: message, isError: false)
-            } catch {
-                banner = Banner(message: error.localizedDescription, isError: true)
-            }
-        }
-    }
-
-    private var deleteDialogShown: Binding<Bool> {
-        Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
-    }
-
-    private var renameAlertShown: Binding<Bool> {
-        Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
-    }
-
-    private func withDialogs(_ content: some View) -> some View {
-        content
-            .alert(pendingDelete?.isLinked == true ? String(localized: "Projekt entfernen?") : String(localized: "Projekt löschen?"),
-                   isPresented: deleteDialogShown, presenting: pendingDelete) { repo in
-                Button("Abbrechen", role: .cancel) {}
-                Button(repo.isLinked ? String(localized: "„\(repo.name)“ aus Kodri entfernen") : String(localized: "„\(repo.name)“ endgültig löschen"),
-                       role: .destructive) {
-                    delete(repo)
-                }
-            } message: { repo in
-                Text(repo.isLinked
-                     ? String(localized: "Der Ordner und alle Dateien bleiben erhalten.")
-                     : String(localized: "Alle lokalen Dateien und nicht gepushten Commits gehen verloren."))
-            }
-            .alert("Umbenennen", isPresented: renameAlertShown) {
-                TextField("Name", text: $renameText)
-                Button("Abbrechen", role: .cancel) {}
-                Button("Speichern") { commitRename() }
-            }
-    }
-
-    private func delete(_ repo: RepositorySummary) {
-        Task {
-            do { try await store.delete(repo) } catch { banner = Banner(message: error.localizedDescription, isError: true) }
-        }
-    }
-
-    private func commitRename() {
-        guard let repo = renaming else { return }
-        let newName = renameText
-        Task {
-            do { try await store.rename(repo, to: newName) } catch {
-                banner = Banner(message: error.localizedDescription, isError: true)
-            }
-        }
-    }
-
-    private func withBanner(_ content: some View) -> some View {
-        content
-            .banner($banner)
-            .onReceive(NotificationCenter.default.publisher(for: .kodriGlobalError)) { note in
-                if let message = note.object as? String {
-                    banner = Banner(message: message, isError: true)
-                }
-            }
-    }
-
-    private func withStoreObservers(_ content: some View) -> some View {
-        content
-            .onChange(of: store.requestClone) { _, requested in
-                if requested { store.requestClone = false; showClone = true }
-            }
-            .onChange(of: store.requestCreate) { _, requested in
-                if requested { store.requestCreate = false; showCreate = true }
-            }
-            .onChange(of: store.notice) { _, notice in
-                if let notice {
-                    banner = notice
-                    store.notice = nil
-                }
-            }
-    }
-
-    private func startRename(_ repo: RepositorySummary) {
-        renameText = repo.name
-        renaming = repo
+        .contextMenu { ProjectMenu(actions: actions, repository: repository) }
     }
 }
 
@@ -297,22 +92,14 @@ struct RepositoryRow: View {
                 .foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
-            if summary.changeCount > 0 {
-                Text("\(summary.changeCount)")
-                    .font(.badge.monospacedDigit())
-                    .foregroundStyle(Theme.modified)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Theme.modified.opacity(0.15), in: .capsule)
-                    .accessibilityLabel("\(summary.changeCount) Änderungen")
-            }
+            ChangeCountBadge(count: summary.changeCount)
         }
     }
 }
 
 extension RepositoryRow {
     @ViewBuilder
-    fileprivate var icon: some View {
+    private var icon: some View {
         if settings.projectColors {
             ProjectMonogram(name: summary.name, size: 40)
         } else {
@@ -325,13 +112,25 @@ extension RepositoryRow {
     }
 }
 
+/// Zahl der offenen Änderungen; bei null nichts.
+struct ChangeCountBadge: View {
+    let count: Int
+
+    var body: some View {
+        if count > 0 {
+            Text("\(count)")
+                .font(.badge.monospacedDigit())
+                .foregroundStyle(Theme.modified)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Theme.modified.opacity(0.15), in: .capsule)
+                .accessibilityLabel("\(count) Änderungen")
+        }
+    }
+}
+
 struct CloneProgressRow: View {
     let job: CloneJob
-
-    private var progressText: String {
-        let bytes = ByteCountFormatter.string(fromByteCount: Int64(job.stats.receivedBytes), countStyle: .file)
-        return String(localized: "\(job.stats.receivedObjects) von \(job.stats.totalObjects) Objekten · \(bytes)")
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -345,7 +144,7 @@ struct CloneProgressRow: View {
                     .controlSize(.small)
             }
             ProgressView(value: job.stats.fraction)
-            Text(progressText)
+            Text(job.stats.summary)
                 .font(.rowDetail.monospacedDigit())
                 .foregroundStyle(.secondary)
         }

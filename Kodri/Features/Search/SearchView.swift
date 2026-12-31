@@ -79,6 +79,7 @@ struct SearchView: View {
         let term = query.trimmingCharacters(in: .whitespaces)
         guard term.count >= 2 else {
             results = []
+            isSearching = false
             return
         }
         try? await Task.sleep(for: .milliseconds(300))
@@ -87,12 +88,15 @@ struct SearchView: View {
         isSearching = true
         let repos = store.repositories.map(\.url)
         let contents = searchContents
-        let found = await Task.detached(priority: .userInitiated) {
-            Self.search(term: term, in: repos, contents: contents)
-        }.value
+        let found = await Self.hits(for: term, in: repos, contents: contents)
         guard !Task.isCancelled else { return }
         results = found
         isSearching = false
+    }
+
+    /// Läuft abseits des Hauptthreads und hört auf, sobald weitergetippt wird.
+    nonisolated private static func hits(for term: String, in repositories: [URL], contents: Bool) async -> [SearchHit] {
+        search(term: term, in: repositories, contents: contents)
     }
 
     nonisolated private static func search(term: String, in repositories: [URL], contents: Bool) -> [SearchHit] {
@@ -114,7 +118,7 @@ struct SearchView: View {
                 }
                 guard contents, (values?.fileSize ?? 0) < 1_000_000,
                       let data = try? Data(contentsOf: url), !data.prefix(4000).contains(0),
-                      let text = String(data: data, encoding: .utf8) else { continue }
+                      let text = String(data: data, encoding: .utf8), text.localizedCaseInsensitiveContains(term) else { continue }
 
                 var lineNumber = 0
                 var perFile = 0
@@ -174,6 +178,6 @@ private struct SearchResultDestination: View {
     var body: some View {
         FileEditorView(model: model, relativePath: hit.relativePath)
             .task { await model.refreshStatus() }
-            .banner(Binding(get: { model.banner }, set: { model.banner = $0 }))
+            .banner(Bindable(model).banner)
     }
 }

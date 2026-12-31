@@ -161,14 +161,10 @@ struct CloneRepositoryView: View {
                 let destination = try await store.clone(remoteURL: url, name: folder, withSubmodules: submodules, location: location)
                 onCloned(destination)
             } catch {
-                NotificationCenter.default.post(name: .kodriGlobalError, object: error.localizedDescription)
+                store.notice = Banner(message: error.localizedDescription, isError: true)
             }
         }
     }
-}
-
-extension Notification.Name {
-    static let kodriGlobalError = Notification.Name("kodriGlobalError")
 }
 
 struct NewRepositoryView: View {

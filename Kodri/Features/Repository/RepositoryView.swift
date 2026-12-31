@@ -246,17 +246,13 @@ struct RepositoryView: View {
             }
     }
 
-    private var accountRequestBinding: Binding<Bool> {
-        Binding(get: { model.accountRequest != nil }, set: { if !$0 { model.accountRequest = nil } })
-    }
-
     private func accountRequestMessage(_ request: RepositoryModel.AccountRequest) -> String {
         let host = request.host ?? String(localized: "diesen Server")
         return String(localized: "Für \(host) ist kein gültiges Konto verbunden.")
     }
 
     private var secretWarningBinding: Binding<RepositoryModel.SecretWarning?> {
-        Binding(get: { model.secretWarning }, set: { model.secretWarning = $0 })
+        Bindable(model).secretWarning
     }
 
     private func withSheets(_ content: some View) -> some View {
@@ -279,7 +275,7 @@ struct RepositoryView: View {
             .sheet(isPresented: $showCommit) {
                 CommitComposerView(model: model)
             }
-            .alert("Anmeldung nötig", isPresented: accountRequestBinding, presenting: model.accountRequest) { request in
+            .alert("Anmeldung nötig", isPresented: Binding(isPresent: Bindable(model).accountRequest), presenting: model.accountRequest) { request in
                 Button("Konto verbinden") {
                     connectHost = request.host ?? ""
                     showConnect = true
@@ -292,7 +288,7 @@ struct RepositoryView: View {
                 OAuthLoginView(host: connectHost.isEmpty ? nil : connectHost)
             }
             .sheet(item: secretWarningBinding) { warning in
-                SecretWarningView(findings: warning.findings, actionTitle: "pushen") {
+                SecretWarningView(findings: warning.findings, actionTitle: String(localized: "pushen")) {
                     Task { await model.push(force: warning.force, checkSecrets: false) }
                 }
             }
@@ -338,7 +334,7 @@ struct RepositoryView: View {
 
     private func withLifecycle(_ content: some View) -> some View {
         content
-            .banner(Binding(get: { model.banner }, set: { model.banner = $0 }))
+            .banner(Bindable(model).banner)
             .task {
                 await model.refresh()
                 if settings.fetchOnOpen && !model.remotes.isEmpty {

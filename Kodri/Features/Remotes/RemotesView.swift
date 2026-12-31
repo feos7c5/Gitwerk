@@ -186,12 +186,8 @@ struct RemotesView: View {
         )
     }
 
-    private var deleteDialogShown: Binding<Bool> {
-        Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
-    }
-
     private var bannerBinding: Binding<Banner?> {
-        Binding(get: { model.banner }, set: { model.banner = $0 })
+        Bindable(model).banner
     }
 
     private func saveRemote() {
@@ -232,7 +228,7 @@ struct RemotesView: View {
             } message: {
                 Text("Dateimuster wie in .gitattributes, z. B. *.zip oder assets/**")
             }
-            .alert("Remote löschen?", isPresented: deleteDialogShown, presenting: pendingDelete) { remote in
+            .alert("Remote löschen?", isPresented: Binding(isPresent: $pendingDelete), presenting: pendingDelete) { remote in
                 Button("Abbrechen", role: .cancel) {}
                 Button("„\(remote.name)“ löschen", role: .destructive) { Task { await model.deleteRemote(remote) } }
             }

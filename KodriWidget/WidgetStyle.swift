@@ -155,10 +155,14 @@ extension Date {
     var widgetRelative: String {
         let seconds = Date.now.timeIntervalSince(self)
         if seconds < 60 { return String(localized: "gerade eben") }
+        return Self.relativeFormatter.localizedString(for: self, relativeTo: .now)
+    }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: self, relativeTo: .now)
-    }
+        return formatter
+    }()
 }
 
 extension Int {

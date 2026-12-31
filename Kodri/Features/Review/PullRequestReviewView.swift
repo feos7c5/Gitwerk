@@ -43,7 +43,7 @@ struct PullRequestReviewView: View {
         }
         .navigationTitle(progress)
         .navigationBarTitleDisplayMode(.inline)
-        .banner(Binding(get: { session.notice }, set: { session.notice = $0 }))
+        .banner(Bindable(session).notice)
         .overlay { overlay }
         .task { await session.load() }
         .sheet(isPresented: $showFiles) {

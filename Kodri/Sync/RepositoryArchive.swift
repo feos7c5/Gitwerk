@@ -50,6 +50,7 @@ extension RepositoryStore {
         let message = try await Task.detached(priority: .userInitiated) { () -> String in
             let fm = FileManager.default
             let unpacked = try RepositoryArchive.unpack(archive)
+            defer { try? fm.removeItem(at: unpacked.deletingLastPathComponent()) }
             let name = unpacked.lastPathComponent
             let existing = root.appendingPathComponent(name, isDirectory: true)
 

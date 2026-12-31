@@ -33,7 +33,7 @@ struct CommitComposerView: View {
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(isCommitting)
         .sheet(isPresented: $showSecretWarning) {
-            SecretWarningView(findings: secretFindings, actionTitle: "committen") {
+            SecretWarningView(findings: secretFindings, actionTitle: String(localized: "committen")) {
                 performCommit(acknowledged: true)
             }
         }

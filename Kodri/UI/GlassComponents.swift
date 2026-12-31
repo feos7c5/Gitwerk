@@ -128,11 +128,6 @@ struct ActivityCapsule: View {
     let transfer: TransferStats?
     var onCancel: (() -> Void)?
 
-    static func transferText(_ transfer: TransferStats) -> String {
-        let bytes = ByteCountFormatter.string(fromByteCount: Int64(transfer.receivedBytes), countStyle: .file)
-        return "\(transfer.receivedObjects)/\(transfer.totalObjects) Objekte · \(bytes)"
-    }
-
     var body: some View {
         HStack(spacing: 12) {
             if let transfer, transfer.totalObjects > 0 {
@@ -145,7 +140,7 @@ struct ActivityCapsule: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.subheadline.weight(.semibold))
                 if let transfer, transfer.totalObjects > 0 {
-                    Text(Self.transferText(transfer))
+                    Text(transfer.summary)
                         .font(.rowDetail.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -166,11 +161,14 @@ struct ActivityCapsule: View {
 }
 
 extension Date {
-    var relativeDescription: String {
+    /// „vor 2 Std.“
+    var relativeDescription: String { Self.relativeFormatter.localizedString(for: self, relativeTo: .now) }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short
-        return formatter.localizedString(for: self, relativeTo: .now)
-    }
+        return formatter
+    }()
 }
 
 enum FileIcon {

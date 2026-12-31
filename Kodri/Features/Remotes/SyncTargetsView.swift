@@ -101,7 +101,7 @@ struct SyncTargetsView: View {
             .navigationDestination(for: SyncTargetKind.self) { kind in
                 AddSyncTargetView(model: model, kind: kind)
             }
-            .alert("Ziel entfernen?", isPresented: deleteShown, presenting: pendingDelete) { remote in
+            .alert("Ziel entfernen?", isPresented: Binding(isPresent: $pendingDelete), presenting: pendingDelete) { remote in
                 Button("Abbrechen", role: .cancel) {}
                 Button("„\(remote.name)“ entfernen", role: .destructive) {
                     Task { await model.deleteRemote(remote) }
@@ -112,13 +112,9 @@ struct SyncTargetsView: View {
             .sheet(isPresented: $showShare) {
                 ShareRepositoryView(repositoryURL: model.url)
             }
-            .banner(Binding(get: { model.banner }, set: { model.banner = $0 }))
+            .banner(Bindable(model).banner)
         }
         .presentationDetents([.medium, .large])
-    }
-
-    private var deleteShown: Binding<Bool> {
-        Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
     }
 
     private var targetsSection: some View {

@@ -313,8 +313,7 @@ struct CommitGraphView: View {
         content
             .task(id: model.head) { await load() }
             .refreshable { await load() }
-            .alert("Was soll passieren?", isPresented: Binding(
-                get: { dropAction != nil }, set: { if !$0 { dropAction = nil } }),
+            .alert("Was soll passieren?", isPresented: Binding(isPresent: $dropAction),
                 presenting: dropAction) { action in
                 Button("Abbrechen", role: .cancel) {}
                 dropButtons(action)

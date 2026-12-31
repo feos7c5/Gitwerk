@@ -299,7 +299,7 @@ struct ChangesView: View {
         } message: {
             Text("Neue Dateien werden mit gestasht.")
         }
-        .sheet(isPresented: Binding(get: { openDiff != nil }, set: { if !$0 { openDiff = nil } })) {
+        .sheet(isPresented: Binding(isPresent: $openDiff)) {
             if let openDiff {
                 NavigationStack {
                     DiffView(diff: openDiff.diff, title: openDiff.title, model: model, mode: openDiff.mode)

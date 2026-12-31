@@ -91,8 +91,7 @@ struct ReflogView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
             .refreshable { await load() }
-            .alert("Zu diesem Stand zurückkehren?", isPresented: Binding(
-                get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { jump in
+            .alert("Zu diesem Stand zurückkehren?", isPresented: Binding(isPresent: $pending), presenting: pending) { jump in
                 Button("Abbrechen", role: .cancel) {}
                 Button("Zurück zu: \(jump.description)") {
                     Task {

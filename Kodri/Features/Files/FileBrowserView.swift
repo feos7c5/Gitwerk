@@ -123,27 +123,21 @@ struct FileBrowserView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         withImport(content
-            .alert(newItemTitle, isPresented: Binding(
-                get: { newItem != nil }, set: { if !$0 { newItem = nil } }
-            )) {
+            .alert(newItemTitle, isPresented: Binding(isPresent: $newItem)) {
                 TextField("Name", text: $newItemName)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Abbrechen", role: .cancel) {}
                 Button("Anlegen") { createItem() }
             }
-            .alert("Umbenennen", isPresented: Binding(
-                get: { renaming != nil }, set: { if !$0 { renaming = nil } }
-            )) {
+            .alert("Umbenennen", isPresented: Binding(isPresent: $renaming)) {
                 TextField("Name", text: $renameText)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Abbrechen", role: .cancel) {}
                 Button("Speichern") { renameItem() }
             }
-            .alert("Löschen?", isPresented: Binding(
-                get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
-            ), presenting: pendingDelete) { item in
+            .alert("Löschen?", isPresented: Binding(isPresent: $pendingDelete), presenting: pendingDelete) { item in
                 Button("Abbrechen", role: .cancel) {}
                 Button("„\(item.name)“ löschen", role: .destructive) { delete(item) }
             })
@@ -155,11 +149,7 @@ struct FileBrowserView: View {
                 importFiles(result)
             }
             .dropDestination(for: URL.self) { urls, _ in
-                let target = relativePath
-                Task {
-                    await model.importFiles(urls, into: target)
-                    load()
-                }
+                importFiles(urls)
                 return !urls.isEmpty
             }
     }
@@ -175,7 +165,7 @@ struct FileBrowserView: View {
     }
 
     private func detailText(for item: FileItem) -> String {
-        let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
+        let size = item.size.formatted(.byteCount(style: .file))
         if model.statusFor(relativePath: item.relativePath) != nil {
             guard let modified = item.modified else { return size }
             return String(localized: "\(size) · bearbeitet \(modified.relativeDescription)")
@@ -263,14 +253,17 @@ struct FileBrowserView: View {
         let base = relativePath
         let showHidden = settings.showHiddenFiles
         let limit = Self.searchLimit
-        let results = await Task.detached(priority: .userInitiated) { () -> [FileItem] in
-            FileBrowserView.findItems(matching: query, in: root, base: base, showHidden: showHidden, limit: limit)
-        }.value
+        let results = await Self.search(query, in: root, base: base, showHidden: showHidden, limit: limit)
         guard !Task.isCancelled else { return }
         searchResults = results
     }
 
-    nonisolated static func findItems(matching query: String, in root: URL, base: String,
+    /// Läuft abseits des Hauptthreads und hört auf, sobald weitergetippt wird.
+    nonisolated private static func search(_ query: String, in root: URL, base: String, showHidden: Bool, limit: Int) async -> [FileItem] {
+        findItems(matching: query, in: root, base: base, showHidden: showHidden, limit: limit)
+    }
+
+    nonisolated private static func findItems(matching query: String, in root: URL, base: String,
                                       showHidden: Bool, limit: Int) -> [FileItem] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         let options: FileManager.DirectoryEnumerationOptions = showHidden ? [] : [.skipsHiddenFiles]
@@ -279,6 +272,7 @@ struct FileBrowserView: View {
         let rootPath = root.standardizedFileURL.path
         var results: [FileItem] = []
         for case let url as URL in enumerator {
+            if Task.isCancelled { return [] }
             let name = url.lastPathComponent
             if name == ".git" {
                 enumerator.skipDescendants()
@@ -303,7 +297,7 @@ struct FileBrowserView: View {
     }
 
     private func loadCommitDates() async {
-        load()
+        if items.isEmpty { load() }
         let names = items.filter { !$0.isDirectory }.map(\.name)
         let dates = await GitRepository.lastCommitDates(repository: model.url, directory: relativePath, names: names)
         guard !Task.isCancelled else { return }
@@ -380,25 +374,17 @@ struct FileBrowserView: View {
     }
 
     private func importFiles(_ result: Result<[URL], Error>) {
-        switch result {
-        case .success(let urls):
-            for url in urls {
-                let accessing = url.startAccessingSecurityScopedResource()
-                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                let target = directoryURL.appendingPathComponent(url.lastPathComponent)
-                do {
-                    if FileManager.default.fileExists(atPath: target.path) {
-                        try FileManager.default.removeItem(at: target)
-                    }
-                    try FileManager.default.copyItem(at: url, to: target)
-                } catch {
-                    model.show(error)
-                }
-            }
-            load()
-            model.filesChanged()
-        case .failure(let error):
+        do {
+            importFiles(try result.get())
+        } catch {
             model.show(error)
+        }
+    }
+
+    private func importFiles(_ urls: [URL]) {
+        Task {
+            await model.importFiles(urls, into: relativePath)
+            load()
         }
     }
 }

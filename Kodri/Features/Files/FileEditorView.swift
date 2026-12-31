@@ -1,8 +1,8 @@
 import SwiftUI
-import UIKit
 
 struct FileEditorView: View {
     @Environment(\.appSettings) private var settings
+    @Environment(\.scenePhase) private var scenePhase
     let model: RepositoryModel
     let relativePath: String
 
@@ -15,8 +15,7 @@ struct FileEditorView: View {
     }
 
     @State private var content: FileContent = .loading
-    @State private var text = ""
-    @State private var savedText = ""
+    @State private var file = TextFile()
     @State private var showPreview = false
     @State private var diffToShow: FileDiff?
     @State private var forceOpenLarge = false
@@ -26,9 +25,8 @@ struct FileEditorView: View {
     private var fileURL: URL { model.url.appendingPathComponent(relativePath) }
     private var fileName: String { (relativePath as NSString).lastPathComponent }
     private var isMarkdown: Bool { ["md", "markdown"].contains((fileName as NSString).pathExtension.lowercased()) }
-    private var isDirty: Bool { text != savedText }
     private var status: StatusEntry? { model.statusFor(relativePath: relativePath) }
-    private var hasConflictMarkers: Bool { text.contains("\n<<<<<<< ") || text.hasPrefix("<<<<<<< ") }
+    private var hasConflictMarkers: Bool { file.text.contains("\n<<<<<<< ") || file.text.hasPrefix("<<<<<<< ") }
     private var isTextContent: Bool {
         if case .text = content { return true }
         return false
@@ -48,7 +46,7 @@ struct FileEditorView: View {
     }
 
     private func sizeText(_ size: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
+        size.formatted(.byteCount(style: .file))
     }
 
     @ViewBuilder
@@ -77,11 +75,11 @@ struct FileEditorView: View {
     private var textContent: some View {
         if showPreview && isMarkdown {
             ScrollView {
-                MarkdownPreview(text: text)
+                MarkdownPreview(text: file.text)
                     .padding()
             }
         } else {
-            CodeEditor(text: $text, fileName: fileName,
+            CodeEditor(text: $file.text, fileName: fileName,
                        location: CodeLocation(root: model.url, path: relativePath))
                 .ignoresSafeArea(.container, edges: .bottom)
                 .safeAreaInset(edge: .top) {
@@ -94,7 +92,7 @@ struct FileEditorView: View {
 
     private var conflictButton: some View {
         Button {
-            if isDirty { save() }
+            save()
             pushed = .conflict(relativePath)
         } label: {
             Label("Konflikt lösen", systemImage: "arrow.triangle.merge")
@@ -157,7 +155,7 @@ struct FileEditorView: View {
             }
             moreMenu
         }
-        if isTextContent && isDirty {
+        if isTextContent && file.isDirty {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Sichern", systemImage: "checkmark") { save() }
@@ -181,7 +179,7 @@ struct FileEditorView: View {
             }
             if WebPreviewServer.isPreviewable(relativePath) {
                 Button {
-                    if isDirty { save() }
+                    save()
                     pushed = .webPreview(relativePath)
                 } label: {
                     Label("Live-Vorschau", systemImage: "safari")
@@ -189,15 +187,15 @@ struct FileEditorView: View {
             }
             if isTextContent {
                 Button {
-                    if isDirty { save() }
+                    save()
                     pushed = .sideBySide(relativePath)
                 } label: {
                     Label("Vergleichen", systemImage: "rectangle.split.2x1")
                 }
-                Toggle(isOn: Binding(get: { settings.wrapLines }, set: { settings.wrapLines = $0 })) {
+                Toggle(isOn: Bindable(settings).wrapLines) {
                     Label("Zeilen umbrechen", systemImage: "text.word.spacing")
                 }
-                Toggle(isOn: Binding(get: { settings.syntaxColors }, set: { settings.syntaxColors = $0 })) {
+                Toggle(isOn: Bindable(settings).syntaxColors) {
                     Label("Syntaxfarben", systemImage: "paintpalette")
                 }
             }
@@ -208,7 +206,7 @@ struct FileEditorView: View {
             }
             Divider()
             ShareLink(item: fileURL) { Label("Teilen", systemImage: "square.and.arrow.up") }
-            Button { UIPasteboard.general.string = text } label: {
+            Button { UIPasteboard.general.string = file.text } label: {
                 Label("Inhalt kopieren", systemImage: "doc.on.doc")
             }
             .disabled(!isTextContent)
@@ -233,9 +231,11 @@ struct FileEditorView: View {
                 }
             }
             .onAppear(perform: load)
-            .onDisappear {
-                if isDirty { save() }
+            .onReturnToApp { load() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { save() }
             }
+            .onDisappear(perform: save)
     }
 
     private func load() {
@@ -252,34 +252,24 @@ struct FileEditorView: View {
             content = .tooLarge(size)
             return
         }
-        guard let data = try? Data(contentsOf: fileURL) else {
+        guard let data = try? Data(contentsOf: fileURL), !data.prefix(8000).contains(0) else {
             content = .binary(size)
             return
         }
-        if data.prefix(8000).contains(0) {
-            content = .binary(size)
-            return
-        }
-        let decoded = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
-        if !isDirty || savedText.isEmpty {
-            text = decoded
-            savedText = decoded
-        }
+        file.read(data)
         content = .text
     }
 
     private func save() {
         do {
-            try text.write(to: fileURL, atomically: true, encoding: .utf8)
-            savedText = text
-            model.filesChanged()
+            if try file.save(to: fileURL) { model.filesChanged() }
         } catch {
             model.show(error)
         }
     }
 
     private func openDiff(_ status: StatusEntry) async {
-        if isDirty { save() }
+        save()
         await model.refreshStatus()
         let current = model.statusFor(relativePath: relativePath) ?? status
         let staged = !current.hasUnstagedChanges && !current.isUntracked
@@ -287,117 +277,6 @@ struct FileEditorView: View {
         diffToShow = await model.diff(for: current, staged: staged)
         if diffToShow == nil {
             model.show(message: String(localized: "Keine Unterschiede."))
-        }
-    }
-}
-
-/// UITextView-basierter Editor ohne Autokorrektur, mit Syntax-Highlighting und automatischer Einrückung.
-struct CodeTextView: UIViewRepresentable {
-    @Binding var text: String
-    var fontSize: Double
-    var wrapLines: Bool
-    var language: SyntaxLanguage? = nil
-    var isEditable = true
-
-    private var font: UIFont { UIFont.monospacedSystemFont(ofSize: fontSize, weight: .regular) }
-
-    func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
-        view.delegate = context.coordinator
-        view.autocorrectionType = .no
-        view.autocapitalizationType = .none
-        view.smartQuotesType = .no
-        view.smartDashesType = .no
-        view.smartInsertDeleteType = .no
-        view.spellCheckingType = .no
-        view.keyboardDismissMode = .interactive
-        view.alwaysBounceVertical = true
-        view.backgroundColor = .clear
-        view.isEditable = isEditable
-        view.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 120, right: 8)
-        view.text = text
-        context.coordinator.configure(language: language, font: font)
-        apply(to: view)
-        context.coordinator.highlightNow(view)
-        return view
-    }
-
-    func updateUIView(_ view: UITextView, context: Context) {
-        var needsHighlight = false
-        if view.text != text {
-            view.text = text
-            needsHighlight = true
-        }
-        if context.coordinator.configure(language: language, font: font) { needsHighlight = true }
-        apply(to: view)
-        if needsHighlight { context.coordinator.highlightNow(view) }
-    }
-
-    private func apply(to view: UITextView) {
-        if view.font != font { view.font = font }
-        view.typingAttributes = [.font: font, .foregroundColor: UIColor.label]
-        view.textContainer.lineBreakMode = wrapLines ? .byWordWrapping : .byClipping
-        view.textContainer.widthTracksTextView = wrapLines
-        if !wrapLines {
-            view.textContainer.size = CGSize(width: 10_000, height: CGFloat.greatestFiniteMagnitude)
-        }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        var text: Binding<String>
-        private var highlighter: SyntaxHighlighter?
-        private var languageName: String?
-        private var font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
-        private var pending: DispatchWorkItem?
-
-        init(text: Binding<String>) { self.text = text }
-
-        /// Gibt true zurück, wenn sich Sprache oder Schrift geändert haben.
-        @discardableResult
-        func configure(language: SyntaxLanguage?, font: UIFont) -> Bool {
-            var changed = false
-            if language?.name != languageName {
-                languageName = language?.name
-                highlighter = language.map { SyntaxHighlighter(language: $0) }
-                changed = true
-            }
-            if font != self.font {
-                self.font = font
-                changed = true
-            }
-            return changed
-        }
-
-        func highlightNow(_ textView: UITextView) {
-            guard let highlighter, textView.textStorage.length < 300_000 else { return }
-            let selection = textView.selectedRange
-            highlighter.highlight(textView.textStorage, font: font)
-            textView.selectedRange = selection
-        }
-
-        func textViewDidChange(_ textView: UITextView) {
-            text.wrappedValue = textView.text
-            pending?.cancel()
-            let work = DispatchWorkItem { [weak self, weak textView] in
-                guard let self, let textView else { return }
-                self.highlightNow(textView)
-            }
-            pending = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
-        }
-
-        /// Enter übernimmt die Einrückung der aktuellen Zeile.
-        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
-            guard replacement == "\n", let current = textView.text as NSString? else { return true }
-            let lineRange = current.lineRange(for: NSRange(location: range.location, length: 0))
-            let line = current.substring(with: lineRange)
-            let indent = line.prefix { $0 == " " || $0 == "\t" }
-            guard !indent.isEmpty else { return true }
-            textView.replace(textView.selectedTextRange ?? UITextRange(), withText: "\n" + indent)
-            textViewDidChange(textView)
-            return false
         }
     }
 }

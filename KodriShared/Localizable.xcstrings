@@ -15301,6 +15301,23 @@
         }
       }
     },
+    "Nicht gefunden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found"
+          }
+        }
+      }
+    },
     "Nicht gefunden. Für private Repositories wird ein Zugang benötigt (Einstellungen → Konten)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23529,6 +23546,23 @@
         }
       }
     },
+    "committen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "committen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit"
+          }
+        }
+      }
+    },
     "deinem Server" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24086,6 +24120,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "only PBKDF2"
+          }
+        }
+      }
+    },
+    "pushen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pushen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push"
           }
         }
       }

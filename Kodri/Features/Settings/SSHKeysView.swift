@@ -139,10 +139,6 @@ struct SSHKeysView: View {
         }
     }
 
-    private var deleteDialogShown: Binding<Bool> {
-        Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
-    }
-
     private func withDialogs(_ content: some View) -> some View {
         content
             .navigationTitle("SSH-Schlüssel")
@@ -150,7 +146,7 @@ struct SSHKeysView: View {
                 if isWorking { ProgressView("Schlüssel wird verarbeitet …").padding().glassEffect(.regular, in: .rect(cornerRadius: 16)) }
             }
             .onAppear { reload() }
-            .alert("Schlüssel löschen?", isPresented: deleteDialogShown, presenting: pendingDelete) { key in
+            .alert("Schlüssel löschen?", isPresented: Binding(isPresent: $pendingDelete), presenting: pendingDelete) { key in
                 Button("Abbrechen", role: .cancel) {}
                 Button("„\(key.displayName)“ löschen", role: .destructive) {
                     SSHKeyStore.delete(key)

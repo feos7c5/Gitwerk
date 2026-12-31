@@ -103,8 +103,6 @@ struct BlameView: View {
 
     /// Aufeinanderfolgende Zeilen desselben Commits zu einem Block zusammenfassen.
     private static func hunks(from lines: [BlameLine]) -> [CodeAnnotations.BlameHunk] {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .short
         var result: [CodeAnnotations.BlameHunk] = []
         var lastCommit = ""
         for line in lines {
@@ -112,7 +110,7 @@ struct BlameView: View {
                 result[last].to = line.lineNumber
             } else {
                 result.append(CodeAnnotations.BlameHunk(from: line.lineNumber, to: line.lineNumber,
-                                                        label: formatter.string(from: line.date),
+                                                        label: line.date.formatted(date: .numeric, time: .omitted),
                                                         color: color(for: line.commitID)))
                 lastCommit = line.commitID
             }
@@ -192,9 +190,7 @@ struct FileHistoryView: View {
             .navigationDestination(item: $shownCommit) { commit in
                 CommitDetailView(model: model, commit: commit)
             }
-            .alert("Version wiederherstellen?", isPresented: Binding(
-                get: { restoreTarget != nil }, set: { if !$0 { restoreTarget = nil } }
-            ), presenting: restoreTarget) { commit in
+            .alert("Version wiederherstellen?", isPresented: Binding(isPresent: $restoreTarget), presenting: restoreTarget) { commit in
                 Button("Abbrechen", role: .cancel) {}
                 Button("Stand aus \(commit.shortID) übernehmen", role: .destructive) {
                     Task { await model.restoreFile(path: path, from: commit) }

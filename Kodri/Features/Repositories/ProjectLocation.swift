@@ -88,17 +88,13 @@ private struct OpenFolderFlow: ViewModifier {
         let contents: FolderContents
     }
 
-    private var dialogShown: Binding<Bool> {
-        Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })
-    }
-
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: $isPresented, allowedContentTypes: [.folder]) { result in
                 guard case .success(let folder) = result else { return }
                 inspect(folder)
             }
-            .alert(dialogTitle, isPresented: dialogShown, presenting: pending) { folder in
+            .alert(dialogTitle, isPresented: Binding(isPresent: $pending), presenting: pending) { folder in
                 switch folder.contents {
                 case .backup:
                     Button("Projekt daraus holen") { run { try await store.cloneFromBackup(folder.url) } }
@@ -148,7 +144,7 @@ private struct OpenFolderFlow: ViewModifier {
             do {
                 onOpened(try await work())
             } catch {
-                NotificationCenter.default.post(name: .kodriGlobalError, object: error.localizedDescription)
+                store.notice = Banner(message: error.localizedDescription, isError: true)
             }
         }
     }

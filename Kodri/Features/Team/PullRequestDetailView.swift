@@ -44,7 +44,7 @@ struct PullRequestDetailView: View {
             }
 
             filesSection
-            conversationSection
+            ConversationSection(comments: comments, draft: $newComment, isDisabled: isWorking, onSend: sendComment)
         }
     }
 
@@ -113,26 +113,6 @@ struct PullRequestDetailView: View {
         }
     }
 
-    private var canSendComment: Bool {
-        !newComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isWorking
-    }
-
-    private var conversationSection: some View {
-        Section("Unterhaltung (\(comments.count))") {
-            ForEach(comments) { CommentRow(comment: $0) }
-            HStack(alignment: .bottom) {
-                TextField("Kommentar schreiben", text: $newComment, axis: .vertical)
-                    .lineLimit(1...6)
-                Button {
-                    Task { await sendComment() }
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.title2)
-                }
-                .disabled(!canSendComment)
-            }
-        }
-    }
-
     private func withToolbar(_ content: some View) -> some View {
         content
             .navigationTitle("\(kind.numberPrefix)\(pull.number)")
@@ -154,10 +134,6 @@ struct PullRequestDetailView: View {
             .refreshable { await load() }
     }
 
-    private var mergeDialogShown: Binding<Bool> {
-        Binding(get: { pendingMerge != nil }, set: { if !$0 { pendingMerge = nil } })
-    }
-
     private func withDialogs(_ content: some View) -> some View {
         content
             .sheet(isPresented: $showReviewers) {
@@ -171,7 +147,7 @@ struct PullRequestDetailView: View {
                     }
                 }
             }
-            .alert("\(kind.pullRequestName) mergen?", isPresented: mergeDialogShown) {
+            .alert("\(kind.pullRequestName) mergen?", isPresented: Binding(isPresent: $pendingMerge)) {
                 Button("Abbrechen", role: .cancel) {}
                 if let method = pendingMerge {
                     Button(method.label) { Task { await merge(method) } }

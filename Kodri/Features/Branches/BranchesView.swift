@@ -114,7 +114,7 @@ struct BranchesView: View {
         } message: {
             Text("Ausgehend von \(model.head.displayName)")
         }
-        .alert("Branch umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+        .alert("Branch umbenennen", isPresented: Binding(isPresent: $renaming)) {
             TextField("Name", text: $renameText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -143,25 +143,19 @@ struct BranchesView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-        .alert("Branch löschen?", isPresented: Binding(
-            get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
-        ), presenting: pendingDelete) { branch in
+        .alert("Branch löschen?", isPresented: Binding(isPresent: $pendingDelete), presenting: pendingDelete) { branch in
             Button("Abbrechen", role: .cancel) {}
             Button("„\(branch.name)“ löschen", role: .destructive) { Task { await model.deleteBranch(branch) } }
         } message: { branch in
             Text(deleteMessage(branch))
         }
-        .alert("Mergen?", isPresented: Binding(
-            get: { pendingMerge != nil }, set: { if !$0 { pendingMerge = nil } }
-        ), presenting: pendingMerge) { branch in
+        .alert("Mergen?", isPresented: Binding(isPresent: $pendingMerge), presenting: pendingMerge) { branch in
             Button("Abbrechen", role: .cancel) {}
             Button("„\(branch.name)“ in „\(model.head.displayName)“ mergen") {
                 Task { await model.merge(branch, identity: settings.identity) }
             }
         }
-        .alert("Rebase?", isPresented: Binding(
-            get: { pendingRebase != nil }, set: { if !$0 { pendingRebase = nil } }
-        ), presenting: pendingRebase) { branch in
+        .alert("Rebase?", isPresented: Binding(isPresent: $pendingRebase), presenting: pendingRebase) { branch in
             Button("Abbrechen", role: .cancel) {}
             Button("„\(model.head.displayName)“ auf „\(branch.name)“ neu aufsetzen") {
                 Task { await model.rebase(onto: branch, identity: settings.identity) }
@@ -169,9 +163,7 @@ struct BranchesView: View {
         } message: { _ in
             Text("Deine Commits werden neu angewendet. Bereits gepushte Commits erfordern danach einen Force-Push.")
         }
-        .alert("Tag löschen?", isPresented: Binding(
-            get: { pendingTagDelete != nil }, set: { if !$0 { pendingTagDelete = nil } }
-        ), presenting: pendingTagDelete) { tag in
+        .alert("Tag löschen?", isPresented: Binding(isPresent: $pendingTagDelete), presenting: pendingTagDelete) { tag in
             Button("Abbrechen", role: .cancel) {}
             Button("„\(tag.name)“ löschen", role: .destructive) { Task { await model.deleteTag(tag) } }
         }

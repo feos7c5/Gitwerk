@@ -60,8 +60,7 @@ final class LiveActivityHandle {
         #if !targetEnvironment(macCatalyst)
         guard Date().timeIntervalSince(lastUpdate) > 1 else { return }
         guard stats.totalObjects > 0 else { return push(detail: repository, progress: nil) }
-        let bytes = Int64(stats.receivedBytes).formatted(.byteCount(style: .file))
-        push(detail: String(localized: "\(stats.receivedObjects) von \(stats.totalObjects) Objekten · \(bytes)"),
+        push(detail: stats.summary,
              progress: stats.fraction)
         #endif
     }

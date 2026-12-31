@@ -131,7 +131,7 @@ private struct MergeWarningModifier: ViewModifier {
     @Environment(\.appSettings) private var settings
 
     func body(content: Content) -> some View {
-        content.alert(title, isPresented: Binding(get: { model.mergeWarning != nil }, set: { if !$0 { model.mergeWarning = nil } }),
+        content.alert(title, isPresented: Binding(isPresent: Bindable(model).mergeWarning),
                       presenting: model.mergeWarning) { warning in
             Button("Abbrechen", role: .cancel) {}
             Button("Trotzdem fortfahren") { Task { await model.proceed(warning, identity: settings.identity) } }
