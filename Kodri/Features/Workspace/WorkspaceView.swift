@@ -259,7 +259,7 @@ struct WorkspaceView: View {
                 showStartPage()
             }
             .onAppear(perform: showStartPage)
-            .onReceive(NotificationCenter.default.publisher(for: .gitwerkGlobalError)) { note in
+            .onReceive(NotificationCenter.default.publisher(for: .kodriGlobalError)) { note in
                 if let message = note.object as? String {
                     banner = Banner(message: message, isError: true)
                 }

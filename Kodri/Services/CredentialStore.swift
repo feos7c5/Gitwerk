@@ -20,42 +20,20 @@ struct HostAccount: Identifiable, Codable, Hashable, Sendable {
 @MainActor
 @Observable
 final class CredentialStore {
-    nonisolated private static let defaultsKey = "gitwerk.accounts"
-    nonisolated static let keychainService = "de.gitwerk.tokens"
+    nonisolated private static let defaultsKey = "kodri.accounts"
+    nonisolated static let keychainService = "de.kodri.tokens"
 
     private(set) var accounts: [HostAccount] = []
 
     init() {
         SettingsVault.restoreIfNeeded()
         accounts = Self.loadAccounts()
-        removeDuplicates()
     }
 
     /// Ein Konto ist dasselbe, wenn Server und Benutzername übereinstimmen.
     nonisolated static func isSameAccount(_ lhs: HostAccount, _ rhs: HostAccount) -> Bool {
         normalizeHost(lhs.host) == normalizeHost(rhs.host)
             && lhs.username.lowercased() == rhs.username.lowercased()
-    }
-
-    /// Ältere Versionen haben bei jedem erneuten Verbinden einen weiteren Eintrag angelegt.
-    /// Behalten wird jeweils der neueste.
-    private func removeDuplicates() {
-        var kept: [HostAccount] = []
-        var removed: [HostAccount] = []
-        for account in accounts.reversed() {
-            if kept.contains(where: { Self.isSameAccount($0, account) }) {
-                removed.append(account)
-            } else {
-                kept.insert(account, at: 0)
-            }
-        }
-        guard !removed.isEmpty else { return }
-        for account in removed {
-            Self.deleteToken(for: account.id)
-            OAuthService.deleteToken(for: account.id)
-        }
-        accounts = kept
-        persist()
     }
 
     func save(account: HostAccount, token: String?) {

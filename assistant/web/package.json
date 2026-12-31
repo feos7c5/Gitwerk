@@ -1,5 +1,5 @@
 {
-  "name": "gitwerk-assistant",
+  "name": "kodri-assistant",
   "private": true,
   "type": "module",
   "description": "Completion engines for Kodri's editor. Run ../build.sh to regenerate Kodri/Resources/assistant.pack.",

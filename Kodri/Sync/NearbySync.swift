@@ -8,7 +8,7 @@ import UIKit
 @Observable
 final class NearbySync: NSObject {
     static let shared = NearbySync()
-    static let serviceType = "gitwerk"
+    static let serviceType = "kodri"
 
     struct Peer: Identifiable, Hashable {
         let id: MCPeerID
@@ -113,7 +113,7 @@ final class NearbySync: NSObject {
 
     func startReceiving() {
         guard advertiser == nil else { return }
-        let advertiser = MCNearbyServiceAdvertiser(peer: myPeer, discoveryInfo: ["app": "gitwerk"], serviceType: Self.serviceType)
+        let advertiser = MCNearbyServiceAdvertiser(peer: myPeer, discoveryInfo: ["app": "kodri"], serviceType: Self.serviceType)
         advertiser.delegate = self
         advertiser.startAdvertisingPeer()
         self.advertiser = advertiser

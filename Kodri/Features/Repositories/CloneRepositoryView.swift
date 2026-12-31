@@ -166,14 +166,14 @@ struct CloneRepositoryView: View {
                 onCloned(destination)
             } catch {
                 // Das Sheet ist bereits geschlossen – Fehler global anzeigen.
-                NotificationCenter.default.post(name: .gitwerkGlobalError, object: error.localizedDescription)
+                NotificationCenter.default.post(name: .kodriGlobalError, object: error.localizedDescription)
             }
         }
     }
 }
 
 extension Notification.Name {
-    static let gitwerkGlobalError = Notification.Name("gitwerkGlobalError")
+    static let kodriGlobalError = Notification.Name("kodriGlobalError")
 }
 
 struct NewRepositoryView: View {

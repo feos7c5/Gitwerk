@@ -183,12 +183,11 @@ struct SSHKeyRecord: Codable, Sendable, Equatable, Identifiable {
 
 /// Mehrere SSH-Schlüssel; bei der Anmeldung werden alle nacheinander angeboten.
 enum SSHKeyStore {
-    private static let service = "de.gitwerk.ssh"
-    private static let legacyAccount = "default"
+    private static let service = "de.kodri.ssh"
     /// Übertragbare Schlüssel – synchronisiert über den iCloud-Schlüsselbund.
     private static let account = "keys"
     /// Secure-Enclave-Schlüssel funktionieren nur auf ihrem eigenen Gerät und bleiben deshalb lokal.
-    static let localAccount = "keys.local"
+    private static let localAccount = "keys.local"
 
     private static func decode(_ account: String) -> [SSHKeyRecord] {
         guard let data = Keychain.read(service: service, account: account),
@@ -197,17 +196,7 @@ enum SSHKeyStore {
     }
 
     static func all() -> [SSHKeyRecord] {
-        // Secure-Enclave-Schlüssel eines anderen Geräts (aus einer älteren Sicherung) ausblenden.
-        let records = decode(account).filter { $0.type != .secureEnclave } + decode(localAccount)
-        if !records.isEmpty { return records }
-        // Migration vom früheren Einzelschlüssel.
-        if let data = Keychain.read(service: service, account: legacyAccount),
-           let record = try? JSONDecoder().decode(SSHKeyRecord.self, from: data) {
-            saveAll([record])
-            Keychain.delete(service: service, account: legacyAccount)
-            return [record]
-        }
-        return []
+        decode(account) + decode(localAccount)
     }
 
     /// Erster Schlüssel (für Anzeigen, die nur einen brauchen).
@@ -228,13 +217,6 @@ enum SSHKeyStore {
         if let data = try? JSONEncoder().encode(records) {
             Keychain.write(data, service: service, account: account, synchronizable: synchronizable)
         }
-    }
-
-    /// Einmalig beim Start: Secure-Enclave-Schlüssel vom übertragbaren Eintrag trennen.
-    static func separateDeviceKeys() {
-        let stored = decode(account)
-        guard stored.contains(where: { $0.type == .secureEnclave }) else { return }
-        saveAll(stored + decode(localAccount))
     }
 
     static func add(_ record: SSHKeyRecord) {
@@ -326,7 +308,7 @@ struct SSHBinaryReader {
 
 /// Vertraut beim ersten Kontakt (TOFU) und meldet später geänderte Host-Schlüssel.
 enum KnownHosts {
-    private static let key = "gitwerk.knownHosts"
+    private static let key = "kodri.knownHosts"
 
     static func all() -> [String: String] {
         (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]

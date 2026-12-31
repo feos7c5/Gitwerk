@@ -7,14 +7,14 @@ import Security
 /// Deshalb werden alle Namen geprüft, die für diese Signatur infrage kommen. Gibt es gar keine App Group,
 /// dient eine gemeinsame Schlüsselbund-Gruppe als Ersatz.
 enum SharedContainer {
-    static let originalGroup = "group.de.gitwerk.app"
-    private static let keychainService = "de.gitwerk.widget"
+    static let originalGroup = "group.de.kodri.app"
+    private static let keychainService = "de.kodri.widget"
 
     enum Access { case appGroup, keychain, none }
 
     /// Bundle-ID der App – auch dann, wenn dieser Code im Widget läuft.
     private static var appBundleID: String {
-        let id = Bundle.main.bundleIdentifier ?? "de.gitwerk.app"
+        let id = Bundle.main.bundleIdentifier ?? "de.kodri.app"
         guard Bundle.main.bundleURL.pathExtension == "appex", let dot = id.lastIndex(of: ".") else { return id }
         return String(id[..<dot])
     }

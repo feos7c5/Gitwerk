@@ -13,7 +13,7 @@ enum FileProviderBridge {
 
 /// Registriert den Kodri-Speicherort für die Dateien-App und meldet Änderungen an die Erweiterung.
 enum FileProviderBridge {
-    static let domain = NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier(rawValue: "gitwerk"),
+    static let domain = NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier(rawValue: "kodri"),
                                              displayName: "Kodri")
 
     static func register() {

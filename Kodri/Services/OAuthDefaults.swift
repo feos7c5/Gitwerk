@@ -6,11 +6,11 @@ import Foundation
 /// Client-IDs sind öffentlich und kein Geheimnis (GitHub Device Flow und PKCE brauchen kein Client-Secret).
 /// Einmalig als Entwickler registrieren und hier eintragen:
 /// - GitHub:   github.com → Settings → Developer settings → OAuth Apps → New OAuth App,
-///             Authorization callback URL: gitwerk://oauth-callback, danach „Generate a new client secret“
-/// - GitLab:   gitlab.com → Preferences → Applications, Redirect-URI gitwerk://oauth-callback,
+///             Authorization callback URL: kodri://oauth-callback, danach „Generate a new client secret“
+/// - GitLab:   gitlab.com → Preferences → Applications, Redirect-URI kodri://oauth-callback,
 ///             „Confidential“ AUS, Scopes: api read_repository write_repository read_user
 /// - Codeberg: codeberg.org → Einstellungen → Anwendungen → OAuth2-Anwendung,
-///             Redirect-URI gitwerk://oauth-callback, „Vertraulicher Client“ AUS
+///             Redirect-URI kodri://oauth-callback, „Vertraulicher Client“ AUS
 enum OAuthDefaults {
     static let githubClientID = ""
     /// GitHub verlangt auch bei Apps auf dem Gerät ein Client-Secret. Es lässt sich in einer App nicht geheim halten

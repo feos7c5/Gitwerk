@@ -17,7 +17,7 @@ final class AppSettings {
     var fetchOnOpen: Bool { didSet { defaults.set(fetchOnOpen, forKey: "fetchOnOpen") } }
     var pushAfterCommit: Bool { didSet { defaults.set(pushAfterCommit, forKey: "pushAfterCommit") } }
     var pullWithRebase: Bool { didSet { defaults.set(pullWithRebase, forKey: "pullWithRebase") } }
-    /// Syntaxfarben im Editor. Der frühere Schlüssel „syntaxHighlighting“ schaltete auch die Vorschläge ab.
+    /// Syntaxfarben im Editor.
     var syntaxColors: Bool { didSet { defaults.set(syntaxColors, forKey: "syntaxColors") } }
     var cloneSubmodules: Bool { didSet { defaults.set(cloneSubmodules, forKey: "cloneSubmodules") } }
     var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }

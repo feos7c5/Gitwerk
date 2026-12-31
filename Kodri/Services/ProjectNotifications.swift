@@ -74,7 +74,7 @@ enum ProjectNotifications {
 
     nonisolated static func link(_ project: String, tab: String) -> String {
         let name = project.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? project
-        return "gitwerk://repo/\(name)?section=team&tab=\(tab)"
+        return "kodri://repo/\(name)?section=team&tab=\(tab)"
     }
 
     /// „Neu starten“ in der Mitteilung.

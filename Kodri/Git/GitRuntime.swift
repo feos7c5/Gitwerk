@@ -21,7 +21,7 @@ final class GitWorker: @unchecked Sendable {
     private let queue: DispatchQueue
 
     init(label: String) {
-        queue = DispatchQueue(label: "gitwerk.worker.\(label)", qos: .userInitiated)
+        queue = DispatchQueue(label: "kodri.worker.\(label)", qos: .userInitiated)
     }
 
     func run<T>(_ work: @escaping () throws -> T) async throws -> T {

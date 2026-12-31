@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Gemeinsamer Speicherort aller Repositories (App Group).
 enum SharedRoot {
-    static let appGroup = "group.de.gitwerk.app"
+    static let appGroup = "group.de.kodri.app"
 
     static var container: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)

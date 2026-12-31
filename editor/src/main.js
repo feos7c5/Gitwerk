@@ -1,6 +1,6 @@
 // Kodri code editor: CodeMirror 6 with every language from @codemirror/language-data,
 // autocompletion (language-aware where available, keywords and words from the document everywhere)
-// and a small key row above the iOS keyboard. Talks to Swift through window.webkit.messageHandlers.gitwerk.
+// and a small key row above the iOS keyboard. Talks to Swift through window.webkit.messageHandlers.kodri.
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,
   Decoration, tooltips, gutter, gutterLineClass, GutterMarker, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from "@codemirror/view";
 import { EditorState, Compartment, StateField, StateEffect, RangeSetBuilder } from "@codemirror/state";
@@ -16,7 +16,7 @@ import { oneDarkTheme, oneDarkHighlightStyle } from "@codemirror/theme-one-dark"
 import { keywordCompletion } from "./keywords.js";
 
 const post = (message) => {
-  try { window.webkit.messageHandlers.gitwerk.postMessage(message); } catch (_) { /* outside the app */ }
+  try { window.webkit.messageHandlers.kodri.postMessage(message); } catch (_) { /* outside the app */ }
 };
 
 const languageSlot = new Compartment();
@@ -504,7 +504,7 @@ function placeKeyRow() {
 window.visualViewport?.addEventListener("resize", placeKeyRow);
 window.visualViewport?.addEventListener("scroll", placeKeyRow);
 
-window.gitwerk = {
+window.kodri = {
   show,
   setDoc,
   setComparison,

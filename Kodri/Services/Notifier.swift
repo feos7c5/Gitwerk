@@ -17,7 +17,7 @@ enum Notifier {
         }
     }
 
-    /// Zeigt eine Mitteilung. `link` in `info` öffnet beim Antippen z. B. `gitwerk://repo/<Name>`.
+    /// Zeigt eine Mitteilung. `link` in `info` öffnet beim Antippen z. B. `kodri://repo/<Name>`.
     static func post(title: String, subtitle: String = "", body: String, info: [String: String] = [:], category: String? = nil,
                      identifier: String = UUID().uuidString) {
         let content = UNMutableNotificationContent()

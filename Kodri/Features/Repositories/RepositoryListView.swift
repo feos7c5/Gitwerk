@@ -233,7 +233,7 @@ struct RepositoryListView: View {
     private func withBanner(_ content: some View) -> some View {
         content
             .banner($banner)
-            .onReceive(NotificationCenter.default.publisher(for: .gitwerkGlobalError)) { note in
+            .onReceive(NotificationCenter.default.publisher(for: .kodriGlobalError)) { note in
                 if let message = note.object as? String {
                     banner = Banner(message: message, isError: true)
                 }

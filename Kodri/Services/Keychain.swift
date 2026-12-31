@@ -5,7 +5,7 @@ import Security
 ///
 /// Einträge werden wenn möglich **synchronisierbar** gespeichert: Mit aktivem iCloud-Schlüsselbund
 /// erscheinen sie dann auf allen Geräten, auf denen Kodri mit demselben Apple-Account signiert ist.
-/// Lässt das System das nicht zu, landet der Eintrag nur auf diesem Gerät – wie bisher.
+/// Lässt das System das nicht zu, landet der Eintrag nur auf diesem Gerät.
 enum Keychain {
     /// Ergebnis des letzten Versuchs, synchronisierbar zu speichern (für die Anzeige unter „Konten“).
     static let syncStatusKey = "keychain.syncStatus"
@@ -44,32 +44,6 @@ enum Keychain {
         var query = baseQuery(service: service, account: account)
         query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
         SecItemDelete(query as CFDictionary)
-    }
-
-    /// Einmalig: bisher nur lokal gespeicherte Einträge synchronisierbar neu speichern.
-    static func migrateToSynchronizable(services: [String], keepLocal: Set<String> = []) {
-        let flag = "keychain.migratedToSync"
-        guard !UserDefaults.standard.bool(forKey: flag) else { return }
-        for service in services {
-            let query: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: service,
-                kSecAttrSynchronizable as String: false,
-                kSecReturnAttributes as String: true,
-                kSecReturnData as String: true,
-                kSecMatchLimit as String: kSecMatchLimitAll,
-            ]
-            var result: CFTypeRef?
-            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-                  let items = result as? [[String: Any]] else { continue }
-            for item in items {
-                guard let account = item[kSecAttrAccount as String] as? String,
-                      let data = item[kSecValueData as String] as? Data,
-                      !keepLocal.contains("\(service)/\(account)") else { continue }
-                write(data, service: service, account: account)
-            }
-        }
-        UserDefaults.standard.set(true, forKey: flag)
     }
 
     /// Text für die Anzeige: Hat das synchronisierbare Speichern geklappt?

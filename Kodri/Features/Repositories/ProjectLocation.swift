@@ -158,7 +158,7 @@ private struct OpenFolderFlow: ViewModifier {
             do {
                 onOpened(try await work())
             } catch {
-                NotificationCenter.default.post(name: .gitwerkGlobalError, object: error.localizedDescription)
+                NotificationCenter.default.post(name: .kodriGlobalError, object: error.localizedDescription)
             }
         }
     }

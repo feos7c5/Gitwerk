@@ -58,7 +58,7 @@ struct SnapshotContent<Content: View>: View {
 
 struct RepositoriesWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkRepositories", intent: OverviewConfiguration.self,
+        AppIntentConfiguration(kind: "KodriRepositories", intent: OverviewConfiguration.self,
                                provider: SnapshotProvider<OverviewConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -80,7 +80,7 @@ struct RepositoriesWidget: Widget {
 
 struct SingleRepositoryWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkRepository", intent: RepositoryConfiguration.self,
+        AppIntentConfiguration(kind: "KodriRepository", intent: RepositoryConfiguration.self,
                                provider: SnapshotProvider<RepositoryConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -101,7 +101,7 @@ struct SingleRepositoryWidget: Widget {
 
 struct ActivityWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkActivity", intent: ActivityConfigurationIntent.self,
+        AppIntentConfiguration(kind: "KodriActivity", intent: ActivityConfigurationIntent.self,
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -121,7 +121,7 @@ struct ActivityWidget: Widget {
 
 struct StatsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkStats", intent: ActivityConfigurationIntent.self,
+        AppIntentConfiguration(kind: "KodriStats", intent: ActivityConfigurationIntent.self,
                                provider: SnapshotProvider<ActivityConfigurationIntent>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -141,7 +141,7 @@ struct StatsWidget: Widget {
 
 struct CommitsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkCommits", intent: CommitsConfiguration.self,
+        AppIntentConfiguration(kind: "KodriCommits", intent: CommitsConfiguration.self,
                                provider: SnapshotProvider<CommitsConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -159,7 +159,7 @@ struct CommitsWidget: Widget {
 
 struct TeamWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkTeam", intent: TeamConfiguration.self,
+        AppIntentConfiguration(kind: "KodriTeam", intent: TeamConfiguration.self,
                                provider: SnapshotProvider<TeamConfiguration>()) { entry in
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
@@ -225,7 +225,7 @@ struct KodriWidgetBundle: WidgetBundle {
 #if !targetEnvironment(macCatalyst)
 struct LockScreenWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "GitwerkLockScreen", intent: LockScreenConfiguration.self,
+        AppIntentConfiguration(kind: "KodriLockScreen", intent: LockScreenConfiguration.self,
                                provider: SnapshotProvider<LockScreenConfiguration>()) { entry in
             LockScreenView(entry: entry)
                 .containerBackground(.clear, for: .widget)

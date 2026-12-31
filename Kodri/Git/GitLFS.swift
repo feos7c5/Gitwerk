@@ -153,7 +153,7 @@ enum GitLFS {
         let objects = allLocalObjects(gitDirectory: gitDirectory)
         guard !objects.isEmpty, let endpoint = endpoint(forRemote: remoteURL, configured: configuredEndpoint) else { return }
 
-        let uploadedFile = gitDirectory.appendingPathComponent("lfs/gitwerk-uploaded")
+        let uploadedFile = gitDirectory.appendingPathComponent("lfs/kodri-uploaded")
         let uploadedText: String = (try? String(contentsOf: uploadedFile, encoding: .utf8)) ?? ""
         var uploaded: Set<String> = Set(uploadedText.split(separator: "\n").map { String($0) })
         let pending = objects.filter { !uploaded.contains($0.oid) }

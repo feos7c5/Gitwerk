@@ -138,7 +138,7 @@ extension GitRepository {
 // MARK: - Automatische Sicherungen
 
 extension GitRepository {
-    private static let snapshotPrefix = "refs/gitwerk/snapshots/"
+    private static let snapshotPrefix = "refs/kodri/snapshots/"
     private static let maxSnapshots = 40
     private static let maxSnapshotFile = 10_000_000
 

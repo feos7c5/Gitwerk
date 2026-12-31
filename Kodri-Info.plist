@@ -14,10 +14,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>de.gitwerk.app</string>
+			<string>de.kodri.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>gitwerk</string>
+				<string>kodri</string>
 			</array>
 		</dict>
 	</array>
@@ -32,12 +32,12 @@
 	<string>Kodri sucht Geräte in der Nähe, um Repositories direkt und ohne Internet auszutauschen.</string>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_gitwerk._tcp</string>
-		<string>_gitwerk._udp</string>
+		<string>_kodri._tcp</string>
+		<string>_kodri._udp</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>de.gitwerk.refresh</string>
+		<string>de.kodri.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

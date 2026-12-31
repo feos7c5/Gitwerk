@@ -106,14 +106,14 @@ struct WidgetSnapshot: Codable, Equatable {
 
     // MARK: Links in die App
 
-    /// gitwerk://repo/<Name>?section=changes|history|team
+    /// kodri://repo/<Name>?section=changes|history|team
     static func link(repository: String, section: String? = nil) -> URL {
         var components = URLComponents()
-        components.scheme = "gitwerk"
+        components.scheme = "kodri"
         components.host = "repo"
         components.path = "/" + repository
         if let section { components.queryItems = [URLQueryItem(name: "section", value: section)] }
-        return components.url ?? URL(string: "gitwerk://open")!
+        return components.url ?? URL(string: "kodri://open")!
     }
 }
 

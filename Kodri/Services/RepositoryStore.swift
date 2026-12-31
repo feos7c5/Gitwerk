@@ -147,7 +147,7 @@ final class RepositoryStore {
         await refresh()
     }
 
-    /// Verarbeitet gitwerk://repo/<Name>?section=… und gitwerk://fetch-all.
+    /// Verarbeitet kodri://repo/<Name>?section=… und kodri://fetch-all.
     func handle(url: URL) {
         if url.isFileURL {
             // Per AirDrop oder „Öffnen in …“ erhaltenes Repository-Archiv
@@ -162,7 +162,7 @@ final class RepositoryStore {
             }
             return
         }
-        guard url.scheme == "gitwerk" else { return }
+        guard url.scheme == "kodri" else { return }
         if url.host == "fetch-all" {
             Task { await fetchAllRepositories() }
             return

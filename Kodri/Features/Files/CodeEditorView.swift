@@ -69,8 +69,8 @@ struct CodeComparison: Equatable {
 final class CodeEditorProxy {
     fileprivate weak var webView: WKWebView?
 
-    func nextChange() { webView?.evaluateJavaScript("window.gitwerk.nextChange()") }
-    func previousChange() { webView?.evaluateJavaScript("window.gitwerk.previousChange()") }
+    func nextChange() { webView?.evaluateJavaScript("window.kodri.nextChange()") }
+    func previousChange() { webView?.evaluateJavaScript("window.kodri.previousChange()") }
 }
 
 struct CodeEditorView: UIViewRepresentable {
@@ -121,7 +121,7 @@ struct CodeEditorView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(WeakScriptHandler(context.coordinator), name: "gitwerk")
+        configuration.userContentController.add(WeakScriptHandler(context.coordinator), name: "kodri")
         configuration.userContentController.addScriptMessageHandler(
             AssistantRequestHandler(context.coordinator), contentWorld: .page, name: "assistant")
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -153,7 +153,7 @@ struct CodeEditorView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "gitwerk")
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "kodri")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "assistant", contentWorld: .page)
         coordinator.stopAssistant()
     }
@@ -197,7 +197,7 @@ struct CodeEditorView: UIViewRepresentable {
                 let comparison = wantedContent.comparison
                 var mode = "off"
                 if let comparison { mode = comparison.isSplit ? "split" : "unified" }
-                call("await window.gitwerk.setComparison(mode, original)",
+                call("await window.kodri.setComparison(mode, original)",
                      ["mode": mode, "original": (comparison?.original ?? "").withPlainLineEndings])
             }
             if wantedContent.text != sentContent?.text {
@@ -211,7 +211,7 @@ struct CodeEditorView: UIViewRepresentable {
                     ["from": hunk.from, "to": hunk.to, "label": hunk.label, "color": hunk.color]
                 }
             }
-            call("window.gitwerk.show({text, added, blameHunks, reveal})",
+            call("window.kodri.show({text, added, blameHunks, reveal})",
                  ["text": plainText, "added": annotations.addedLines, "blameHunks": hunks,
                   "reveal": annotations.revealsChange])
             sentContent = wantedContent
@@ -228,7 +228,7 @@ struct CodeEditorView: UIViewRepresentable {
                 let engine = await CodeAssistant.shared.prepare(location, text: text)
                 guard let self, !Task.isCancelled else { return }
                 self.engine = engine
-                self.call("window.gitwerk.setAssistant(mode)", ["mode": engine?.mode ?? "none"])
+                self.call("window.kodri.setAssistant(mode)", ["mode": engine?.mode ?? "none"])
                 if engine != nil { self.assistantTask = nil }
             }
         }
@@ -244,7 +244,7 @@ struct CodeEditorView: UIViewRepresentable {
             // Motor wurde entladen (Speicher knapp oder andere Sprache geöffnet): neu laden.
             if !CodeAssistant.shared.isLoaded(engine), self.engine != nil {
                 self.engine = nil
-                call("window.gitwerk.setAssistant(mode)", ["mode": "none"])
+                call("window.kodri.setAssistant(mode)", ["mode": "none"])
                 startAssistant()
             }
             return nil
@@ -253,12 +253,12 @@ struct CodeEditorView: UIViewRepresentable {
         private func push(_ options: Options) {
             let languageChanged = options.fileName != sentOptions?.fileName
             sentOptions = options
-            call("window.gitwerk.setOptions({fontSize, wrap, dark, readOnly, page, colors, accent})",
+            call("window.kodri.setOptions({fontSize, wrap, dark, readOnly, page, colors, accent})",
                  ["fontSize": options.fontSize, "wrap": options.wrapLines, "dark": options.isDark,
                   "readOnly": !options.isEditable, "page": pageColor(isDark: options.isDark),
                   "colors": options.showsColors, "accent": Self.accentColor])
             if languageChanged {
-                call("await window.gitwerk.setLanguage(name)", ["name": options.fileName])
+                call("await window.kodri.setLanguage(name)", ["name": options.fileName])
             }
         }
 

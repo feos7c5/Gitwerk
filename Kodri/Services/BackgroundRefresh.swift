@@ -6,7 +6,7 @@ import Foundation
 /// Holt im Hintergrund regelmäßig Neuigkeiten und meldet sie (siehe `ProjectNotifications`).
 /// iOS entscheidet selbst, wann und wie oft die App im Hintergrund laufen darf (meist einige Male am Tag).
 enum BackgroundRefresh {
-    static let identifier = "de.gitwerk.refresh"
+    static let identifier = "de.kodri.refresh"
 
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: "backgroundFetch") }
 
@@ -54,7 +54,7 @@ enum BackgroundRefresh {
             let encoded = result.name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? result.name
             guard ProjectNotifications.isOn(.commits), !ProjectNotifications.isMuted(result.name) else { continue }
             Notifier.post(title: text, subtitle: result.name, body: "Auf dem Server\(branch)",
-                          info: ["link": "gitwerk://repo/\(encoded)"],
+                          info: ["link": "kodri://repo/\(encoded)"],
                           identifier: "fetch-\(result.name)")
         }
         UserDefaults.standard.set(Date(), forKey: "lastBackgroundFetch")

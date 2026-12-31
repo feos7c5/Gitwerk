@@ -5,10 +5,10 @@ import libgit2
 /// und welche Ziele bei jedem Push automatisch mitgesichert werden.
 /// Gespeichert wird beides in der Konfiguration des jeweiligen Repositories.
 extension GitRepository {
-    static let syncTargetKey = "gitwerk.synctarget"
+    static let syncTargetKey = "kodri.synctarget"
 
     private static func mirrorKey(_ remote: String) -> String {
-        "remote.\(remote).gitwerkmirror"
+        "remote.\(remote).kodrimirror"
     }
 
     /// Das gewählte Haupt-Ziel – nur, wenn es das Remote noch gibt.

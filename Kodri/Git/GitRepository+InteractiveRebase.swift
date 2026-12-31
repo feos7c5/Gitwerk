@@ -94,9 +94,9 @@ private struct InteractiveRebaseState: Codable {
 }
 
 extension GitRepository {
-    static let rebaseBackupReference = "refs/gitwerk/rebase-backup"
+    static let rebaseBackupReference = "refs/kodri/rebase-backup"
 
-    private var interactiveStateURL: URL { gitDirectory.appendingPathComponent("gitwerk-rebase.json") }
+    private var interactiveStateURL: URL { gitDirectory.appendingPathComponent("kodri-rebase.json") }
 
     private func loadInteractiveState() -> InteractiveRebaseState? {
         guard let data = try? Data(contentsOf: interactiveStateURL) else { return nil }

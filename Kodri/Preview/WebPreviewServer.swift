@@ -7,7 +7,7 @@ final class WebPreviewServer: @unchecked Sendable {
     let root: URL
     private(set) var port: UInt16 = 0
     private var listener: NWListener?
-    private let queue = DispatchQueue(label: "de.gitwerk.preview")
+    private let queue = DispatchQueue(label: "de.kodri.preview")
     private var cachedVersion: (date: Date, value: Int)?
 
     init(root: URL) {
@@ -96,7 +96,7 @@ final class WebPreviewServer: @unchecked Sendable {
         let rawPath = String(parts[1]).components(separatedBy: "?").first ?? "/"
         let path = rawPath.removingPercentEncoding ?? rawPath
 
-        if path == "/__gitwerk/version" {
+        if path == "/__kodri/version" {
             send(status: "200 OK", type: "text/plain", body: Data(String(version()).utf8), on: connection, cache: false)
             return
         }
@@ -192,7 +192,7 @@ final class WebPreviewServer: @unchecked Sendable {
       let known = null;
       async function check() {
         try {
-          const response = await fetch('/__gitwerk/version', { cache: 'no-store' });
+          const response = await fetch('/__kodri/version', { cache: 'no-store' });
           const value = await response.text();
           if (known !== null && value !== known) { location.reload(); return; }
           known = value;

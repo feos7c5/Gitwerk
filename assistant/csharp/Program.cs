@@ -13,7 +13,7 @@ Console.WriteLine("ready");
 
 public static partial class Assistant
 {
-    private const string GlobalUsings = "GlobalUsings.gitwerk.cs";
+    private const string GlobalUsings = "GlobalUsings.kodri.cs";
     private const int MaxItems = 150;
 
     private static readonly List<MetadataReference> references = [];

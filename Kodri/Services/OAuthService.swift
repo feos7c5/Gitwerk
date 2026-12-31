@@ -24,15 +24,15 @@ enum OAuthKind: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Wo man die OAuth-App registriert (Callback: gitwerk://oauth-callback).
+    /// Wo man die OAuth-App registriert (Callback: kodri://oauth-callback).
     var registrationHint: String {
         switch self {
         case .github:
             "GitHub → Settings → Developer settings → OAuth Apps → New OAuth App. „Enable Device Flow“ aktivieren. Die Client-ID hier eintragen."
         case .gitlab:
-            "GitLab → Preferences → Applications. Redirect-URI: gitwerk://oauth-callback, „Confidential“ deaktivieren, Scopes: api, read_repository, write_repository, read_user."
+            "GitLab → Preferences → Applications. Redirect-URI: kodri://oauth-callback, „Confidential“ deaktivieren, Scopes: api, read_repository, write_repository, read_user."
         case .gitea:
-            "Codeberg/Forgejo/Gitea → Einstellungen → Anwendungen → OAuth2-Anwendung. Redirect-URI: gitwerk://oauth-callback, „Vertraulicher Client“ deaktivieren."
+            "Codeberg/Forgejo/Gitea → Einstellungen → Anwendungen → OAuth2-Anwendung. Redirect-URI: kodri://oauth-callback, „Vertraulicher Client“ deaktivieren."
         }
     }
 }
@@ -60,8 +60,8 @@ struct DeviceCode: Sendable {
 }
 
 enum OAuthService {
-    static let redirectURI = "gitwerk://oauth-callback"
-    static let callbackScheme = "gitwerk"
+    static let redirectURI = "kodri://oauth-callback"
+    static let callbackScheme = "kodri"
 
     // MARK: Client-IDs (in den Einstellungen änderbar)
 
@@ -84,7 +84,7 @@ enum OAuthService {
 
     // MARK: Token-Speicher
 
-    private static let service = "de.gitwerk.oauth"
+    private static let service = "de.kodri.oauth"
 
     static func loadToken(for accountID: UUID) -> OAuthToken? {
         guard let data = Keychain.read(service: service, account: accountID.uuidString) else { return nil }

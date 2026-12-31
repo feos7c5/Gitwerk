@@ -4,7 +4,7 @@ import WebKit
 /// Liest die Vorschlags-Motoren aus der Datei `assistant.pack` und liefert sie Web-Ansichten unter einer eigenen Adresse.
 /// Aufbau: 8 Byte Länge des Verzeichnisses, Verzeichnis als JSON { Pfad: [Beginn, Länge] }, danach die Inhalte.
 final class AssistantPack: NSObject, WKURLSchemeHandler {
-    static let scheme = "gitwerk-assistant"
+    static let scheme = "kodri-assistant"
 
     private let data: Data
     private let index: [String: [Int]]

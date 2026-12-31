@@ -7,8 +7,8 @@ import WidgetKit
 /// Kontrollzentrum: Alle Repositories fetchen (öffnet Kodri und startet den Vorgang mit Live-Aktivität).
 struct FetchAllControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "de.gitwerk.control.fetchAll") {
-            ControlWidgetButton(action: OpenURLIntent(URL(string: "gitwerk://fetch-all")!)) {
+        StaticControlConfiguration(kind: "de.kodri.control.fetchAll") {
+            ControlWidgetButton(action: OpenURLIntent(URL(string: "kodri://fetch-all")!)) {
                 Label("Alle fetchen", systemImage: "arrow.triangle.2.circlepath")
             }
         }
@@ -20,8 +20,8 @@ struct FetchAllControl: ControlWidget {
 /// Kontrollzentrum: Kodri öffnen.
 struct OpenKodriControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "de.gitwerk.control.open") {
-            ControlWidgetButton(action: OpenURLIntent(URL(string: "gitwerk://open")!)) {
+        StaticControlConfiguration(kind: "de.kodri.control.open") {
+            ControlWidgetButton(action: OpenURLIntent(URL(string: "kodri://open")!)) {
                 Label("Kodri", systemImage: "arrow.triangle.branch")
             }
         }

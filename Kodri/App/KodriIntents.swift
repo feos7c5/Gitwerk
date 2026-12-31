@@ -24,7 +24,7 @@ enum RepositoryLocator {
             return documentsRoot
         }
         try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
-        // Einmalige Migration aus dem Dokumentordner.
+        // War die App vorher ohne App Group signiert, liegen die Projekte noch im Dokumentordner.
         if let items = try? fm.contentsOfDirectory(at: documentsRoot, includingPropertiesForKeys: nil) {
             for item in items where !fm.fileExists(atPath: shared.appendingPathComponent(item.lastPathComponent).path) {
                 try? fm.moveItem(at: item, to: shared.appendingPathComponent(item.lastPathComponent))

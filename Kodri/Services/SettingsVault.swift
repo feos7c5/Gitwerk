@@ -8,18 +8,18 @@ import Security
 /// Neuinstallation aber die Liste, zu welchem Server sie gehören – Konten müssten neu verbunden werden.
 /// Voraussetzung: Die App wird wieder mit demselben Apple-Account signiert (gleiche Team-ID).
 enum SettingsVault {
-    private static let service = "de.gitwerk.vault"
+    private static let service = "de.kodri.vault"
     private static let account = "settings"
     /// Schutz gegen Ausreißer: Der Schlüsselbund ist nicht für große Daten gedacht.
     private static let maxBytes = 512 * 1024
 
     /// Einzelne Schlüssel in UserDefaults, die gesichert werden.
     private static let keys: [String] = [
-        "gitwerk.accounts", "gitwerk.knownHosts", "linkedRepositories", "lastRepositoryName",
+        "kodri.accounts", "kodri.knownHosts", "linkedRepositories", "lastRepositoryName",
         "authorName", "authorEmail", "defaultBranch", "editorFontSize", "showHiddenFiles", "wrapLines",
         "fetchOnOpen", "pushAfterCommit", "pullWithRebase", "syntaxColors", "cloneSubmodules",
         "appearance", "confirmPush", "scanSecrets", "autoSnapshots", "notifications.off", "notifications.muted", "signCommits", "signingKeyID", "backgroundFetch",
-        "accent", "projectColors", "liveActivities", "historyGraph", "didOnboard", "lastSeenVersion",
+        "accent", "projectColors", "liveActivities", "historyGraph", "lastSeenVersion",
     ]
     /// Alle Schlüssel mit diesen Anfängen (pro Server bzw. Ordner).
     private static let prefixes: [String] = [

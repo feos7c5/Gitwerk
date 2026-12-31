@@ -31,8 +31,8 @@ enum ReflogDescriber {
             return "Branch gewechselt"
         }
         if message.hasPrefix("reset: moving to ") { return "Zurückgesetzt auf \(shorten(rest(after: "reset: moving to ")))" }
-        if message.hasPrefix("gitwerk: undo") { return "Rückgängig gemacht" }
-        if message.hasPrefix("gitwerk: interactive rebase") || message.hasPrefix("rebase -i") { return "Verlauf bearbeitet (interaktiver Rebase)" }
+        if message.hasPrefix("kodri: undo") { return "Rückgängig gemacht" }
+        if message.hasPrefix("kodri: interactive rebase") || message.hasPrefix("rebase -i") { return "Verlauf bearbeitet (interaktiver Rebase)" }
         if message.hasPrefix("rebase") { return "Rebase" }
         if message.hasPrefix("pull") { return "Pull" }
         if message.hasPrefix("merge ") {
@@ -53,7 +53,7 @@ enum ReflogDescriber {
         if message.hasPrefix("commit (merge)") || message.hasPrefix("merge") { return "arrow.triangle.merge" }
         if message.hasPrefix("commit") { return "checkmark.circle" }
         if message.hasPrefix("checkout") { return "arrow.triangle.branch" }
-        if message.hasPrefix("reset") || message.hasPrefix("gitwerk: undo") { return "arrow.uturn.backward.circle" }
+        if message.hasPrefix("reset") || message.hasPrefix("kodri: undo") { return "arrow.uturn.backward.circle" }
         if message.contains("rebase") { return "arrow.up.and.down.text.horizontal" }
         if message.hasPrefix("pull") { return "arrow.down.circle" }
         if message.hasPrefix("cherry-pick") { return "arrow.right.circle" }
@@ -94,7 +94,7 @@ extension GitRepository {
     }
 
     /// Springt zu einem früheren Stand. Lokale Änderungen werden vorher automatisch als Stash gesichert,
-    /// der aktuelle Stand wird unter `refs/gitwerk/undo-backup` gemerkt – nichts geht verloren.
+    /// der aktuelle Stand wird unter `refs/kodri/undo-backup` gemerkt – nichts geht verloren.
     /// - Returns: true, wenn lokale Änderungen gestasht wurden.
     @discardableResult
     func travel(to sha: String, identity: GitIdentity) throws -> Bool {
@@ -109,7 +109,7 @@ extension GitRepository {
         }
         if !isHeadUnborn, let head = try headCommit() {
             var ref: OpaquePointer?
-            _ = git_reference_create(&ref, pointer, "refs/gitwerk/undo-backup", git_commit_id(head), 1, "gitwerk: undo backup")
+            _ = git_reference_create(&ref, pointer, "refs/kodri/undo-backup", git_commit_id(head), 1, "kodri: undo backup")
             git_reference_free(ref)
             git_commit_free(head)
         }
