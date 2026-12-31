@@ -115,8 +115,6 @@ struct OverviewView: View {
         }
     }
 
-    // MARK: Kacheln
-
     private struct Figure {
         var value: String
         var detail: String
@@ -198,8 +196,6 @@ struct OverviewView: View {
         }
     }
 
-    // MARK: Braucht dich
-
     @ViewBuilder
     private var attention: some View {
         let items = AttentionItem.collect(repositories, feed: feed).filter { !done.contains($0.id) }
@@ -236,7 +232,6 @@ struct OverviewView: View {
 
     private func markDone(_ item: AttentionItem) {
         withAnimation { _ = done.insert(item.id) }
-        // Nur Kennungen behalten, die es noch gibt – sonst wächst die Liste ewig.
         let current = Set(AttentionItem.collect(repositories, feed: feed).map(\.id))
         UserDefaults.standard.set(Array(done.intersection(current)), forKey: "overview.done")
     }
@@ -277,7 +272,6 @@ private struct ProjectDestinationView: View {
         let model = RepositoryModel(url: url)
         switch destination {
         case .pull(_, let remote, _), .issue(_, let remote, _):
-            // Den Dienst sofort kennen, damit die Ansicht laden kann, bevor das Projekt eingelesen ist.
             model.team.configure(remotes: [RemoteInfo(name: "origin", url: remote, pushURL: nil)])
         default: break
         }

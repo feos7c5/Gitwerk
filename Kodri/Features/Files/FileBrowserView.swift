@@ -155,7 +155,6 @@ struct FileBrowserView: View {
                 importFiles(result)
             }
             .dropDestination(for: URL.self) { urls, _ in
-                // iPad: Dateien aus anderen Apps hierher ziehen
                 let target = relativePath
                 Task {
                     await model.importFiles(urls, into: target)
@@ -177,7 +176,6 @@ struct FileBrowserView: View {
 
     private func detailText(for item: FileItem) -> String {
         let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
-        // Noch nicht committet: wann die Datei zuletzt bearbeitet wurde. Sonst: der letzte Commit.
         if model.statusFor(relativePath: item.relativePath) != nil {
             guard let modified = item.modified else { return size }
             return String(localized: "\(size) · bearbeitet \(modified.relativeDescription)")
@@ -237,10 +235,6 @@ struct FileBrowserView: View {
             Button(role: .destructive) { pendingDelete = item } label: { Label("Löschen", systemImage: "trash") }
         }
     }
-
-    // MARK: Aktionen
-
-    // MARK: Suche
 
     static let searchLimit = 300
 

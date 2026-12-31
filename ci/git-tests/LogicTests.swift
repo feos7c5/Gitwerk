@@ -2,8 +2,6 @@ import XCTest
 @testable import KodriCore
 
 final class LogicTests: XCTestCase {
-    // MARK: Suggestions
-
     func testSuggestionReplacesLines() throws {
         let suggestion = try XCTUnwrap(Suggestion.parse("Better:\n```suggestion\nTWO\nTWO AND A HALF\n```\nok?"))
         XCTAssertEqual(try suggestion.apply(to: "one\ntwo\nthree\n", first: 2, last: 2, expected: "two"), "one\nTWO\nTWO AND A HALF\nthree\n")
@@ -20,8 +18,6 @@ final class LogicTests: XCTestCase {
         XCTAssertNil(Suggestion.parse("```swift\nlet a = 1\n```"))
         XCTAssertNil(Suggestion.parse("```suggestion\nnever closed"))
     }
-
-    // MARK: Workflows
 
     func testWorkflowTriggers() {
         XCTAssertNotNil(WorkflowFile(fileName: "a.yml", yaml: "on: workflow_dispatch\njobs:\n"))
@@ -70,8 +66,6 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(workflow.inputs[1].defaultValue, "beta")
         XCTAssertEqual(workflow.inputs[2].defaultValue, "true")
     }
-
-    // MARK: Notifications
 
     private func pull(_ number: Int, by author: String, reviewers: [String] = [], comments: Int = 0) -> ForgePullRequest {
         ForgePullRequest(number: number, title: "PR \(number)", body: "", author: author, state: .open, isDraft: false, sourceBranch: "a",
@@ -126,8 +120,6 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(kinds(entry(), entry([], [issue(5, by: "alex", created: later)])), [], "My own")
         XCTAssertEqual(kinds(entry([], [issue(5, by: "alex", created: earlier)]), entry([], [issue(5, by: "alex", created: earlier, comments: 1)])), [.comment])
     }
-
-    // MARK: Diffs from the server
 
     func testUnifiedDiffLineNumbers() throws {
         let file = UnifiedDiffParser.makeFile(oldPath: "a.txt", newPath: "a.txt", kind: .modified, isBinary: false,

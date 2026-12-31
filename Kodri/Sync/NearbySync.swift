@@ -49,8 +49,6 @@ final class NearbySync: NSObject {
     @ObservationIgnored private var progressObservation: NSKeyValueObservation?
     @ObservationIgnored weak var store: RepositoryStore?
 
-    // MARK: Senden
-
     func startBrowsing() {
         guard browser == nil else { return }
         peers = []
@@ -109,8 +107,6 @@ final class NearbySync: NSObject {
         }
     }
 
-    // MARK: Empfangen
-
     func startReceiving() {
         guard advertiser == nil else { return }
         let advertiser = MCNearbyServiceAdvertiser(peer: myPeer, discoveryInfo: ["app": "kodri"], serviceType: Self.serviceType)
@@ -135,7 +131,6 @@ final class NearbySync: NSObject {
             phase = .failed(String(localized: "Empfang nicht möglich."))
             return
         }
-        // Das System löscht die Datei nach dem Callback – vorher sichern.
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".tar")
         do {
             try FileManager.default.copyItem(at: url, to: copy)
@@ -158,8 +153,6 @@ final class NearbySync: NSObject {
         }
     }
 }
-
-// MARK: - Delegates
 
 extension NearbySync: MCNearbyServiceBrowserDelegate {
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID,
@@ -236,7 +229,6 @@ extension NearbySync: MCSessionDelegate {
 
     nonisolated func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String,
                              fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) {
-        // Datei sofort kopieren, da sie nach Rückkehr aus dem Callback gelöscht werden kann
         var copy: URL?
         if let localURL, error == nil {
             let target = FileManager.default.temporaryDirectory.appendingPathComponent("rx-" + UUID().uuidString + ".tar")

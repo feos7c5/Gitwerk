@@ -23,7 +23,7 @@ final class TeamModel {
 
     @ObservationIgnored private var remoteURL: String?
 
-    var client: ForgeClient? { forge.map(ForgeClient.init(repo:)) }
+    var client: ForgeClient? { forge.map { ForgeClient(repo: $0) } }
 
     /// Ermittelt den Dienst anhand des Remotes „origin“ (oder des ersten Remotes).
     func configure(remotes: [RemoteInfo]) {
@@ -96,12 +96,10 @@ final class TeamModel {
 /// Verfolgt eine CI-Pipeline und zeigt sie als Live-Aktivität auf dem Sperrbildschirm und in der Dynamic Island.
 @MainActor
 enum CIWatcher {
-    private static var tasks: [String: Task<Void, Never>] = [:]
-
-    private static var projects: [String: String] = [:]
+    private static var tasks: [String: (repository: String, task: Task<Void, Never>)] = [:]
 
     static func isWatching(sha: String) -> Bool { tasks[sha] != nil }
-    static func isWatching(repository: String) -> Bool { projects.contains { $0.value == repository && tasks[$0.key] != nil } }
+    static func isWatching(repository: String) -> Bool { tasks.values.contains { $0.repository == repository } }
 
     /// Fragt alle 15 Sekunden den Status ab, bis alle Jobs fertig sind (höchstens 45 Minuten).
     static func watch(repo: ForgeRepo, sha: String, repositoryName: String, delay: Double = 0,
@@ -109,55 +107,43 @@ enum CIWatcher {
         guard tasks[sha] == nil else { return }
         let live = LiveActivityHandle(operation: "CI", repository: repositoryName, symbol: "gearshape.2.fill")
         let client = ForgeClient(repo: repo)
-        projects[sha] = repositoryName
-        tasks[sha] = Task {
+        let task = Task {
+            defer { tasks[sha] = nil }
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             let deadline = Date().addingTimeInterval(45 * 60)
             var lastError: String?
-            while !Task.isCancelled && Date() < deadline {
+            while !Task.isCancelled, Date() < deadline {
                 do {
                     let status = try await client.ciStatus(sha: sha)
                     lastError = nil
                     onUpdate?(status)
-                    let total = status.checks.count
-                    if total > 0, let overall = status.overall {
-                        let running: [String] = status.checks.filter { !$0.status.isFinished }.map(\.name)
-                        var detail: String = overall.label
-                        if !running.isEmpty {
-                            let runningText: String = running.prefix(2).joined(separator: ", ")
-                            detail = String(localized: "\(status.finishedCount)/\(total) fertig · ") + runningText
-                        }
-                        let progress: Double = Double(status.finishedCount) / Double(total)
-                        live.update(detail: detail, progress: progress)
-                        if overall.isFinished {
-                            let failed: [String] = status.checks.filter { $0.status == .failure }.map(\.name)
-                            var finalMessage: String = String(localized: "Alle \(total) Prüfungen erfolgreich")
-                            if !failed.isEmpty {
-                                let failedText: String = failed.prefix(3).joined(separator: ", ")
-                                finalMessage = String(localized: "Fehlgeschlagen: ") + failedText
-                            }
-                            live.finish(message: finalMessage, isError: overall == .failure)
-                            Notifier.post(title: overall == .failure ? String(localized: "Build fehlgeschlagen") : String(localized: "Build erfolgreich"), subtitle: repositoryName,
-                                          body: finalMessage, info: ["link": ProjectNotifications.link(repositoryName, tab: "ci")],
-                                          identifier: "\(repositoryName)-build")
-                            tasks[sha] = nil
-                            return
-                        }
-                    } else {
-                        live.update(detail: String(localized: "Warte auf Start der Pipeline …"), progress: nil)
-                    }
+                    if let result = status.overall, result.isFinished { return finish(status, result, live: live, repository: repositoryName) }
+                    live.update(detail: detail(of: status), progress: status.checks.isEmpty ? nil : Double(status.finishedCount) / Double(status.checks.count))
                 } catch {
                     lastError = error.localizedDescription
                 }
                 try? await Task.sleep(for: .seconds(15))
             }
             live.finish(message: lastError ?? String(localized: "Beobachtung beendet"), isError: lastError != nil)
-            tasks[sha] = nil
         }
+        tasks[sha] = (repositoryName, task)
+    }
+
+    private static func detail(of status: ForgeCIStatus) -> String {
+        guard let overall = status.overall else { return String(localized: "Warte auf Start der Pipeline …") }
+        let running = status.checks.filter { !$0.status.isFinished }.prefix(2).map(\.name).joined(separator: ", ")
+        return running.isEmpty ? overall.label : String(localized: "\(status.finishedCount)/\(status.checks.count) fertig · ") + running
+    }
+
+    private static func finish(_ status: ForgeCIStatus, _ result: CheckStatus, live: LiveActivityHandle, repository: String) {
+        let failed = status.checks.filter { $0.status == .failure }.prefix(3).map(\.name).joined(separator: ", ")
+        let message = failed.isEmpty ? String(localized: "Alle \(status.checks.count) Prüfungen erfolgreich") : String(localized: "Fehlgeschlagen: ") + failed
+        live.finish(message: message, isError: result == .failure)
+        Notifier.post(title: result == .failure ? String(localized: "Build fehlgeschlagen") : String(localized: "Build erfolgreich"), subtitle: repository,
+                      body: message, info: ["link": ProjectNotifications.link(repository, tab: "ci")], identifier: "\(repository)-build")
     }
 
     static func stop(sha: String) {
-        tasks[sha]?.cancel()
-        tasks[sha] = nil
+        tasks[sha]?.task.cancel()
     }
 }

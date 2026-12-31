@@ -110,7 +110,6 @@ struct CleanupView: View {
 
     private func clean() async {
         guard let report else { return }
-        // Von hinten nach vorn: Beim Löschen rutschen die folgenden Stashes nach.
         for item in report.stashes.sorted(by: { $0.stash.index > $1.stash.index }) where stashes.contains(item.stash.index) {
             await model.dropStash(item.stash)
         }

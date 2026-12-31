@@ -77,7 +77,6 @@ extension GitRepository {
         var options = git_repository_init_options()
         try gitCheck(git_repository_init_options_init(&options, UInt32(GIT_REPOSITORY_INIT_OPTIONS_VERSION)), "Init")
         options.flags = UInt32(GIT_REPOSITORY_INIT_MKPATH.rawValue) | UInt32(GIT_REPOSITORY_INIT_BARE.rawValue)
-        // Ohne Angabe wäre es „master“ – ein Klon davon bliebe bei Projekten mit „main“ leer.
         try branch.withCString { name in
             options.initial_head = name
             try gitCheck(git_repository_init_ext(&repo, target.path, &options), String(localized: "Ziel-Repository anlegen"))

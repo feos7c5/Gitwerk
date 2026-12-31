@@ -42,7 +42,6 @@ struct KodriApp: App {
             if phase == .active { LiveActivityHandle.endLeftovers() }
             if phase == .background {
                 BackgroundRefresh.schedule()
-                // Einstellungen für eine spätere Neuinstallation im Schlüsselbund sichern.
                 SettingsVault.backup()
                 Task { await WidgetBridge.finish() }
             }
@@ -55,7 +54,6 @@ struct KodriApp: App {
         }
         #endif
 
-        // iPad: Repositories in eigenen Fenstern nebeneinander öffnen
         WindowGroup("Repository", id: "repository", for: URL.self) { $url in
             if let url {
                 RepositoryView(url: url)
@@ -100,8 +98,6 @@ struct RootView: View {
             .task(id: store.repositories.isEmpty && credentials.accounts.isEmpty) {
                 if !store.repositories.isEmpty || !credentials.accounts.isEmpty { await Notifier.askOnce() }
             }
-            // Erstinstallation: direkt in die App.
-            // Nach einem Update: einmalig „Neu in Kodri …“.
             .onAppear(perform: checkWhatsNew)
             .sheet(item: $whatsNew, onDismiss: { lastSeenVersion = WhatsNew.currentVersion }) { sheet in
                 WhatsNewView(version: sheet.version, items: sheet.items)
@@ -126,7 +122,6 @@ struct RootView: View {
         } else {
             ZStack {
                 if let url = store.openRepository {
-                    // Ein Projekt bringt seine eigene Tab-Leiste mit (Dateien, Änderungen, Verlauf …).
                     RepositoryView(url: url, onClose: closeRepository)
                         .id(url)
                         .transition(.move(edge: .trailing))

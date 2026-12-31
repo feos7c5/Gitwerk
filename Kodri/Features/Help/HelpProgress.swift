@@ -71,7 +71,6 @@ enum HelpLinks {
                 search = match.upperBound..<text.endIndex
                 guard isWholeWord(match, in: text), !taken.contains(where: { $0.overlaps(match) }) else { continue }
                 taken.append(match)
-                // Das eigene Thema belegt seine Stelle, bekommt aber keinen Link.
                 guard topic != excluded else { continue }
                 if let range = Range(match, in: result) {
                     result[range].link = URL(string: "\(scheme)://topic/\(topic.rawValue)")

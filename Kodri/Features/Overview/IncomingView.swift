@@ -121,8 +121,6 @@ struct DiffCount: View {
     }
 }
 
-// MARK: - Rückfrage vor Konflikten
-
 extension View {
     /// Fragt nach, wenn ein Pull oder Merge Konflikte bringen würde.
     func mergeWarning(_ model: RepositoryModel) -> some View { modifier(MergeWarningModifier(model: model)) }

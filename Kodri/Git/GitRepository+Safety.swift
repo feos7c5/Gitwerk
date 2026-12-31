@@ -1,8 +1,6 @@
 import Foundation
 import libgit2
 
-// MARK: - Modelle
-
 /// Was ein Pull oder Merge bringen würde – berechnet, ohne am Projekt etwas zu ändern.
 struct MergePreview: Hashable, Sendable {
     /// Woher die Änderungen kommen, z. B. „origin/main“.
@@ -46,8 +44,6 @@ struct CleanupReport: Sendable {
     var largeFiles: [LargeFile] = []
 }
 
-// MARK: - Vorschau
-
 extension GitRepository {
     /// Vorschau für den Upstream des aktuellen Branches; `nil` ohne Upstream.
     func previewUpstream() throws -> MergePreview? {
@@ -71,7 +67,7 @@ extension GitRepository {
         var baseID = git_oid()
         if git_merge_base(&baseID, pointer, &ourID, &theirID) == 0 {
             preview.files = try diff(from: baseID.hexString, to: theirID.hexString)
-            if git_oid_cmp(&baseID, &ourID) != 0 { preview.conflicts = try conflicts(ours, theirs) }
+            if baseID != ourID { preview.conflicts = try conflicts(ours, theirs) }
         }
         let changed = Set(preview.files.flatMap { [$0.newPath, $0.oldPath] })
         preview.overlaps = try status().map(\.path).filter(changed.contains)
@@ -101,41 +97,29 @@ extension GitRepository {
 
     /// Commits aus `reference`, die HEAD noch nicht hat – neueste zuerst.
     func commits(of reference: String, limit: Int = 200) throws -> [CommitInfo] {
-        try walk(limit: limit) { walker in
+        try commits(.topological, limit: limit) { walker in
             try gitCheck(git_revwalk_push_ref(walker, reference), String(localized: "Verlauf"))
-            if !isHeadUnborn { _ = git_revwalk_hide_head(walker) }
+            _ = git_revwalk_hide_head(walker)
         }
+    }
+
+    /// Commits von HEAD, die in `reference` (z. B. „refs/remotes/origin/main“) fehlen – neueste zuerst.
+    func commitsAhead(of reference: String, limit: Int = 100) throws -> [CommitInfo] {
+        try commitsFromHead(limit: limit, hiding: reference)
     }
 
     /// Commits seit einem Tag (ohne Tag: alle bis `limit`).
     func commits(sinceTag tag: String?, limit: Int = 500) throws -> [CommitInfo] {
-        guard !isHeadUnborn else { return [] }
-        return try walk(limit: limit) { walker in
-            try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-            if let tag { _ = git_revwalk_hide_ref(walker, "refs/tags/\(tag)") }
-        }
+        try commitsFromHead(limit: limit, hiding: tag.map { "refs/tags/\($0)" })
     }
 
-    private func walk(limit: Int, _ configure: (OpaquePointer) throws -> Void) throws -> [CommitInfo] {
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { return [] }
-        defer { git_revwalk_free(walker) }
-        git_revwalk_sorting(walker, UInt32(GIT_SORT_TOPOLOGICAL.rawValue) | UInt32(GIT_SORT_TIME.rawValue))
-        try configure(walker)
-        var result: [CommitInfo] = []
-        var oid = git_oid()
-        while result.count < limit, git_revwalk_next(&oid, walker) == 0 {
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
-            result.append(Self.makeCommitInfo(commit))
-            git_commit_free(commit)
+    private func commitsFromHead(limit: Int, hiding reference: String?) throws -> [CommitInfo] {
+        try commits(reference == nil ? .newest : .topological, limit: limit) { walker in
+            try Self.fromHead(walker)
+            if let reference { _ = git_revwalk_hide_ref(walker, reference) }
         }
-        return result
     }
 }
-
-// MARK: - Automatische Sicherungen
 
 extension GitRepository {
     private static let snapshotPrefix = "refs/kodri/snapshots/"
@@ -144,7 +128,7 @@ extension GitRepository {
 
     /// Sicherung vor einer Aktion, die Dateien überschreibt. Darf die Aktion selbst nie verhindern.
     func protectWork(_ reason: String) {
-        guard (UserDefaults.standard.object(forKey: "autoSnapshots") as? Bool) ?? true else { return }
+        guard UserDefaults.standard.isOn("autoSnapshots") else { return }
         _ = try? createSnapshot(reason: reason)
     }
 
@@ -194,10 +178,9 @@ extension GitRepository {
 
         var treeID = git_oid()
         try gitCheck(git_index_write_tree_to(&treeID, index, pointer), String(localized: "Sicherung"))
-        // Nichts Neues seit der letzten Sicherung?
         if let last = snapshots().first, let commit = try? lookupCommit(last.sha) {
             defer { git_commit_free(commit) }
-            if let known = git_commit_tree_id(commit), git_oid_cmp(known, &treeID) == 0 { return false }
+            if git_commit_tree_id(commit)?.pointee == treeID { return false }
         }
         var treeOut: OpaquePointer?
         try gitCheck(git_tree_lookup(&treeOut, pointer, &treeID), String(localized: "Sicherung"))
@@ -251,18 +234,13 @@ extension GitRepository {
         try createSnapshot(reason: String(localized: "Vor dem Wiederherstellen"))
         let commit = try lookupCommit(snapshot.sha)
         defer { git_commit_free(commit) }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Wiederherstellen"))
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue) | UInt32(GIT_CHECKOUT_DONT_UPDATE_INDEX.rawValue)
-            | UInt32(GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH.rawValue)
+        var options = try checkoutOptions(GIT_CHECKOUT_FORCE, GIT_CHECKOUT_DONT_UPDATE_INDEX, GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH)
         try withGitStrArray(paths) { spec in
             options.paths = spec
             try gitCheck(git_checkout_tree(pointer, commit, &options), String(localized: "Wiederherstellen"))
         }
     }
 }
-
-// MARK: - Aufräumen
 
 extension GitRepository {
     /// Namen, die nie zum Löschen vorgeschlagen werden.
@@ -329,7 +307,7 @@ extension GitRepository {
     /// Sucht die Pfade zu Blob-IDs im Verlauf. Jeder Ordnerstand wird nur einmal gelesen.
     private func paths(of wanted: Set<String>) -> [String: String] {
         var found: [String: String] = [:]
-        guard !wanted.isEmpty, !isHeadUnborn else { return found }
+        guard !wanted.isEmpty else { return found }
         var seen = Set<String>()
 
         func visit(_ id: UnsafePointer<git_oid>, _ prefix: String) {
@@ -351,16 +329,9 @@ extension GitRepository {
             }
         }
 
-        var walkerOut: OpaquePointer?
-        guard git_revwalk_new(&walkerOut, pointer) == 0, let walker = walkerOut else { return found }
-        defer { git_revwalk_free(walker) }
-        _ = git_revwalk_push_glob(walker, "refs/*")
-        var oid = git_oid()
-        while found.count < wanted.count, seen.count < 100_000, git_revwalk_next(&oid, walker) == 0 {
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
+        try? walk(from: { _ = git_revwalk_push_glob($0, "refs/*") }) { commit in
             if let tree = git_commit_tree_id(commit) { visit(tree, "") }
-            git_commit_free(commit)
+            return found.count < wanted.count && seen.count < 100_000
         }
         return found
     }

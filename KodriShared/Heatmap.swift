@@ -13,7 +13,6 @@ struct Heatmap: View {
         GeometryReader { proxy in
             let cell = max((proxy.size.height - 6 * spacing) / 7, 1)
             let weeks = min(max(Int((proxy.size.width + spacing) / (cell + spacing)), 1), WidgetSnapshot.Activity.length / 7)
-            // Rest gleichmäßig verteilen, damit die Fläche ganz gefüllt ist.
             let gap = weeks > 1 ? (proxy.size.width - CGFloat(weeks) * cell) / CGFloat(weeks - 1) : 0
             let step = cell + min(gap, spacing * 1.8)
             let peak = max(counts.recent(days: weeks * 7).max() ?? 0, 1)

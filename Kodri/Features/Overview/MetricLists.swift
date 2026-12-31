@@ -85,8 +85,6 @@ struct CommitListView: View {
     }
 }
 
-// MARK: - Zeilen
-
 struct IssueLink: View {
     let item: Located<ForgeIssue>
     let showsProject: Bool

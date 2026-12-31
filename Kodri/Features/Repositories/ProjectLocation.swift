@@ -1,8 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Speicherort wählen (Klonen & Neu)
-
 /// „Wo soll das Projekt auf diesem Gerät liegen?“ – in Kodri oder in einem eigenen Ordner.
 struct StorageLocationSection: View {
     @Binding var location: StorageLocation
@@ -68,8 +66,6 @@ struct StorageLocationSection: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
-
-// MARK: - Vorhandenen Ordner öffnen
 
 extension View {
     /// „Vorhandenen Ordner öffnen …“: verknüpft ein Projekt, richtet Git in einem normalen Ordner ein
@@ -157,8 +153,6 @@ private struct OpenFolderFlow: ViewModifier {
         }
     }
 }
-
-// MARK: - Kennzeichnung verknüpfter Projekte
 
 /// Kleiner Hinweis „🔗 iCloud Drive“ bei Projekten in eigenen Ordnern.
 struct LinkedPlaceLabel: View {

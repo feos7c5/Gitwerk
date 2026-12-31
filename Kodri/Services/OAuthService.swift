@@ -44,13 +44,10 @@ enum OAuthService {
     static let redirectURI = "kodri://oauth-callback"
     static let callbackScheme = "kodri"
 
-    // MARK: Client-IDs (in den Einstellungen änderbar)
-
     /// Eigene Client-ID (Erweitert) oder die in Kodri eingebaute.
     static func clientID(for kind: OAuthKind, host: String) -> String {
-        let custom = UserDefaults.standard.string(forKey: "oauth.client.\(kind.rawValue).\(host.lowercased())") ?? ""
-        if !custom.isEmpty { return custom }
-        return OAuthDefaults.builtInClientID(for: kind, host: host.lowercased()) ?? ""
+        let custom = customClientID(for: kind, host: host)
+        return !custom.isEmpty ? custom : OAuthDefaults.builtInClientID(for: kind, host: host.lowercased()) ?? ""
     }
 
     /// Nur die selbst eingetragene Client-ID.
@@ -62,8 +59,6 @@ enum OAuthService {
         UserDefaults.standard.set(value.trimmingCharacters(in: .whitespacesAndNewlines),
                                   forKey: "oauth.client.\(kind.rawValue).\(host.lowercased())")
     }
-
-    // MARK: Token-Speicher
 
     private static let service = "de.kodri.oauth"
 
@@ -83,16 +78,18 @@ enum OAuthService {
     }
 
     /// Liefert ein gültiges Token, erneuert es bei Bedarf (synchron, nicht auf dem Main-Thread aufrufen).
+    /// Der Server nimmt jedes Refresh-Token nur einmal an, deshalb erneuert immer nur ein Aufruf, die anderen warten auf sein Ergebnis.
     static func validToken(for accountID: UUID) -> OAuthToken? {
-        guard var token = loadToken(for: accountID) else { return nil }
-        if token.isExpired, let refreshed = try? refreshSync(token) {
-            token = refreshed
-            saveToken(token, for: accountID)
+        guard let token = loadToken(for: accountID), token.isExpired else { return loadToken(for: accountID) }
+        return refreshLock.withLock {
+            guard let current = loadToken(for: accountID), current.isExpired else { return loadToken(for: accountID) }
+            guard let refreshed = try? refreshSync(current) else { return current }
+            saveToken(refreshed, for: accountID)
+            return refreshed
         }
-        return token
     }
 
-    // MARK: GitHub Device Flow
+    private static let refreshLock = NSLock()
 
     static func githubDeviceCode(clientID: String) async throws -> DeviceCode {
         let json = try await postForm("https://github.com/login/device/code",
@@ -144,8 +141,6 @@ enum OAuthService {
         guard !clientID.isEmpty else { return false }
         return kind != .github || clientSecret(for: kind, clientID: clientID) != nil
     }
-
-    // MARK: Authorization Code + PKCE (GitHub, GitLab, Gitea/Forgejo/Codeberg)
 
     struct PKCERequest: Sendable {
         let url: URL
@@ -204,10 +199,6 @@ enum OAuthService {
 
     static func refreshSync(_ token: OAuthToken) throws -> OAuthToken {
         guard let refresh = token.refreshToken else { throw GitError(String(localized: "Kein Refresh-Token.")) }
-        var request = URLRequest(url: URL(string: tokenURL(kind: token.kind, host: token.host))!)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var fields: [String: String] = [
             "client_id": token.clientID,
             "refresh_token": refresh,
@@ -215,8 +206,7 @@ enum OAuthService {
             "redirect_uri": redirectURI,
         ]
         if let secret = clientSecret(for: token.kind, clientID: token.clientID) { fields["client_secret"] = secret }
-        request.httpBody = formBody(fields)
-        let (data, _) = try HTTP.send(request, timeout: 30)
+        let (data, _) = try HTTP.send(formRequest(tokenURL(kind: token.kind, host: token.host), fields), timeout: 30)
         let json = ((try JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:]
         var refreshed = try self.token(from: json, kind: token.kind, host: token.host, clientID: token.clientID)
         if refreshed.refreshToken == nil { refreshed.refreshToken = refresh }
@@ -227,8 +217,6 @@ enum OAuthService {
     static func gitUsername(for kind: OAuthKind, login: String) -> String {
         kind == .gitlab ? "oauth2" : login
     }
-
-    // MARK: Helfer
 
     private static func tokenURL(kind: OAuthKind, host: String) -> String {
         switch kind {
@@ -249,14 +237,19 @@ enum OAuthService {
     }
 
     private static func postForm(_ urlString: String, _ fields: [String: String]) async throws -> [String: Any] {
+        let request = try formRequest(urlString, fields)
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return ((try JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:]
+    }
+
+    private static func formRequest(_ urlString: String, _ fields: [String: String]) throws -> URLRequest {
         guard let url = URL(string: urlString) else { throw GitError(String(localized: "Ungültige Adresse.")) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = formBody(fields)
-        let (data, _) = try await URLSession.shared.data(for: request)
-        return ((try JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:]
+        return request
     }
 
     private static func formBody(_ fields: [String: String]) -> Data {

@@ -122,7 +122,6 @@ struct StartBuildView: View {
         do {
             try await client.startBuild(workflow, branch: branch, inputs: values.filter { !$0.value.isEmpty })
             _ = await Notifier.requestAuthorization()
-            // Der neue Lauf taucht erst nach ein paar Sekunden in der Liste auf.
             CIWatcher.watch(repo: client.repo, sha: branch, repositoryName: projectName, delay: 20)
             onStarted()
             dismiss()

@@ -108,7 +108,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     completionHandler: @escaping (Error?) -> Void) -> Progress {
         do {
             guard let url = FileIdentityIndex.shared.url(for: identifier) else {
-                completionHandler(nil) // bereits weg
+                completionHandler(nil)
                 return Progress()
             }
             try fileManager.removeItem(at: url)

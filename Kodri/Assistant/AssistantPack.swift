@@ -11,7 +11,6 @@ final class AssistantPack: NSObject, WKURLSchemeHandler {
     private let start: Int
 
     init?(url: URL) {
-        // Nur eingeblendet, nicht in den Speicher geladen: Die Datei ist rund 90 MB groß.
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count > 8 else { return nil }
         let length = data.prefix(8).reversed().reduce(0) { $0 << 8 | Int($1) }
         guard length > 0, length < data.count - 8,

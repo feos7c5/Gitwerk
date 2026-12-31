@@ -21,7 +21,6 @@ enum RepositoryArchive {
         let fm = FileManager.default
         let staging = fm.temporaryDirectory.appendingPathComponent("Import-" + UUID().uuidString, isDirectory: true)
         let topLevel = try TarArchive.extract(archive, to: staging)
-        // Erwartet wird genau ein Ordner mit .git darin – oder .git direkt im Archiv.
         if topLevel.contains(".git") {
             let name = archive.deletingPathExtension().lastPathComponent
             let wrapped = staging.appendingPathComponent(name, isDirectory: true)
@@ -55,7 +54,6 @@ extension RepositoryStore {
             let existing = root.appendingPathComponent(name, isDirectory: true)
 
             if fm.fileExists(atPath: existing.path), GitRepository.isRepository(existing) {
-                // Kopie dauerhaft ablegen, damit der Remote erreichbar bleibt
                 let mirrors = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                     .appendingPathComponent("Mirrors", isDirectory: true)
                 try fm.createDirectory(at: mirrors, withIntermediateDirectories: true)

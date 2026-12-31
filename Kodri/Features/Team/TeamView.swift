@@ -120,7 +120,6 @@ struct TeamView: View {
             .onChange(of: model.remotes) { _, remotes in team.configure(remotes: remotes) }
             .task(id: taskKey) {
                 await reload()
-                // CI regelmäßig aktualisieren, solange etwas läuft
                 while tab == .ci, !Task.isCancelled, team.ci?.overall?.isFinished == false {
                     try? await Task.sleep(for: .seconds(10))
                     await team.loadCI(sha: model.commits.first?.id)
@@ -173,8 +172,6 @@ struct TeamView: View {
         }
     }
 
-    // MARK: Pull Requests
-
     @ViewBuilder
     private func pullsSection(_ forge: ForgeRepo) -> some View {
         @Bindable var team = model.team
@@ -206,8 +203,6 @@ struct TeamView: View {
         team.pullFilter == .open ? String(localized: "Keine offenen \(forge.kind.pullRequestName)s.") : String(localized: "Nichts gefunden.")
     }
 
-    // MARK: Issues
-
     @ViewBuilder
     private var issuesSection: some View {
         @Bindable var team = model.team
@@ -233,8 +228,6 @@ struct TeamView: View {
             }
         }
     }
-
-    // MARK: CI
 
     @ViewBuilder
     private func ciSection(_ forge: ForgeRepo) -> some View {
@@ -282,8 +275,6 @@ struct TeamView: View {
         }
     }
 }
-
-// MARK: - Zeilen
 
 struct PullRequestRow: View {
     let pull: ForgePullRequest

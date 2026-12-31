@@ -199,7 +199,6 @@ private struct AccentPicker: View {
                     Circle().stroke(isSelected ? theme.color : Color.clear, lineWidth: 2)
                 }
         }
-        // Mehrere Knöpfe in einer Zeile: ohne eigenen Stil würde ein Tipp alle auslösen.
         .buttonStyle(.plain)
         .accessibilityLabel(theme.label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

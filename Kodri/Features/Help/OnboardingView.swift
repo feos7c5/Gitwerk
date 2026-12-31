@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Neuigkeiten je Version
-
 struct WhatsNewItem: Identifiable {
     let id = UUID()
     let symbol: String

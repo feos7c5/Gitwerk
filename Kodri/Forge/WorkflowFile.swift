@@ -36,7 +36,6 @@ struct WorkflowFile: Identifiable, Hashable, Sendable {
         }) else { return nil }
         let inline = Self.value(lines[trigger].text)
         if !inline.isEmpty {
-            // on: workflow_dispatch  ·  on: [push, workflow_dispatch]
             let names = inline.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             guard names.contains("workflow_dispatch") else { return nil }
             inputs = []

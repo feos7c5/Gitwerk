@@ -20,8 +20,6 @@ struct BuildFile: Identifiable, Hashable, Sendable {
 
 /// Builds starten und ihre Dateien laden.
 extension ForgeClient {
-    private var base: String { repo.kind == .gitlab ? gitlabProject : "repos/\(repo.fullName)" }
-
     /// Workflows mit Startknopf. GitLab und Bitbucket haben genau eine Pipeline, dort ist die Liste leer.
     func startableWorkflows() async throws -> [WorkflowFile] {
         guard !repo.kind.hasSinglePipeline else { return [] }
@@ -41,7 +39,7 @@ extension ForgeClient {
     }
 
     func branchNames() async throws -> [String] {
-        if repo.kind == .bitbucket { return try await bitbucketList("\(bitbucketRepo)/refs/branches?pagelen=100").map { $0.string("name") } }
+        if repo.kind == .bitbucket { return try await bitbucketList("\(base)/refs/branches?pagelen=100").map { $0.string("name") } }
         let path = repo.kind == .gitlab ? "\(base)/repository/branches?per_page=100" : "\(base)/branches?per_page=100&limit=50"
         return try await list(path).map { $0.string("name") }
     }
@@ -57,8 +55,6 @@ extension ForgeClient {
             try await send("\(base)/actions/workflows/\(workflow.fileName)/dispatches", method: "POST", json: json)
         }
     }
-
-    // MARK: Dateien
 
     /// Neueste Dateien zuerst: Releases, danach Ergebnisse einzelner Builds.
     func buildFiles() async throws -> [BuildFile] {
@@ -81,7 +77,6 @@ extension ForgeClient {
                                        origin: title, isRelease: true, source: source))
             }
         }
-        // Nicht jeder Server bietet Build-Ergebnisse an.
         if repo.kind == .gitlab {
             for job in (try? await list("\(base)/jobs?per_page=20&scope[]=success")) ?? [] {
                 let file = job.object("artifacts_file")
@@ -104,19 +99,15 @@ extension ForgeClient {
         var request: URLRequest
         switch file.source {
         case .api(let path):
-            request = try self.request(path, accept: file.isRelease ? "application/octet-stream" : "*/*")
+            request = try await self.request(path, accept: file.isRelease ? "application/octet-stream" : "*/*")
         case .link(let url):
             request = URLRequest(url: url)
-            // Das Token geht nur an den eigenen Server.
-            if url.host == repo.host, let token { request.setValue((repo.kind == .gitea ? "token " : "Bearer ") + token, forHTTPHeaderField: "Authorization") }
+            if url.host == repo.host { request.setValue(await authorization(), forHTTPHeaderField: "Authorization") }
         }
         request.timeoutInterval = 120
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (location, response) = try await URLSession.shared.download(for: request, delegate: DownloadDelegate(progress))
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(code) else {
-            throw ForgeError(status: code, body: (try? Data(contentsOf: location)) ?? Data(), kind: repo.kind, isAuthenticated: isAuthenticated)
-        }
+        try check(response, body: (try? Data(contentsOf: location)) ?? Data())
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Downloads/\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent(file.name.replacingOccurrences(of: "/", with: "-"))

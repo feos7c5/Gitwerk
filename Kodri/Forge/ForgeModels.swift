@@ -25,8 +25,6 @@ enum ForgeKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var hasReleases: Bool { self != .bitbucket }
     /// Eine Pipeline je Projekt statt einzeln startbarer Workflows.
     var hasSinglePipeline: Bool { self == .gitlab || self == .bitbucket }
-    /// Geschlossene Pull Requests lassen sich wieder öffnen.
-    var canReopen: Bool { self != .bitbucket }
 }
 
 /// Ein Repository auf einem Hosting-Dienst.
@@ -42,7 +40,6 @@ struct ForgeRepo: Hashable, Sendable {
     var apiBase: URL {
         switch kind {
         case .github:
-            // Enterprise Cloud mit eigener Adresse (firma.ghe.com) hat wie github.com einen eigenen API-Server.
             host == "github.com" || host.hasSuffix(".ghe.com")
                 ? URL(string: "https://api.\(host)")! : URL(string: "https://\(host)/api/v3")!
         case .gitlab:
@@ -70,7 +67,6 @@ struct ForgeRepo: Hashable, Sendable {
             return nil
         }
         host = host.lowercased()
-        // GitHub-SSH über Port 443 und ähnliche Spezialfälle
         if host == "ssh.github.com" { host = "github.com" }
         if host.hasPrefix("altssh.") { host = String(host.dropFirst("altssh.".count)) }
         while path.hasPrefix("/") { path.removeFirst() }
@@ -157,7 +153,7 @@ struct ForgePullRequest: Identifiable, Codable, Hashable, Sendable {
     let body: String
     let author: String
     let state: ForgeItemState
-    let isDraft: Bool
+    var isDraft: Bool
     let sourceBranch: String
     let targetBranch: String
     let headSHA: String?

@@ -39,8 +39,6 @@ enum WidgetBridge {
         }
     }
 
-    // MARK: Anstoßen
-
     /// Neue Projektliste (Start, Rückkehr zur Liste, Fetch).
     static func publish(_ repositories: [RepositorySummary]) {
         summaries = repositories
@@ -50,11 +48,9 @@ enum WidgetBridge {
     /// Ein geöffnetes Projekt hat sich geändert (Commit, Push, gespeicherte Datei …).
     static func update(url: URL, head: HeadInfo, changes: Int) {
         guard var list = summaries, let index = list.firstIndex(where: { $0.url.standardizedFileURL == url.standardizedFileURL }) else { return }
-        let old = list[index]
-        guard old.head != head || old.changeCount != changes else { return }
-        list[index] = RepositorySummary(url: old.url, name: old.name, head: head, changeCount: changes,
-                                             remoteURL: old.remoteURL, lastModified: old.lastModified,
-                                             isLinked: old.isLinked, place: old.place)
+        guard list[index].head != head || list[index].changeCount != changes else { return }
+        list[index].head = head
+        list[index].changeCount = changes
         summaries = list
         schedule(after: .seconds(1))
     }
@@ -73,8 +69,6 @@ enum WidgetBridge {
         pending?.cancel()
         await refresh()
     }
-
-    // MARK: Zusammenstellen
 
     private static func refresh() async {
         guard let current = summaries else { return }
@@ -96,7 +90,7 @@ enum WidgetBridge {
             let known = cache.entries[url.path]
             let entry = try? await worker.run { () -> Cache.Entry? in
                 let repo = try GitRepository(at: url)
-                let commits = (try? repo.log(limit: 6)) ?? []
+                let commits = try repo.log(limit: 6)
                 let head = commits.first?.id ?? ""
                 if let known, known.head == head, known.day == today, known.identity == identityKey { return nil }
                 return Cache.Entry(head: head, day: today, identity: identityKey,
@@ -148,7 +142,6 @@ enum WidgetBridge {
         var snapshot = WidgetSnapshot(updated: .now, accent: accentPair, repositories: entries, items: Array(items.prefix(60)),
                                       accounts: ProjectFeed.shared.accounts)
         guard snapshot.save() else { return }
-        // iOS begrenzt, wie oft Widgets neu geladen werden – nur bei echten Änderungen anstoßen.
         snapshot.updated = .distantPast
         guard snapshot != lastPublished else { return }
         lastPublished = snapshot

@@ -120,7 +120,6 @@ struct FileEditorView: View {
     }
 
     private func tooLargeContent(_ size: Int64) -> some View {
-        // Teilen gibt es zusätzlich im „Mehr“-Menü der Symbolleiste.
         ContentUnavailableView {
             Label("Große Datei", systemImage: "doc.text.magnifyingglass")
         } description: {
@@ -262,7 +261,6 @@ struct FileEditorView: View {
             return
         }
         let decoded = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
-        // Nicht überschreiben, wenn der Nutzer gerade ungespeicherte Änderungen hat.
         if !isDirty || savedText.isEmpty {
             text = decoded
             savedText = decoded
@@ -292,8 +290,6 @@ struct FileEditorView: View {
         }
     }
 }
-
-// MARK: - Code-Editor
 
 /// UITextView-basierter Editor ohne Autokorrektur, mit Syntax-Highlighting und automatischer Einrückung.
 struct CodeTextView: UIViewRepresentable {
@@ -405,8 +401,6 @@ struct CodeTextView: UIViewRepresentable {
         }
     }
 }
-
-// MARK: - Markdown-Vorschau
 
 /// Einfache, schnelle Markdown-Darstellung (Überschriften, Listen, Code-Blöcke, Inline-Formatierung).
 struct MarkdownPreview: View {

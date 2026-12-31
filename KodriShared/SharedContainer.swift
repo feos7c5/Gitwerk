@@ -49,8 +49,6 @@ enum SharedContainer {
         return keychainGroup != nil && canUseKeychain ? .keychain : .none
     }
 
-    // MARK: Lesen und Schreiben
-
     /// Schreibt in jeden erreichbaren Speicher, damit App und Widget nie aneinander vorbeireden.
     @discardableResult
     static func write(_ data: Data, name: String) -> Bool {
@@ -71,8 +69,6 @@ enum SharedContainer {
     private static func modified(_ url: URL) -> Date {
         (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
-
-    // MARK: Schlüsselbund
 
     /// Entwicklerprofile erlauben alle Gruppen, die mit der Team-ID beginnen („TEAMID.*“).
     private static var keychainGroup: String? {

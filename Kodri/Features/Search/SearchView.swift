@@ -81,7 +81,6 @@ struct SearchView: View {
             results = []
             return
         }
-        // Kurzes Debouncing beim Tippen.
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
 

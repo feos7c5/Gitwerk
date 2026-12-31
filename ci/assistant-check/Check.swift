@@ -1,4 +1,3 @@
-// Loads each completion engine from assistant.pack in a real WKWebView and asks one question.
 import AppKit
 import WebKit
 

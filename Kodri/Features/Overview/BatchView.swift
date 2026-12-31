@@ -139,7 +139,7 @@ struct BatchView: View {
         results = [:]
         let action = self.action, identity = settings.identity, rebase = settings.pullWithRebase
         let name = branch.trimmingCharacters(in: .whitespaces)
-        let scan = (UserDefaults.standard.object(forKey: "scanSecrets") as? Bool) ?? true
+        let scan = UserDefaults.standard.isOn("scanSecrets")
         let worker = GitWorker(label: "batch")
         for repository in store.repositories where selected.contains(repository.url) {
             let url = repository.url
@@ -173,7 +173,7 @@ struct BatchView: View {
                 if preview.needsWarning { return .skipped(String(localized: "Übersprungen, sonst gäbe es Konflikte")) }
             }
             repository.protectWork(String(localized: "Vor dem Pull"))
-            return .done(try repository.pull(identity: identity, rebase: rebase, fetchFirst: false, session: session).message)
+            return .done(try repository.pull(identity: identity, rebase: rebase, session: session).message)
         case .push:
             let head = repository.headInfo()
             if head.ahead == 0, head.upstream != nil { return .done(String(localized: "Nichts zu pushen")) }

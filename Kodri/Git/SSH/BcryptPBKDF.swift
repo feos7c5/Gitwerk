@@ -96,7 +96,6 @@ enum BcryptPBKDF {
             var l = bigEndianWord(out, offset)
             var r = bigEndianWord(out, offset + 4)
             for _ in 0..<64 { cipher.encrypt(&l, &r) }
-            // Little-Endian-Ausgabe pro 32-Bit-Wort (entspricht dem Byte-Tausch in OpenSSH).
             out[offset] = UInt8(truncatingIfNeeded: l)
             out[offset + 1] = UInt8(truncatingIfNeeded: l >> 8)
             out[offset + 2] = UInt8(truncatingIfNeeded: l >> 16)

@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Blame
-
 /// Zeigt für jede Zeile, in welchem Commit und von wem sie zuletzt geändert wurde.
 /// Links steht nur ein schmaler Farbstreifen mit Datum; Antippen einer Zeile zeigt unten den Commit dazu.
 struct BlameView: View {
@@ -93,7 +91,6 @@ struct BlameView: View {
     private func load() async {
         guard isLoading else { return }
         let loaded = await model.blame(path: path)
-        // Blame gilt für den letzten Commit – eigene Änderungen würden die Zeilen verschieben.
         var committed: String?
         if let head = model.commits.first?.id { committed = await model.fileContent(path: path, at: head) }
         text = committed ?? loaded.map(\.content.withoutCarriageReturn).joined(separator: "\n")
@@ -130,8 +127,6 @@ struct BlameView: View {
         return palette[value % palette.count]
     }
 }
-
-// MARK: - Datei-Verlauf
 
 struct FileHistoryView: View {
     @Environment(\.appSettings) private var settings

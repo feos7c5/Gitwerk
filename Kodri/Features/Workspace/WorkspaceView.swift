@@ -47,8 +47,6 @@ struct WorkspaceView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    // MARK: Seitenleiste
-
     private var sidebar: some View {
         List(selection: $selection) {
             if let job = store.cloneJob {
@@ -147,8 +145,6 @@ struct WorkspaceView: View {
         }
     }
 
-    // MARK: Inhalt rechts
-
     @ViewBuilder
     private var detail: some View {
         switch selection {
@@ -171,8 +167,6 @@ struct WorkspaceView: View {
                              onOpenFolder: { showOpenFolder = true })
         }
     }
-
-    // MARK: Blätter, Dialoge, Beobachter
 
     private static let archiveTypes: [UTType] = [UTType(filenameExtension: "tar") ?? .data]
 
@@ -247,12 +241,10 @@ struct WorkspaceView: View {
             }
             .onChange(of: selection) { _, newValue in
                 if case .repository(let url)? = newValue {
-                    // Wird das Fenster schmal, bleibt dasselbe Projekt offen.
                     store.openRepository = url
                 } else {
                     store.openRepository = nil
                 }
-                // Zähler in der Seitenleiste aktualisieren
                 Task { await store.refresh() }
             }
             .onChange(of: store.repositories.map(\.url)) { _, _ in
@@ -274,8 +266,6 @@ struct WorkspaceView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
-
-    // MARK: Aktionen
 
     /// Öffnet ein Projekt – auch eines, das gerade erst geklont wurde und noch nicht in der Liste steht.
     private func open(_ url: URL) {
@@ -327,8 +317,6 @@ struct WorkspaceView: View {
         }
     }
 }
-
-// MARK: - Zeile in der Seitenleiste
 
 struct SidebarRepositoryRow: View {
     let summary: RepositorySummary
@@ -385,8 +373,6 @@ struct SidebarRepositoryRow: View {
         .foregroundStyle(.secondary)
     }
 }
-
-// MARK: - Willkommen, solange es keine Projekte gibt
 
 private struct WorkspaceWelcome: View {
     let onClone: () -> Void

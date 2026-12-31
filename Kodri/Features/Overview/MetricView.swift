@@ -75,13 +75,10 @@ struct MetricView: View {
             .sorted { ($1.count, $0.repository.name) < ($0.count, $1.repository.name) }
     }
 
-    // MARK: Issues
-
     @ViewBuilder
     private var issues: some View {
         let all = feed.issues(in: repositories)
         let projects = distribution(all)
-        // Bei nur einem Projekt wäre die Aufteilung ein Tipp ohne Nutzen.
         if projects.count == 1 {
             Section(projects[0].repository.name) {
                 ForEach(all) { IssueLink(item: $0, showsProject: false) }
@@ -120,8 +117,6 @@ struct MetricView: View {
         }
     }
 
-    // MARK: Pull Requests
-
     @ViewBuilder
     private var pulls: some View {
         let all = feed.pulls(in: repositories)
@@ -153,8 +148,6 @@ struct MetricView: View {
             }
         }
     }
-
-    // MARK: Builds
 
     @ViewBuilder
     private var builds: some View {
@@ -195,8 +188,6 @@ struct MetricView: View {
         }
     }
 
-    // MARK: Commits
-
     private func shares(_ isIncluded: (Int) -> Bool) -> [Share] {
         let days = ProjectFeed.week.filter(isIncluded)
         return repositories
@@ -223,8 +214,6 @@ struct MetricView: View {
             }
         }
     }
-
-    // MARK: Änderungen und Sync
 
     @ViewBuilder
     private var changes: some View {

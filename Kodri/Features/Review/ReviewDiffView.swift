@@ -48,7 +48,6 @@ struct ReviewFileBody: View {
 
     var body: some View {
         Group {
-            // Eigene Zeile für die Aufgabe: An der Gruppe liefe sie für jede Zeile einmal.
             Color.clear
                 .frame(height: 0)
                 .task(id: file) { await colorize() }

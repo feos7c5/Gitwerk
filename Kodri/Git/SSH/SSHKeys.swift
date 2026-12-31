@@ -4,8 +4,6 @@ import LocalAuthentication
 import NIOSSH
 import Security
 
-// MARK: - SSH-URLs
-
 /// Zerlegt `ssh://user@host:port/pfad` und die scp-Form `user@host:pfad`.
 struct SSHURL: Hashable, Sendable {
     let user: String?
@@ -27,7 +25,6 @@ struct SSHURL: Hashable, Sendable {
             self.path = path
             return
         }
-        // scp-Form: [user@]host:pfad (kein "://", Doppelpunkt vor dem ersten "/")
         guard !trimmed.contains("://"), let colon = trimmed.firstIndex(of: ":") else { return nil }
         let left = String(trimmed[..<colon])
         let right = String(trimmed[trimmed.index(after: colon)...])
@@ -65,8 +62,6 @@ struct SSHURL: Hashable, Sendable {
         return string
     }
 }
-
-// MARK: - Schlüssel
 
 enum SSHKeyType: String, Codable, Sendable, CaseIterable, Identifiable {
     case ed25519
@@ -303,8 +298,6 @@ struct SSHBinaryReader {
         return try readBytes(length)
     }
 }
-
-// MARK: - Known Hosts
 
 /// Vertraut beim ersten Kontakt (TOFU) und meldet später geänderte Host-Schlüssel.
 enum KnownHosts {

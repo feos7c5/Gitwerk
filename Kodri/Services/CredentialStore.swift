@@ -41,7 +41,6 @@ final class CredentialStore {
     func save(account: HostAccount, token: String?) {
         var normalized = account
         normalized.host = Self.normalizeHost(account.host)
-        // Dasselbe Konto erneut verbunden: den alten Eintrag ersetzen statt einen weiteren anzulegen.
         let replaced = accounts.filter { $0.id != normalized.id && Self.isSameAccount($0, normalized) }
         for old in replaced {
             Self.deleteToken(for: old.id)
@@ -86,11 +85,10 @@ final class CredentialStore {
         }
     }
 
-    func needsLogin(_ account: HostAccount) -> Bool { !hasToken(account) || rejected.contains(account.id) }
+    func needsLogin(_ account: HostAccount) -> Bool { !Self.hasToken(account) || rejected.contains(account.id) }
 
-    func hasToken(_ account: HostAccount) -> Bool {
-        if account.isOAuth { return OAuthService.loadToken(for: account.id) != nil }
-        return Self.readToken(for: account.id) != nil
+    nonisolated static func hasToken(_ account: HostAccount) -> Bool {
+        account.isOAuth ? OAuthService.loadToken(for: account.id) != nil : readToken(for: account.id) != nil
     }
 
     /// Speichert einen per OAuth angemeldeten Zugang.
@@ -108,11 +106,8 @@ final class CredentialStore {
         if let data = try? JSONEncoder().encode(accounts) {
             UserDefaults.standard.set(data, forKey: Self.defaultsKey)
         }
-        // Konten sofort sichern, damit sie auch eine Neuinstallation überstehen.
         SettingsVault.backup()
     }
-
-    // MARK: Thread-sicherer Zugriff für Git-Callbacks
 
     nonisolated static func loadAccounts() -> [HostAccount] {
         guard let data = UserDefaults.standard.data(forKey: defaultsKey),
@@ -120,24 +115,21 @@ final class CredentialStore {
         return decoded
     }
 
-    /// Sucht passende Zugangsdaten für eine Remote-URL. Darf von jedem Thread aufgerufen werden.
+    /// Sucht passende Zugangsdaten für eine Remote-URL und erneuert sie bei Bedarf übers Netz. Nicht auf dem Hauptthread aufrufen.
     nonisolated static func credential(forRemoteURL urlString: String) -> GitCredential? {
-        guard let components = URLComponents(string: urlString), let host = components.host?.lowercased() else {
-            return nil
-        }
-        let embeddedUser = components.user
-        let candidates = loadAccounts().filter { normalizeHost($0.host) == host }
-        let account = candidates.first { $0.username == embeddedUser } ?? candidates.first
-        guard let account else { return nil }
+        guard let account = account(forRemoteURL: urlString, in: loadAccounts()) else { return nil }
         if let kind = account.oauthKind {
             guard let token = OAuthService.validToken(for: account.id) else { return nil }
-            return GitCredential(username: OAuthService.gitUsername(for: kind, login: account.username),
-                                 secret: token.accessToken)
+            return GitCredential(username: OAuthService.gitUsername(for: kind, login: account.username), secret: token.accessToken)
         }
         guard let token = readToken(for: account.id) else { return nil }
-        // Für API-Tokens verlangt Bitbucket bei Git diesen festen Namen.
-        let username = host == "bitbucket.org" ? "x-bitbucket-api-token-auth" : account.username
+        let username = normalizeHost(account.host) == "bitbucket.org" ? "x-bitbucket-api-token-auth" : account.username
         return GitCredential(username: username, secret: token)
+    }
+
+    /// Gibt es für diesen Server ein Konto mit gespeichertem Token? Fragt nicht im Netz nach.
+    nonisolated static func hasCredential(forHost host: String) -> Bool {
+        account(forRemoteURL: "https://\(host)/", in: loadAccounts()).map(hasToken) ?? false
     }
 
     /// Account, über den ein Projekt läuft: der Benutzer aus der Adresse, sonst der erste für diesen Server.
@@ -162,8 +154,6 @@ final class CredentialStore {
         if let slash = value.firstIndex(of: "/") { value = String(value[..<slash]) }
         return value
     }
-
-    // MARK: Keychain
 
     nonisolated static func readToken(for id: UUID) -> String? {
         Keychain.read(service: keychainService, account: id.uuidString).flatMap { String(data: $0, encoding: .utf8) }

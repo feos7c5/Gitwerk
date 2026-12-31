@@ -1,9 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-// Bausteine aller Widgets. Diese Datei und WidgetViews.swift hängen nur von WidgetSnapshot ab,
-// damit der Build daraus Vorschaubilder erzeugen kann (ci/widget-preview).
-
 enum WidgetPalette {
     static let added = ColorPair(light: 0x1A7F37, dark: 0x3FB950)
     static let removed = ColorPair(light: 0xCF222E, dark: 0xF85149)

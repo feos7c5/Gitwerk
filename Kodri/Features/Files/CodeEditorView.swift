@@ -128,7 +128,6 @@ struct CodeEditorView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        // CodeMirror scrollt selbst; die Web-Ansicht selbst bleibt stehen.
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
@@ -218,8 +217,6 @@ struct CodeEditorView: UIViewRepresentable {
             startAssistant()
         }
 
-        // MARK: Vorschläge
-
         /// Lädt im Hintergrund den Motor für die Sprache; bis dahin genügen Schlüsselwörter und Wörter der Datei.
         private func startAssistant() {
             guard engine == nil, assistantTask == nil, let location, wantedOptions?.isEditable == true else { return }
@@ -241,7 +238,6 @@ struct CodeEditorView: UIViewRepresentable {
         fileprivate func answer(_ request: [String: Any]) async -> String? {
             guard let engine, let location else { return nil }
             if let answer = await CodeAssistant.shared.answer(engine, path: location.path, request: request) { return answer }
-            // Motor wurde entladen (Speicher knapp oder andere Sprache geöffnet): neu laden.
             if !CodeAssistant.shared.isLoaded(engine), self.engine != nil {
                 self.engine = nil
                 call("window.kodri.setAssistant(mode)", ["mode": "none"])
@@ -284,11 +280,9 @@ struct CodeEditorView: UIViewRepresentable {
             case "line":
                 if let line = body["line"] as? Int { onLineTap?(line) }
             case "change":
-                // Der Editor meldet sich auch ohne Änderung, etwa beim Verlassen des Textfelds.
                 guard wantedOptions?.isEditable == true, let newText = body["text"] as? String,
                       newText != plainText else { return }
                 plainText = newText
-                // Windows-Zeilenenden bleiben erhalten – sonst gälte die ganze Datei als geändert.
                 let restored = usesWindowsLineEndings
                     ? newText.replacingOccurrences(of: "\n", with: "\r\n") : newText
                 wantedContent.text = restored

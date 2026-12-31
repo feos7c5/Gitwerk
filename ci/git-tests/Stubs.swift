@@ -1,4 +1,3 @@
-// Stand-ins for the parts that need Apple frameworks. Only used by the tests.
 import Foundation
 import libgit2
 

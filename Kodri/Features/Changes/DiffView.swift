@@ -188,7 +188,6 @@ struct DiffView: View {
 
     private func hunkHeader(_ hunk: DiffHunk) -> some View {
         HStack {
-            // Menü vorn: Hinter langen Zeilen läge es außerhalb des Bildschirms.
             if supportsPartial {
                 Menu {
                     if selecting {

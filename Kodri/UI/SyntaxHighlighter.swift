@@ -10,8 +10,6 @@ struct SyntaxLanguage {
     var highlightsTypes = true
     var extraPatterns: [(String, UIColor)] = []
 
-    // MARK: Sprachen
-
     static func detect(fileName: String) -> SyntaxLanguage? {
         let lower = fileName.lowercased()
         if lower == "dockerfile" { return .shell }

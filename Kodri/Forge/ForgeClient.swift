@@ -3,45 +3,50 @@ import Foundation
 /// Zugriff auf Pull Requests, Issues und CI von GitHub, GitLab, Bitbucket und Gitea/Forgejo (Codeberg).
 struct ForgeClient: Sendable {
     let repo: ForgeRepo
-    let token: String?
+    /// Token einer Anmeldung, die noch kein gespeichertes Konto hat oder zu einem bestimmten gehört.
+    private let givenToken: String?
 
-    init(repo: ForgeRepo) {
+    init(repo: ForgeRepo, token: String? = nil) {
         self.repo = repo
-        token = CredentialStore.credential(forRemoteURL: "https://\(repo.host)/")?.secret
+        givenToken = token
     }
 
-    init(repo: ForgeRepo, token: String) {
-        self.repo = repo
-        self.token = token
+    var isAuthenticated: Bool { givenToken != nil || CredentialStore.hasCredential(forHost: repo.host) }
+
+    /// Abseits des Hauptthreads: Ein abgelaufenes Token wird dabei übers Netz erneuert.
+    func authorization() async -> String? {
+        var token = givenToken
+        if token == nil {
+            let host = repo.host
+            token = await Task.detached { CredentialStore.credential(forRemoteURL: "https://\(host)/")?.secret }.value
+        }
+        return token.map { (repo.kind == .gitea ? "token " : "Bearer ") + $0 }
     }
 
-    var isAuthenticated: Bool { token != nil }
-
-    // MARK: - Pull Requests
+    /// Adresse des Projekts in der Schnittstelle des Servers.
+    var base: String {
+        switch repo.kind {
+        case .github, .gitea: "repos/\(repo.fullName)"
+        case .gitlab: "projects/" + (repo.fullName.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? repo.fullName)
+        case .bitbucket: "repositories/\(repo.fullName)"
+        }
+    }
 
     func pullRequests(state: ForgeStateFilter) async throws -> [ForgePullRequest] {
         switch repo.kind {
         case .bitbucket:
             return try await bitbucketPulls(state: state)
         case .github:
-            let value = state == .all ? "all" : state.rawValue
-            return try await list(allPages: state == .open, "repos/\(repo.fullName)/pulls?state=\(value)&per_page=50&sort=updated&direction=desc")
+            return try await list(allPages: state == .open, "\(base)/pulls?state=\(state.rawValue)&per_page=50&sort=updated&direction=desc")
                 .map(githubPull)
         case .gitea:
-            let value = state == .all ? "all" : state.rawValue
-            return try await list(allPages: state == .open, "repos/\(repo.fullName)/pulls?state=\(value)&limit=50&sort=recentupdate")
+            return try await list(allPages: state == .open, "\(base)/pulls?state=\(state.rawValue)&limit=50&sort=recentupdate")
                 .map(giteaPull)
         case .gitlab:
-            let value: String
-            switch state {
-            case .open: value = "opened"
-            case .closed: value = "closed"
-            case .all: value = "all"
-            }
-            var result = try await list(allPages: state == .open, "\(gitlabProject)/merge_requests?state=\(value)&per_page=50&order_by=updated_at")
+            var result = try await list(allPages: state == .open, "\(base)/merge_requests?state=\(state == .open ? "opened" : state.rawValue)&per_page=50&order_by=updated_at")
                 .map(gitlabMR)
             if state == .closed {
-                result += try await list("\(gitlabProject)/merge_requests?state=merged&per_page=50&order_by=updated_at")
+                result += try await list("\(base)/merge_requests?state=merged&per_page=50&order_by=updated_at")
                     .map(gitlabMR)
             }
             return result
@@ -52,9 +57,9 @@ struct ForgeClient: Sendable {
         switch repo.kind {
         case .bitbucket:
             return Bitbucket.pull(try await object("\(bitbucketPull)/\(number)"))
-        case .github: return githubPull(try await object("repos/\(repo.fullName)/pulls/\(number)"))
-        case .gitea: return giteaPull(try await object("repos/\(repo.fullName)/pulls/\(number)"))
-        case .gitlab: return gitlabMR(try await object("\(gitlabProject)/merge_requests/\(number)"))
+        case .github: return githubPull(try await object("\(base)/pulls/\(number)"))
+        case .gitea: return giteaPull(try await object("\(base)/pulls/\(number)"))
+        case .gitlab: return gitlabMR(try await object("\(base)/merge_requests/\(number)"))
         }
     }
 
@@ -63,13 +68,13 @@ struct ForgeClient: Sendable {
         case .bitbucket:
             return UnifiedDiffParser.parse(String(decoding: try await send("\(bitbucketPull)/\(number)/diff", accept: "text/plain"), as: UTF8.self))
         case .github:
-            let data = try await send("repos/\(repo.fullName)/pulls/\(number)", accept: "application/vnd.github.v3.diff")
+            let data = try await send("\(base)/pulls/\(number)", accept: "application/vnd.github.v3.diff")
             return UnifiedDiffParser.parse(String(decoding: data, as: UTF8.self))
         case .gitea:
-            let data = try await send("repos/\(repo.fullName)/pulls/\(number).diff", accept: "text/plain")
+            let data = try await send("\(base)/pulls/\(number).diff", accept: "text/plain")
             return UnifiedDiffParser.parse(String(decoding: data, as: UTF8.self))
         case .gitlab:
-            let entries = try await list("\(gitlabProject)/merge_requests/\(number)/diffs?per_page=100")
+            let entries = try await list("\(base)/merge_requests/\(number)/diffs?per_page=100")
             return entries.map { (entry: JSONObject) -> FileDiff in
                 var kind: ChangeKind = .modified
                 if entry.bool("new_file") {
@@ -87,29 +92,28 @@ struct ForgeClient: Sendable {
     }
 
     func pullRequestComments(_ number: Int) async throws -> [ForgeComment] {
-        switch repo.kind {
-        case .bitbucket:
+        if repo.kind == .bitbucket {
             return Bitbucket.conversation(try await bitbucketList("\(bitbucketPull)/\(number)/comments?pagelen=100"))
-        case .github, .gitea:
-            let path = repo.kind == .github
-                ? "repos/\(repo.fullName)/issues/\(number)/comments?per_page=100"
-                : "repos/\(repo.fullName)/issues/\(number)/comments"
-            return try await list(path).map { comment($0) }
-        case .gitlab:
-            return try await list("\(gitlabProject)/merge_requests/\(number)/notes?sort=asc&per_page=100")
-                .filter { !$0.bool("system") }
-                .map(gitlabNote)
         }
+        return try await comments(at: "merge_requests", number)
+    }
+
+    /// Auf GitHub und Gitea ist jeder Pull Request auch ein Issue; `gitlabKind` gilt nur für GitLab.
+    private func comments(at gitlabKind: String, _ number: Int) async throws -> [ForgeComment] {
+        guard repo.kind == .gitlab else {
+            return try await list("\(base)/issues/\(number)/comments?per_page=100").map { comment($0) }
+        }
+        return try await list("\(base)/\(gitlabKind)/\(number)/notes?sort=asc&per_page=100").filter { !$0.bool("system") }.map(gitlabNote)
     }
 
     func comment(onPullRequest number: Int, body: String) async throws {
         switch repo.kind {
         case .bitbucket:
-            _ = try await send("\(bitbucketPull)/\(number)/comments", method: "POST", json: ["content": ["raw": body]])
+            try await send("\(bitbucketPull)/\(number)/comments", method: "POST", json: ["content": ["raw": body]])
         case .github, .gitea:
-            _ = try await send("repos/\(repo.fullName)/issues/\(number)/comments", method: "POST", json: ["body": body])
+            try await send("\(base)/issues/\(number)/comments", method: "POST", json: ["body": body])
         case .gitlab:
-            _ = try await send("\(gitlabProject)/merge_requests/\(number)/notes", method: "POST", json: ["body": body])
+            try await send("\(base)/merge_requests/\(number)/notes", method: "POST", json: ["body": body])
         }
     }
 
@@ -121,109 +125,79 @@ struct ForgeClient: Sendable {
             case .squash: "squash"
             case .rebase: "rebase_fast_forward"
             }
-            _ = try await send("\(bitbucketPull)/\(number)/merge", method: "POST", json: ["type": "pullrequest", "merge_strategy": strategy])
+            try await send("\(bitbucketPull)/\(number)/merge", method: "POST", json: ["type": "pullrequest", "merge_strategy": strategy])
         case .github:
-            _ = try await send("repos/\(repo.fullName)/pulls/\(number)/merge", method: "PUT",
+            try await send("\(base)/pulls/\(number)/merge", method: "PUT",
                                json: ["merge_method": method.rawValue])
         case .gitea:
-            _ = try await send("repos/\(repo.fullName)/pulls/\(number)/merge", method: "POST",
+            try await send("\(base)/pulls/\(number)/merge", method: "POST",
                                json: ["Do": method.rawValue])
         case .gitlab:
             if method == .rebase {
-                _ = try await send("\(gitlabProject)/merge_requests/\(number)/rebase", method: "PUT", json: [:])
+                try await send("\(base)/merge_requests/\(number)/rebase", method: "PUT", json: [:])
                 try await Task.sleep(for: .seconds(2))
             }
-            _ = try await send("\(gitlabProject)/merge_requests/\(number)/merge", method: "PUT",
+            try await send("\(base)/merge_requests/\(number)/merge", method: "PUT",
                                json: ["squash": method == .squash])
         }
     }
 
-    func setPullRequest(_ number: Int, open: Bool) async throws {
+    /// Schließt einen Pull Request, ohne ihn zu mergen.
+    func close(_ number: Int) async throws {
         switch repo.kind {
-        case .bitbucket:
-            guard !open else { throw GitError(String(localized: "Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen.")) }
-            _ = try await send("\(bitbucketPull)/\(number)/decline", method: "POST", json: [:])
-        case .github, .gitea:
-            _ = try await send("repos/\(repo.fullName)/pulls/\(number)", method: "PATCH",
-                               json: ["state": open ? "open" : "closed"])
-        case .gitlab:
-            _ = try await send("\(gitlabProject)/merge_requests/\(number)", method: "PUT",
-                               json: ["state_event": open ? "reopen" : "close"])
+        case .bitbucket: try await send("\(bitbucketPull)/\(number)/decline", method: "POST", json: [:])
+        case .github, .gitea: try await send("\(base)/pulls/\(number)", method: "PATCH", json: ["state": "closed"])
+        case .gitlab: try await send("\(base)/merge_requests/\(number)", method: "PUT", json: ["state_event": "close"])
         }
     }
 
     func createPullRequest(title: String, body: String, source: String, target: String, draft: Bool) async throws -> ForgePullRequest {
         switch repo.kind {
         case .bitbucket:
-            return Bitbucket.pull(try await sendObject(bitbucketPull, method: "POST", json: [
+            return Bitbucket.pull(try await object(bitbucketPull, method: "POST", json: [
                 "title": title, "description": body, "draft": draft,
                 "source": ["branch": ["name": source]], "destination": ["branch": ["name": target]],
             ]))
         case .github:
-            return githubPull(try await sendObject("repos/\(repo.fullName)/pulls", method: "POST",
+            return githubPull(try await object("\(base)/pulls", method: "POST",
                                                    json: ["title": title, "body": body, "head": source,
                                                           "base": target, "draft": draft]))
         case .gitea:
             let finalTitle = draft && !title.hasPrefix("WIP:") ? "WIP: " + title : title
-            return giteaPull(try await sendObject("repos/\(repo.fullName)/pulls", method: "POST",
+            return giteaPull(try await object("\(base)/pulls", method: "POST",
                                                   json: ["title": finalTitle, "body": body, "head": source, "base": target]))
         case .gitlab:
             let finalTitle = draft && !title.hasPrefix("Draft:") ? "Draft: " + title : title
-            return gitlabMR(try await sendObject("\(gitlabProject)/merge_requests", method: "POST",
+            return gitlabMR(try await object("\(base)/merge_requests", method: "POST",
                                                  json: ["title": finalTitle, "description": body,
                                                         "source_branch": source, "target_branch": target]))
         }
     }
-
-    // MARK: - Issues
 
     func issues(state: ForgeStateFilter) async throws -> [ForgeIssue] {
         switch repo.kind {
         case .bitbucket:
             return []
         case .github:
-            let value = state == .all ? "all" : state.rawValue
-            return try await list(allPages: state == .open, "repos/\(repo.fullName)/issues?state=\(value)&per_page=50&sort=updated")
+            return try await list(allPages: state == .open, "\(base)/issues?state=\(state.rawValue)&per_page=50&sort=updated")
                 .filter { $0["pull_request"] == nil }
                 .map(githubIssue)
         case .gitea:
-            let value = state == .all ? "all" : state.rawValue
-            return try await list(allPages: state == .open, "repos/\(repo.fullName)/issues?state=\(value)&type=issues&limit=50")
+            return try await list(allPages: state == .open, "\(base)/issues?state=\(state.rawValue)&type=issues&limit=50")
                 .map(githubIssue)
         case .gitlab:
-            let value: String
-            switch state {
-            case .open: value = "opened"
-            case .closed: value = "closed"
-            case .all: value = "all"
-            }
-            return try await list(allPages: state == .open, "\(gitlabProject)/issues?state=\(value)&per_page=50&order_by=updated_at")
+            return try await list(allPages: state == .open, "\(base)/issues?state=\(state == .open ? "opened" : state.rawValue)&per_page=50&order_by=updated_at")
                 .map(gitlabIssue)
         }
     }
 
     func issueComments(_ number: Int) async throws -> [ForgeComment] {
-        switch repo.kind {
-        case .bitbucket:
-            return []
-        case .github, .gitea:
-            return try await list("repos/\(repo.fullName)/issues/\(number)/comments").map { comment($0) }
-        case .gitlab:
-            return try await list("\(gitlabProject)/issues/\(number)/notes?sort=asc&per_page=100")
-                .filter { !$0.bool("system") }
-                .map(gitlabNote)
-        }
+        repo.kind.hasIssues ? try await comments(at: "issues", number) : []
     }
 
     func comment(onIssue number: Int, body: String) async throws {
-        switch repo.kind {
-        case .bitbucket:
-            throw Bitbucket.noIssues
-        case .github, .gitea:
-            _ = try await send("repos/\(repo.fullName)/issues/\(number)/comments", method: "POST", json: ["body": body])
-        case .gitlab:
-            _ = try await send("\(gitlabProject)/issues/\(number)/notes", method: "POST", json: ["body": body])
-        }
+        guard repo.kind.hasIssues else { throw Bitbucket.noIssues }
+        try await send("\(base)/issues/\(number)/\(repo.kind == .gitlab ? "notes" : "comments")", method: "POST", json: ["body": body])
     }
 
     func setIssue(_ number: Int, open: Bool) async throws {
@@ -231,17 +205,17 @@ struct ForgeClient: Sendable {
         case .bitbucket:
             throw Bitbucket.noIssues
         case .github, .gitea:
-            _ = try await send("repos/\(repo.fullName)/issues/\(number)", method: "PATCH",
+            try await send("\(base)/issues/\(number)", method: "PATCH",
                                json: ["state": open ? "open" : "closed"])
         case .gitlab:
-            _ = try await send("\(gitlabProject)/issues/\(number)", method: "PUT",
+            try await send("\(base)/issues/\(number)", method: "PUT",
                                json: ["state_event": open ? "reopen" : "close"])
         }
     }
 
     /// Kommentarzahl offener Issues und Pull Requests. GitHub nennt sie in der PR-Liste nicht.
     func githubCommentCounts() async throws -> [Int: Int] {
-        let entries = try await list("repos/\(repo.fullName)/issues?state=open&per_page=100&sort=updated")
+        let entries = try await list("\(base)/issues?state=open&per_page=100&sort=updated")
         return Dictionary(entries.map { ($0.int("number"), $0.int("comments")) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -250,38 +224,29 @@ struct ForgeClient: Sendable {
         case .bitbucket:
             throw Bitbucket.noIssues
         case .github, .gitea:
-            return githubIssue(try await sendObject("repos/\(repo.fullName)/issues", method: "POST",
+            return githubIssue(try await object("\(base)/issues", method: "POST",
                                                     json: ["title": title, "body": body]))
         case .gitlab:
-            return gitlabIssue(try await sendObject("\(gitlabProject)/issues", method: "POST",
+            return gitlabIssue(try await object("\(base)/issues", method: "POST",
                                                     json: ["title": title, "description": body]))
         }
     }
-
-    // MARK: - CI
 
     func ciStatus(sha: String) async throws -> ForgeCIStatus {
         switch repo.kind {
         case .bitbucket:
             return try await bitbucketStatus(sha: sha)
         case .github:
-            var checks: [ForgeCheck] = []
-            let runs = try await object("repos/\(repo.fullName)/commits/\(sha)/check-runs?per_page=100")
-            for run in runs.array("check_runs") {
-                checks.append(ForgeCheck(id: "run-\(run.int("id"))", name: run.string("name"),
-                                         status: githubCheckStatus(status: run.string("status"),
-                                                                   conclusion: run.optionalString("conclusion")),
-                                         url: run.url("html_url"), startedAt: run.date("started_at"),
-                                         finishedAt: run.date("completed_at")))
-            }
-            let combined = try? await object("repos/\(repo.fullName)/commits/\(sha)/status")
-            for status in combined?.array("statuses") ?? [] {
-                checks.append(commitStatusCheck(status))
-            }
+            async let runs = object("\(base)/commits/\(sha)/check-runs?per_page=100")
+            async let combined = try? object("\(base)/commits/\(sha)/status")
+            let checks = try await runs.array("check_runs").map { run in
+                ForgeCheck(id: "run-\(run.int("id"))", name: run.string("name"),
+                           status: githubCheckStatus(status: run.string("status"), conclusion: run.optionalString("conclusion")),
+                           url: run.url("html_url"), startedAt: run.date("started_at"), finishedAt: run.date("completed_at"))
+            } + (await combined?.array("statuses") ?? []).map(commitStatusCheck)
             return ForgeCIStatus(sha: sha, checks: checks)
         case .gitea:
-            let combined = try await object("repos/\(repo.fullName)/commits/\(sha)/status")
-            // Gitea liefert pro Kontext mehrere Einträge – nur den neuesten behalten.
+            let combined = try await object("\(base)/commits/\(sha)/status")
             var seen = Set<String>()
             var checks: [ForgeCheck] = []
             for status in combined.array("statuses") {
@@ -308,9 +273,9 @@ struct ForgeClient: Sendable {
     }
 
     private func gitlabStatus(query: String, sha: String) async throws -> ForgeCIStatus {
-        let pipelines = try await list("\(gitlabProject)/pipelines?\(query)&per_page=1")
+        let pipelines = try await list("\(base)/pipelines?\(query)&per_page=1")
         guard let pipeline = pipelines.first else { return ForgeCIStatus(sha: sha, checks: []) }
-        let jobs = try await list("\(gitlabProject)/pipelines/\(pipeline.int("id"))/jobs?per_page=100")
+        let jobs = try await list("\(base)/pipelines/\(pipeline.int("id"))/jobs?per_page=100")
         let checks: [ForgeCheck] = jobs.map { (job: JSONObject) -> ForgeCheck in
             let stage = job.string("stage")
             return ForgeCheck(id: "job-\(job.int("id"))",
@@ -323,16 +288,10 @@ struct ForgeClient: Sendable {
 
     func defaultBranch() async throws -> String {
         switch repo.kind {
-        case .github, .gitea: return try await object("repos/\(repo.fullName)").string("default_branch")
-        case .gitlab: return try await object(gitlabProject).string("default_branch")
-        case .bitbucket: return try await object(bitbucketRepo).object("mainbranch").string("name")
+        case .github, .gitea: return try await object("\(base)").string("default_branch")
+        case .gitlab: return try await object(base).string("default_branch")
+        case .bitbucket: return try await object(base).object("mainbranch").string("name")
         }
-    }
-
-    // MARK: - Umwandlung
-
-    var gitlabProject: String {
-        "projects/" + (repo.fullName.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? repo.fullName)
     }
 
     private func githubPull(_ json: JSONObject) -> ForgePullRequest {
@@ -354,14 +313,7 @@ struct ForgeClient: Sendable {
 
     private func giteaPull(_ json: JSONObject) -> ForgePullRequest {
         var pull = githubPull(json)
-        let title = pull.title
-        if !pull.isDraft && (title.hasPrefix("WIP:") || title.hasPrefix("[WIP]")) {
-            pull = ForgePullRequest(number: pull.number, title: title, body: pull.body, author: pull.author,
-                                    state: pull.state, isDraft: true, sourceBranch: pull.sourceBranch,
-                                    targetBranch: pull.targetBranch, headSHA: pull.headSHA, createdAt: pull.createdAt,
-                                    updatedAt: pull.updatedAt, webURL: pull.webURL, commentCount: pull.commentCount,
-                                    isFromFork: pull.isFromFork, reviewers: pull.reviewers)
-        }
+        if pull.title.hasPrefix("WIP:") || pull.title.hasPrefix("[WIP]") { pull.isDraft = true }
         return pull
     }
 
@@ -413,7 +365,6 @@ struct ForgeClient: Sendable {
     }
 
     private func commitStatusCheck(_ json: JSONObject) -> ForgeCheck {
-        // GitHub: „state“, Gitea: „status“
         let raw = json.optionalString("state") ?? json.string("status")
         let status: CheckStatus = switch raw {
         case "success": .success
@@ -455,8 +406,6 @@ struct ForgeClient: Sendable {
         }
     }
 
-    // MARK: - HTTP
-
     func list(_ path: String) async throws -> [JSONObject] {
         let data = try await send(path)
         guard let array = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
@@ -478,25 +427,15 @@ struct ForgeClient: Sendable {
         return result
     }
 
-    func object(_ path: String) async throws -> JSONObject {
-        let data = try await send(path)
-        guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+    func object(_ path: String, method: String = "GET", json: [String: Any]? = nil) async throws -> JSONObject {
+        guard let dictionary = try JSONSerialization.jsonObject(with: await send(path, method: method, json: json)) as? [String: Any] else {
             throw GitError(String(localized: "Unerwartete Antwort vom Server."))
         }
         return JSONObject(dictionary)
     }
 
-    func sendObject(_ path: String, method: String, json: [String: Any]) async throws -> JSONObject {
-        let data = try await send(path, method: method, json: json)
-        guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw GitError(String(localized: "Unerwartete Antwort vom Server."))
-        }
-        return JSONObject(dictionary)
-    }
-
-    func request(_ path: String, method: String = "GET", json: [String: Any]? = nil, accept: String? = nil) throws -> URLRequest {
+    func request(_ path: String, method: String = "GET", json: [String: Any]? = nil, accept: String? = nil) async throws -> URLRequest {
         var base = repo.apiBase.absoluteString
-        // Auf Enterprise-Servern liegt GraphQL neben der REST-Schnittstelle, nicht darunter.
         if path == "graphql", base.hasSuffix("/api/v3") { base = String(base.dropLast(3)) }
         guard let url = URL(string: base.hasSuffix("/") ? base + path : base + "/" + path) else {
             throw GitError(String(localized: "Ungültige Adresse."))
@@ -504,21 +443,11 @@ struct ForgeClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 30
-        // Server erlauben Zwischenspeichern, dann bliebe hier Altes stehen.
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Kodri", forHTTPHeaderField: "User-Agent")
-        switch repo.kind {
-        case .github:
-            request.setValue(accept ?? "application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-            if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
-        case .gitlab, .bitbucket:
-            request.setValue(accept ?? "application/json", forHTTPHeaderField: "Accept")
-            if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
-        case .gitea:
-            request.setValue(accept ?? "application/json", forHTTPHeaderField: "Accept")
-            if let token { request.setValue("token " + token, forHTTPHeaderField: "Authorization") }
-        }
+        request.setValue(accept ?? (repo.kind == .github ? "application/vnd.github+json" : "application/json"), forHTTPHeaderField: "Accept")
+        if repo.kind == .github { request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version") }
+        request.setValue(await authorization(), forHTTPHeaderField: "Authorization")
         if let json {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: json)
@@ -527,15 +456,22 @@ struct ForgeClient: Sendable {
     }
 
     @discardableResult
-    func send(_ path: String, method: String = "GET", json: [String: Any]? = nil,
-              accept: String? = nil) async throws -> Data {
-        let request = try self.request(path, method: method, json: json, accept: accept)
+    func send(_ path: String, method: String = "GET", json: [String: Any]? = nil, accept: String? = nil) async throws -> Data {
+        try await send(request(path, method: method, json: json, accept: accept))
+    }
+
+    @discardableResult
+    func send(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request, delegate: RedirectGuard.shared)
+        try check(response, body: data)
+        return data
+    }
+
+    func check(_ response: URLResponse, body: @autoclosure () -> Data) throws {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
-            throw ForgeError(status: code, body: data, kind: repo.kind, isAuthenticated: token != nil)
+            throw ForgeError(status: code, body: body(), kind: repo.kind, isAuthenticated: isAuthenticated)
         }
-        return data
     }
 }
 
@@ -547,7 +483,6 @@ class RedirectGuard: NSObject, URLSessionTaskDelegate {
                     newRequest request: URLRequest) async -> URLRequest? {
         var next = request
         let original = task.originalRequest
-        // Auf demselben Server geht es angemeldet weiter (Bitbucket leitet Diffs so um), sonst nie.
         let isSameServer = request.url?.host == original?.url?.host && request.url?.scheme == "https"
         next.setValue(isSameServer ? original?.value(forHTTPHeaderField: "Authorization") : nil, forHTTPHeaderField: "Authorization")
         return next

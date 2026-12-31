@@ -23,7 +23,6 @@ enum Notifier {
     static func askOnce() async {
         let key = "notifications.asked"
         guard BackgroundRefresh.isEnabled, !UserDefaults.standard.bool(forKey: key) else { return }
-        // Erst das Blatt zuklappen lassen, aus dem Konto oder Projekt kommen.
         try? await Task.sleep(for: .seconds(1))
         guard UIApplication.shared.applicationState == .active, !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)

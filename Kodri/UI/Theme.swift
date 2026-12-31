@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Farbpalette
-
 extension Color {
     /// Farbe aus Hex-Werten, die sich automatisch an Hell/Dunkel anpasst.
     init(light: UInt32, dark: UInt32) {
@@ -24,7 +22,6 @@ extension UIColor {
 /// Zentrale Farben von Kodri – angelehnt an die bewährten Git-Farben (Grün = neu, Rot = gelöscht …),
 /// in Hell und Dunkel jeweils mit ausreichend Kontrast.
 enum Theme {
-    // Git-Bedeutungen
     static let added = Color(light: 0x1A7F37, dark: 0x3FB950)
     static let deleted = Color(light: 0xCF222E, dark: 0xF85149)
     static let modified = Color(light: 0x9A6700, dark: 0xD29922)
@@ -33,14 +30,11 @@ enum Theme {
     static let conflicted = Color(light: 0xBF3989, dark: 0xF778BA)
     static let typeChange = Color(light: 0x8250DF, dark: 0xA371F7)
 
-    // Flächen
     /// Hintergrund der Seitenleiste (iPad/Mac) – leicht abgesetzt vom Inhalt.
     static let sidebar = Color(light: 0xF6F8FA, dark: 0x151B23)
     /// Ruhiger Hintergrund für leere Seiten und Platzhalter.
     static let canvas = Color(light: 0xFFFFFF, dark: 0x0D1117)
 }
-
-// MARK: - Akzentfarben
 
 /// Wählbare Akzentfarbe der App (Einstellungen → Darstellung).
 enum AccentTheme: String, CaseIterable, Identifiable {
@@ -88,20 +82,18 @@ extension Theme {
     })
 }
 
-// MARK: - Projektfarben
-
 /// Jedes Projekt bekommt automatisch eine eigene, gleichbleibende Farbe –
 /// so erkennt man auf einen Blick, in welchem Projekt (oder Fenster) man gerade ist.
 enum ProjectColor {
     private static let palette: [ColorPair] = [
-        ColorPair(light: 0x0969DA, dark: 0x4493F8), // Blau
-        ColorPair(light: 0x8250DF, dark: 0xA371F7), // Violett
-        ColorPair(light: 0x1A7F37, dark: 0x3FB950), // Grün
-        ColorPair(light: 0xBC4C00, dark: 0xF0883E), // Orange
-        ColorPair(light: 0xBF3989, dark: 0xF778BA), // Pink
-        ColorPair(light: 0x1B7C83, dark: 0x39C5CF), // Türkis
-        ColorPair(light: 0x9A6700, dark: 0xD29922), // Gold
-        ColorPair(light: 0xCF222E, dark: 0xFF7B72), // Rot
+        ColorPair(light: 0x0969DA, dark: 0x4493F8),
+        ColorPair(light: 0x8250DF, dark: 0xA371F7),
+        ColorPair(light: 0x1A7F37, dark: 0x3FB950),
+        ColorPair(light: 0xBC4C00, dark: 0xF0883E),
+        ColorPair(light: 0xBF3989, dark: 0xF778BA),
+        ColorPair(light: 0x1B7C83, dark: 0x39C5CF),
+        ColorPair(light: 0x9A6700, dark: 0xD29922),
+        ColorPair(light: 0xCF222E, dark: 0xFF7B72),
     ]
 
     static func color(for name: String) -> Color {
@@ -167,8 +159,6 @@ struct KodriSwitchStyle: ToggleStyle {
             .tint(.green)
     }
 }
-
-// MARK: - Schriftgrößen
 
 /// Einheitliche Schriftgrößen für die ganze App (alle mit Dynamic Type).
 /// Zeilentitel in Listen bekommen keine eigene Schrift (Standard: `.body`).

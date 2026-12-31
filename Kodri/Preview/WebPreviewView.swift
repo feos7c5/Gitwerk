@@ -93,7 +93,6 @@ private struct WebView: UIViewRepresentable {
         var lastToken = 0
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
-            // Externe Links in Safari öffnen
             if let target = navigationAction.request.url, target.host != "127.0.0.1",
                navigationAction.navigationType == .linkActivated {
                 _ = await UIApplication.shared.open(target)

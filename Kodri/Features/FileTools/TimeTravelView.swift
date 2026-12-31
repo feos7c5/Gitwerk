@@ -13,7 +13,7 @@ struct TimeTravelView: View {
         let removed: Int
     }
 
-    @State private var history: [CommitInfo] = []   // älteste zuerst
+    @State private var history: [CommitInfo] = []
     @State private var position: Double = 0
     @State private var versions: [String: Version] = [:]
     /// Die Version, die gerade zu sehen ist (bleibt stehen, bis die nächste geladen ist).
@@ -172,7 +172,6 @@ struct TimeTravelView: View {
             if position > 0 { previous = await model.fileContent(path: path, at: history[position - 1].id) ?? "" }
             versions[commit.id] = await Self.compare(text, with: previous)
         }
-        // Inzwischen weitergeblättert? Dann zeigt der spätere Aufruf seine Version.
         if position == index { shown = versions[commit.id] }
     }
 

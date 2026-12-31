@@ -4,8 +4,6 @@ import libgit2
 
 /// Git LFS: Pointer-Dateien, lokaler Objektspeicher, Batch-API und libgit2-Filter ("filter=lfs").
 enum GitLFS {
-    // MARK: Pointer
-
     struct Pointer: Hashable, Sendable {
         let oid: String
         let size: Int
@@ -27,8 +25,6 @@ enum GitLFS {
             return Pointer(oid: oid, size: size)
         }
     }
-
-    // MARK: Lokaler Speicher (.git/lfs/objects/aa/bb/<oid>)
 
     static func objectURL(gitDirectory: URL, oid: String) -> URL {
         let first = String(oid.prefix(2))
@@ -59,8 +55,6 @@ enum GitLFS {
         return result
     }
 
-    // MARK: Endpunkt
-
     /// Leitet die LFS-URL aus der Remote-URL ab (HTTPS oder SSH → HTTPS).
     static func endpoint(forRemote remote: String, configured: String?) -> URL? {
         if let configured, let url = URL(string: configured) { return url }
@@ -76,8 +70,6 @@ enum GitLFS {
         components.path += "/info/lfs"
         return components.url
     }
-
-    // MARK: Batch-API
 
     struct BatchAction: Decodable {
         let href: String
@@ -133,13 +125,8 @@ enum GitLFS {
             throw GitError(String(localized: "LFS: Objekt nicht gefunden."))
         }
         if let error = object.error { throw GitError("LFS: \(error.message)") }
-        guard let action = object.actions?["download"], let url = URL(string: action.href) else {
+        guard let request = request(object.actions?["download"], endpoint: endpoint) else {
             throw GitError(String(localized: "LFS: Kein Download-Link erhalten."))
-        }
-        var request = URLRequest(url: url)
-        action.header?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
-        if action.header?["Authorization"] == nil && url.host == endpoint.host {
-            authorize(&request, endpoint: endpoint)
         }
         let (data, status) = try HTTP.send(request)
         guard (200..<300).contains(status) else { throw GitError(String(localized: "LFS-Download fehlgeschlagen (\(status)).")) }
@@ -148,55 +135,50 @@ enum GitLFS {
         return data
     }
 
-    /// Lädt alle lokalen LFS-Objekte hoch, die der Server noch nicht hat.
+    /// Lädt alle lokalen LFS-Objekte hoch, die dieser Server noch nicht hat.
     static func uploadPending(gitDirectory: URL, remoteURL: String, configuredEndpoint: String?) throws {
         let objects = allLocalObjects(gitDirectory: gitDirectory)
         guard !objects.isEmpty, let endpoint = endpoint(forRemote: remoteURL, configured: configuredEndpoint) else { return }
 
         let uploadedFile = gitDirectory.appendingPathComponent("lfs/kodri-uploaded")
-        let uploadedText: String = (try? String(contentsOf: uploadedFile, encoding: .utf8)) ?? ""
-        var uploaded: Set<String> = Set(uploadedText.split(separator: "\n").map { String($0) })
-        let pending = objects.filter { !uploaded.contains($0.oid) }
-        guard !pending.isEmpty else { return }
+        var uploaded = Set(((try? String(contentsOf: uploadedFile, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init))
+        func key(_ oid: String) -> String { "\(oid) \(endpoint.absoluteString)" }
+        let pending = objects.filter { !uploaded.contains(key($0.oid)) }
 
-        var chunks: [[Pointer]] = []
         for start in stride(from: 0, to: pending.count, by: 100) {
-            let end = min(start + 100, pending.count)
-            chunks.append(Array(pending[start..<end]))
-        }
-        for chunk in chunks {
-            let response = try batch(endpoint: endpoint, operation: "upload", objects: chunk)
-            for object in response {
-                if let error = object.error { throw GitError("LFS-Upload: \(error.message)") }
-                if let upload = object.actions?["upload"], let url = URL(string: upload.href) {
-                    var request = URLRequest(url: url)
-                    request.httpMethod = "PUT"
-                    upload.header?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
-                    if upload.header?["Authorization"] == nil && url.host == endpoint.host {
-                        authorize(&request, endpoint: endpoint)
-                    }
-                    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-                    request.httpBody = try Data(contentsOf: objectURL(gitDirectory: gitDirectory, oid: object.oid))
-                    let (_, status) = try HTTP.send(request)
-                    guard (200..<300).contains(status) else { throw GitError(String(localized: "LFS-Upload fehlgeschlagen (\(status)).")) }
-
-                    if let verify = object.actions?["verify"], let verifyURL = URL(string: verify.href) {
-                        var verifyRequest = URLRequest(url: verifyURL)
-                        verifyRequest.httpMethod = "POST"
-                        verify.header?.forEach { verifyRequest.setValue($0.value, forHTTPHeaderField: $0.key) }
-                        verifyRequest.setValue("application/vnd.git-lfs+json", forHTTPHeaderField: "Content-Type")
-                        let verifyBody: [String: Any] = ["oid": object.oid, "size": object.size]
-                        verifyRequest.httpBody = try JSONSerialization.data(withJSONObject: verifyBody)
-                        _ = try HTTP.send(verifyRequest)
-                    }
-                }
-                uploaded.insert(object.oid)
+            for object in try batch(endpoint: endpoint, operation: "upload", objects: Array(pending[start..<min(start + 100, pending.count)])) {
+                try upload(object, endpoint: endpoint, gitDirectory: gitDirectory)
+                uploaded.insert(key(object.oid))
             }
+            try uploaded.sorted().joined(separator: "\n").write(to: uploadedFile, atomically: true, encoding: .utf8)
         }
-        try uploaded.sorted().joined(separator: "\n").write(to: uploadedFile, atomically: true, encoding: .utf8)
     }
 
-    // MARK: .gitattributes
+    private static func upload(_ object: BatchObject, endpoint: URL, gitDirectory: URL) throws {
+        if let error = object.error { throw GitError("LFS-Upload: \(error.message)") }
+        if var request = request(object.actions?["upload"], endpoint: endpoint) {
+            request.httpMethod = "PUT"
+            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try Data(contentsOf: objectURL(gitDirectory: gitDirectory, oid: object.oid), options: .mappedIfSafe)
+            let (_, status) = try HTTP.send(request)
+            guard (200..<300).contains(status) else { throw GitError(String(localized: "LFS-Upload fehlgeschlagen (\(status)).")) }
+        }
+        if var request = request(object.actions?["verify"], endpoint: endpoint) {
+            request.httpMethod = "POST"
+            request.setValue("application/vnd.git-lfs+json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["oid": object.oid, "size": object.size] as [String: Any])
+            _ = try HTTP.send(request)
+        }
+    }
+
+    /// Anfrage für einen Schritt, den der Server vorgibt. Das eigene Token geht nur an den LFS-Server selbst.
+    private static func request(_ action: BatchAction?, endpoint: URL) -> URLRequest? {
+        guard let action, let url = URL(string: action.href) else { return nil }
+        var request = URLRequest(url: url)
+        action.header?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+        if action.header?["Authorization"] == nil, url.host == endpoint.host { authorize(&request, endpoint: endpoint) }
+        return request
+    }
 
     static func trackedPatterns(workingDirectory: URL) -> [String] {
         let url = workingDirectory.appendingPathComponent(".gitattributes")
@@ -227,13 +209,7 @@ enum GitLFS {
         try kept.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
-    // MARK: libgit2-Filter
-
-    private static var registered = false
-
     static func registerFilter() {
-        guard !registered else { return }
-        registered = true
         let filter = UnsafeMutablePointer<git_filter>.allocate(capacity: 1)
         filter.initialize(to: git_filter())
         _ = git_filter_init(filter, UInt32(GIT_FILTER_VERSION))
@@ -245,9 +221,11 @@ enum GitLFS {
     /// Daten für den Filter: .git-Verzeichnis, Remote-URL und optional konfigurierte LFS-URL.
     fileprivate static func context(for repo: OpaquePointer) -> (gitDirectory: URL, remote: String?, configured: String?) {
         let gitDirectory = URL(fileURLWithPath: String(cString: git_repository_path(repo)), isDirectory: true)
+        var names = git_strarray()
+        let remotes = git_remote_list(&names, repo) == 0 ? consumeGitStrArray(&names) : []
         var remoteURL: String?
-        var remoteOut: OpaquePointer?
-        if git_remote_lookup(&remoteOut, repo, "origin") == 0, let remote = remoteOut {
+        var remote: OpaquePointer?
+        if let name = remotes.first(where: { $0 == "origin" }) ?? remotes.first, git_remote_lookup(&remote, repo, name) == 0 {
             remoteURL = git_remote_url(remote).map { String(cString: $0) }
             git_remote_free(remote)
         }
@@ -283,21 +261,18 @@ private let lfsApplyCallback: git_filter_apply_fn = { _, _, to, from, source in
     }
 
     if git_filter_source_mode(source) == GIT_FILTER_TO_WORKTREE {
-        // Smudge: Pointer → Inhalt
         guard let pointer = GitLFS.Pointer.parse(input) else { return GIT_PASSTHROUGH.rawValue }
         let local = GitLFS.objectURL(gitDirectory: context.gitDirectory, oid: pointer.oid)
-        if let data = try? Data(contentsOf: local) {
+        if let data = try? Data(contentsOf: local, options: .mappedIfSafe) {
             return output(data)
         }
         guard let remote = context.remote,
               let endpoint = GitLFS.endpoint(forRemote: remote, configured: context.configured),
               let data = try? GitLFS.download(pointer, endpoint: endpoint, gitDirectory: context.gitDirectory) else {
-            // Ohne Netz oder Zugang bleibt die Pointer-Datei im Arbeitsverzeichnis.
             return GIT_PASSTHROUGH.rawValue
         }
         return output(data)
     } else {
-        // Clean: Inhalt → Pointer
         if GitLFS.Pointer.parse(input) != nil { return GIT_PASSTHROUGH.rawValue }
         guard let pointer = try? GitLFS.store(input, gitDirectory: context.gitDirectory) else {
             return GIT_PASSTHROUGH.rawValue
@@ -305,8 +280,6 @@ private let lfsApplyCallback: git_filter_apply_fn = { _, _, to, from, source in
         return output(Data(pointer.text.utf8))
     }
 }
-
-// MARK: - Synchrones HTTP für Filter und LFS
 
 enum HTTP {
     private final class ResultBox: @unchecked Sendable {

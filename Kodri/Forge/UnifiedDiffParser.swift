@@ -26,7 +26,6 @@ enum UnifiedDiffParser {
         var isBinary = false
         var hunkStart = lines.count
 
-        // Pfade aus „diff --git a/x b/y“ als Rückfall
         let header = first.dropFirst("diff --git ".count)
         if let range = header.range(of: " b/") {
             oldPath = String(header[..<range.lowerBound]).removingPrefix("a/")

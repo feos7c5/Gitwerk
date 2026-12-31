@@ -3,7 +3,6 @@ import SwiftUI
 /// Etwas, das auf den Nutzer wartet – quer über alle Projekte. Reine Mengen stehen in den Kacheln.
 struct AttentionItem: Identifiable {
     enum Kind: Int {
-        // Reihenfolge = Dringlichkeit
         case conflict, buildFailed, review, assigned
     }
 

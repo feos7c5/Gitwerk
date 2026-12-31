@@ -21,6 +21,14 @@ final class RemoteSession {
         self.isCancelled = isCancelled
     }
 
+    /// Vor dem nächsten Server alles vergessen, was beim letzten schiefging.
+    func reset() {
+        credentialAttempts = 0
+        missingCredential = false
+        authenticationFailed = false
+        rejectedReferences = []
+    }
+
     func report(_ stats: TransferStats) {
         let now = Date()
         let finished = stats.totalObjects > 0 && stats.receivedObjects == stats.totalObjects
@@ -52,8 +60,6 @@ final class RemoteSession {
     }
 }
 
-// MARK: - C-Callbacks (dürfen keinen Kontext einfangen)
-
 private let credentialCallback: git_credential_acquire_cb = { out, url, _, allowedTypes, payload in
     guard let session = RemoteSession.from(payload) else { return -1 }
     session.credentialAttempts += 1
@@ -63,7 +69,6 @@ private let credentialCallback: git_credential_acquire_cb = { out, url, _, allow
         session.missingCredential = true
         return -1
     }
-    // Zweiter Versuch mit denselben Daten bedeutet: falsche Zugangsdaten.
     guard session.credentialAttempts <= 1 else {
         session.authenticationFailed = true
         return -1
@@ -102,8 +107,6 @@ func configureRemoteCallbacks(_ callbacks: inout git_remote_callbacks, session: 
     callbacks.payload = session.payload
 }
 
-// MARK: - Netzwerkoperationen
-
 extension GitRepository {
     /// Klont ein Repository per HTTPS.
     static func clone(from remoteURL: String, to destination: URL, session: RemoteSession) throws {
@@ -114,7 +117,6 @@ extension GitRepository {
         configureRemoteCallbacks(&options.fetch_opts.callbacks, session: session)
 
         var repo: OpaquePointer?
-        // Auch aus einem Ordner (iCloud Drive, USB-Stick, Netzlaufwerk) klonen.
         let result = try LocalRemoteAccess.withAccess(to: remoteURL) { source in
             withExtendedLifetime(session) {
                 git_clone(&repo, source, destination.path, &options)
@@ -136,8 +138,6 @@ extension GitRepository {
         else { return }
         try repository.checkout(remoteBranch: branch.name)
     }
-
-    // MARK: Remotes
 
     func remotes() -> [RemoteInfo] {
         var list = git_strarray()
@@ -198,7 +198,6 @@ extension GitRepository {
     /// Öffnet bei Ordner-Zielen den Zugriff und korrigiert den Pfad, falls er sich geändert hat.
     private func withRemoteAccess(_ name: String, _ work: () throws -> Void) throws {
         var configured = remoteURL(named: name) ?? ""
-        // SSH-Adresse ohne Schlüssel, aber mit verbundenem Konto: dauerhaft auf HTTPS umstellen.
         let preferred = SSHURL.preferredURL(for: configured, preferAccount: false)
         if preferred != configured, (try? setRemoteURL(name: name, url: preferred)) != nil {
             configured = preferred
@@ -234,13 +233,10 @@ extension GitRepository {
         guard !names.isEmpty else {
             throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen."))
         }
-        // Ein nicht erreichbares Ziel (z. B. abgezogener USB-Stick) soll die anderen nicht blockieren.
         let primary = defaultRemoteName()
         var failures: [(name: String, error: Error)] = []
         for name in names {
-            session.credentialAttempts = 0
-            session.missingCredential = false
-            session.authenticationFailed = false
+            session.reset()
             do {
                 try fetch(remoteName: name, session: session)
             } catch {
@@ -282,104 +278,65 @@ extension GitRepository {
     func pushTag(_ name: String, session: RemoteSession) throws {
         guard let remoteName = defaultRemoteName() else { throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt.")) }
         try withRemoteAccess(remoteName) {
-            var remote: OpaquePointer?
-            try gitCheck(git_remote_lookup(&remote, pointer, remoteName), "Remote \(remoteName)")
-            defer { git_remote_free(remote) }
-            var options = git_push_options()
-            try gitCheck(git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION)), "Push")
-            configureRemoteCallbacks(&options.callbacks, session: session)
-            let result = withExtendedLifetime(session) {
-                withGitStrArray(["refs/tags/\(name):refs/tags/\(name)"]) { specs in
-                    git_remote_push(remote, &specs, &options)
-                }
-            }
-            if result < 0 { throw session.error(for: result, context: "Push") }
-            if !session.rejectedReferences.isEmpty {
-                throw GitError(.nonFastForward, String(localized: "Tag abgelehnt:\n") + session.rejectedReferences.joined(separator: "\n"))
-            }
+            try push("refs/tags/\(name):refs/tags/\(name)", to: remoteName, session: session,
+                     rejected: String(localized: "Tag abgelehnt:\n"))
+        }
+    }
+
+    private func push(_ refspec: String, to remoteName: String, session: RemoteSession, rejected: String) throws {
+        var remote: OpaquePointer?
+        try gitCheck(git_remote_lookup(&remote, pointer, remoteName), "Remote \(remoteName)")
+        defer { git_remote_free(remote) }
+        var options = git_push_options()
+        try gitCheck(git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION)), "Push")
+        configureRemoteCallbacks(&options.callbacks, session: session)
+        let result = withExtendedLifetime(session) {
+            withGitStrArray([refspec]) { git_remote_push(remote, &$0, &options) }
+        }
+        if result < 0 { throw session.error(for: result, context: "Push") }
+        if !session.rejectedReferences.isEmpty {
+            throw GitError(.nonFastForward, rejected + session.rejectedReferences.joined(separator: "\n"))
         }
     }
 
     private func pushResolved(branch: String, head: HeadInfo, remoteName: String, force: Bool,
                               updatesUpstream: Bool, session: RemoteSession) throws {
-        var remote: OpaquePointer?
-        try gitCheck(git_remote_lookup(&remote, pointer, remoteName), "Remote \(remoteName)")
-        defer { git_remote_free(remote) }
-
-        var options = git_push_options()
-        try gitCheck(git_push_options_init(&options, UInt32(GIT_PUSH_OPTIONS_VERSION)), "Push")
-        configureRemoteCallbacks(&options.callbacks, session: session)
-
-        // Git-LFS-Objekte vor dem Push hochladen.
-        if let remoteURL = remotes().first(where: { $0.name == remoteName })?.url,
-           !LocalRemoteAccess.isLocal(remoteURL),
-           !GitLFS.allLocalObjects(gitDirectory: gitDirectory).isEmpty {
-            try GitLFS.uploadPending(gitDirectory: gitDirectory, remoteURL: remoteURL,
-                                     configuredEndpoint: configString("lfs.url"))
+        if let remoteURL = remoteURL(named: remoteName), !LocalRemoteAccess.isLocal(remoteURL) {
+            try GitLFS.uploadPending(gitDirectory: gitDirectory, remoteURL: remoteURL, configuredEndpoint: configString("lfs.url"))
         }
-
-        let refspec = (force ? "+" : "") + "refs/heads/\(branch):refs/heads/\(branch)"
-        let result = withExtendedLifetime(session) {
-            withGitStrArray([refspec]) { specs in
-                git_remote_push(remote, &specs, &options)
-            }
-        }
-        if result < 0 {
-            throw session.error(for: result, context: "Push")
-        }
-        if !session.rejectedReferences.isEmpty {
-            throw GitError(.nonFastForward, String(localized: "Push abgelehnt:\n") + session.rejectedReferences.joined(separator: "\n"))
-        }
-
-        // Upstream setzen, wenn noch keiner da ist oder er auf ein anderes Ziel zeigt.
-        let upstreamMatches = head.upstream?.hasPrefix(remoteName + "/") ?? false
-        if updatesUpstream && !upstreamMatches {
-            var local: OpaquePointer?
-            if git_branch_lookup(&local, pointer, branch, GIT_BRANCH_LOCAL) == 0, let local {
-                _ = git_branch_set_upstream(local, "\(remoteName)/\(branch)")
-                git_reference_free(local)
-            }
+        try push((force ? "+" : "") + "refs/heads/\(branch):refs/heads/\(branch)", to: remoteName, session: session,
+                 rejected: String(localized: "Push abgelehnt:\n"))
+        if updatesUpstream, head.upstream?.hasPrefix(remoteName + "/") != true {
+            try? setUpstream(branch: branch, upstream: "\(remoteName)/\(branch)")
         }
     }
 
-    /// Fetch + Merge des Upstreams in den aktuellen Branch.
     /// Ergebnis eines Pulls als Text und Konflikt-Kennzeichen.
     struct PullResult: Sendable {
         let message: String
         let hasConflicts: Bool
     }
 
-    func pull(identity: GitIdentity, rebase useRebase: Bool = false, fetchFirst: Bool = true,
-              session: RemoteSession) throws -> PullResult {
+    /// Bringt den Upstream in den aktuellen Branch. Vorher `fetch` aufrufen.
+    func pull(identity: GitIdentity, rebase useRebase: Bool = false, session: RemoteSession) throws -> PullResult {
         var head = headInfo()
         guard let branch = head.branchName, !head.isDetached else {
             throw GitError(.general, String(localized: "Pull ist nur auf einem Branch möglich (HEAD ist losgelöst)."))
         }
-        if fetchFirst { try fetch(session: session) }
-
-        // Zeigt der Upstream auf ein anderes Ziel als das gewählte, neu verknüpfen.
         if let upstream = head.upstream, let target = defaultRemoteName(), !upstream.hasPrefix(target + "/") {
             head.upstream = nil
         }
         if head.upstream == nil {
-            // Upstream automatisch auf <remote>/<branch> setzen, falls vorhanden.
             guard let remoteName = defaultRemoteName() else {
                 throw GitError(.noUpstream, String(localized: "Kein Remote konfiguriert."))
             }
-            var remoteRef: OpaquePointer?
-            if git_reference_lookup(&remoteRef, pointer, "refs/remotes/\(remoteName)/\(branch)") == 0 {
-                git_reference_free(remoteRef)
-                if !head.isUnborn {
-                    var local: OpaquePointer?
-                    if git_branch_lookup(&local, pointer, branch, GIT_BRANCH_LOCAL) == 0, let local {
-                        _ = git_branch_set_upstream(local, "\(remoteName)/\(branch)")
-                        git_reference_free(local)
-                    }
-                }
-                head.upstream = "\(remoteName)/\(branch)"
-            } else {
+            let upstream = "\(remoteName)/\(branch)"
+            var remoteID = git_oid()
+            guard git_reference_name_to_id(&remoteID, pointer, "refs/remotes/\(upstream)") == 0 else {
                 throw GitError(.noUpstream, String(localized: "Auf „\(remoteName)“ gibt es keinen Branch „\(branch)“. Zuerst pushen."))
             }
+            if !head.isUnborn { try? setUpstream(branch: branch, upstream: upstream) }
+            head.upstream = upstream
         }
         guard let upstream = head.upstream else { throw GitError(.noUpstream, String(localized: "Kein Upstream gesetzt.")) }
         if useRebase && !head.isUnborn {
@@ -390,12 +347,8 @@ extension GitRepository {
         return PullResult(message: outcome.message, hasConflicts: outcome == .conflicts)
     }
 
-    // MARK: Merge
-
     func merge(referenceName: String, displayName: String, identity: GitIdentity) throws -> MergeOutcome {
-        if state != .none {
-            throw GitError(.general, String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
-        }
+        try requireIdle()
         var reference: OpaquePointer?
         try gitCheck(git_reference_lookup(&reference, pointer, referenceName), "Branch \(displayName)")
         defer { git_reference_free(reference) }
@@ -420,30 +373,11 @@ extension GitRepository {
             guard let targetID = git_annotated_commit_id(annotated) else {
                 throw GitError(String(localized: "Ziel-Commit unbekannt."))
             }
-            var target: OpaquePointer?
-            try gitCheck(git_commit_lookup(&target, pointer, targetID), "Fast-Forward")
+            let target = try lookupCommit(targetID.pointee.hexString)
             defer { git_commit_free(target) }
-
-            var checkout = git_checkout_options()
-            try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-            checkout.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
-            try gitCheck(git_checkout_tree(pointer, target, &checkout), "Fast-Forward")
-
-            if isHeadUnborn {
-                let headName = "refs/heads/" + (symbolicHeadBranch() ?? "main")
-                var newRef: OpaquePointer?
-                try gitCheck(git_reference_create(&newRef, pointer, headName, targetID, 0, "pull: fast-forward"),
-                             String(localized: "Branch anlegen"))
-                git_reference_free(newRef)
-            } else {
-                var head: OpaquePointer?
-                try gitCheck(git_repository_head(&head, pointer), "HEAD")
-                defer { git_reference_free(head) }
-                var updated: OpaquePointer?
-                try gitCheck(git_reference_set_target(&updated, head, targetID, "merge \(displayName): fast-forward"),
-                             "Fast-Forward")
-                git_reference_free(updated)
-            }
+            try checkoutTree(of: target)
+            var oid = targetID.pointee
+            try moveHead(to: &oid, reflogMessage: "merge \(displayName): fast-forward")
             return .fastForward
         }
 
@@ -453,10 +387,7 @@ extension GitRepository {
 
         var mergeOptions = git_merge_options()
         try gitCheck(git_merge_options_init(&mergeOptions, UInt32(GIT_MERGE_OPTIONS_VERSION)), "Merge")
-        var checkout = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Merge")
-        checkout.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue) | UInt32(GIT_CHECKOUT_ALLOW_CONFLICTS.rawValue)
-
+        var checkout = try checkoutOptions(GIT_CHECKOUT_SAFE, GIT_CHECKOUT_ALLOW_CONFLICTS)
         try gitCheck(git_merge(pointer, &heads, 1, &mergeOptions, &checkout), "Merge")
 
         if try hasConflicts() {
@@ -471,10 +402,7 @@ extension GitRepository {
     func abortMerge() throws {
         guard let head = try headCommit() else { return }
         defer { git_commit_free(head) }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Abbrechen"))
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-        try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &options), String(localized: "Merge abbrechen"))
+        try reset(to: head, GIT_RESET_HARD, String(localized: "Merge abbrechen"))
         git_repository_state_cleanup(pointer)
     }
 }

@@ -83,8 +83,6 @@ struct WidgetSnapshot: Codable, Equatable {
         return calendar.dateComponents([.day], from: reference, to: calendar.startOfDay(for: date)).day ?? 0
     }
 
-    // MARK: Ablage
-
     enum Loaded {
         case ready(WidgetSnapshot)
         /// Speicher vorhanden, aber die App hat noch nichts hineingeschrieben.
@@ -103,8 +101,6 @@ struct WidgetSnapshot: Codable, Equatable {
         guard let data = try? JSONEncoder().encode(self) else { return false }
         return SharedContainer.write(data, name: Self.fileName)
     }
-
-    // MARK: Links in die App
 
     /// kodri://repo/<Name>?section=changes|history|team
     static func link(repository: String, section: String? = nil) -> URL {
@@ -131,7 +127,6 @@ struct ColorPair: Codable, Equatable, Hashable {
                            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         })
         #else
-        // Nur für die Vorschaubilder im Build (ci/widget-preview).
         let hex = ColorPair.previewIsDark ? dark : light
         return Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
         #endif

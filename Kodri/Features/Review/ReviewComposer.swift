@@ -111,7 +111,6 @@ struct SubmitReviewView: View {
         switch verdict {
         case .approve: true
         case .comment: !trimmed.isEmpty || !session.drafts.isEmpty
-        // GitHub verlangt hier immer eine Begründung.
         case .requestChanges: !trimmed.isEmpty
         }
     }
@@ -171,7 +170,6 @@ struct SubmitReviewView: View {
             dismiss()
             onDone()
         } catch {
-            // Entwürfe bleiben gespeichert, man kann es später noch einmal versuchen.
             self.error = error.localizedDescription + String(localized: " Deine Kommentare bleiben gespeichert.")
         }
     }

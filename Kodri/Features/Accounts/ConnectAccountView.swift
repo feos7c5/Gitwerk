@@ -79,8 +79,6 @@ struct ConnectAccountView: View {
         .onDisappear { task?.cancel() }
     }
 
-    // MARK: Abschnitte
-
     private var serverSection: some View {
         Section {
             TextField("git.example.com", text: $host)
@@ -195,8 +193,6 @@ struct ConnectAccountView: View {
             }
         }
     }
-
-    // MARK: Ablauf
 
     private func reloadCustomClientID() {
         customClientID = OAuthService.customClientID(for: kind, host: normalizedHost)

@@ -57,29 +57,27 @@ final class AppSettings {
     }
 
     init() {
-        // Nach einer Neuinstallation Einstellungen aus dem Schlüsselbund zurückholen.
         SettingsVault.restoreIfNeeded()
-        let defaults = UserDefaults.standard
         authorName = defaults.string(forKey: "authorName") ?? ""
         authorEmail = defaults.string(forKey: "authorEmail") ?? ""
         defaultBranch = defaults.string(forKey: "defaultBranch") ?? "main"
         editorFontSize = (defaults.object(forKey: "editorFontSize") as? Double) ?? 14
         showHiddenFiles = defaults.bool(forKey: "showHiddenFiles")
-        wrapLines = (defaults.object(forKey: "wrapLines") as? Bool) ?? false
-        fetchOnOpen = (defaults.object(forKey: "fetchOnOpen") as? Bool) ?? false
+        wrapLines = defaults.bool(forKey: "wrapLines")
+        fetchOnOpen = defaults.bool(forKey: "fetchOnOpen")
         pushAfterCommit = defaults.bool(forKey: "pushAfterCommit")
         pullWithRebase = defaults.bool(forKey: "pullWithRebase")
-        syntaxColors = (defaults.object(forKey: "syntaxColors") as? Bool) ?? true
-        cloneSubmodules = (defaults.object(forKey: "cloneSubmodules") as? Bool) ?? true
+        syntaxColors = defaults.isOn("syntaxColors")
+        cloneSubmodules = defaults.isOn("cloneSubmodules")
         appearance = Appearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
         confirmPush = defaults.bool(forKey: "confirmPush")
-        scanSecrets = (defaults.object(forKey: "scanSecrets") as? Bool) ?? true
+        scanSecrets = defaults.isOn("scanSecrets")
         signCommits = defaults.bool(forKey: "signCommits")
         signingKeyID = defaults.string(forKey: "signingKeyID") ?? ""
         backgroundFetch = BackgroundRefresh.isEnabled
-        autoSnapshots = (defaults.object(forKey: "autoSnapshots") as? Bool) ?? true
+        autoSnapshots = defaults.isOn("autoSnapshots")
         accent = AccentTheme(rawValue: defaults.string(forKey: "accent") ?? "") ?? .ocean
-        projectColors = (defaults.object(forKey: "projectColors") as? Bool) ?? true
+        projectColors = defaults.isOn("projectColors")
     }
 
     var identity: GitIdentity {

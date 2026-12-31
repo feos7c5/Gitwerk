@@ -60,8 +60,8 @@ final class LiveActivityHandle {
         #if !targetEnvironment(macCatalyst)
         guard Date().timeIntervalSince(lastUpdate) > 1 else { return }
         guard stats.totalObjects > 0 else { return push(detail: repository, progress: nil) }
-        push(detail: "\(stats.receivedObjects)/\(stats.totalObjects) Objekte · " +
-                ByteCountFormatter.string(fromByteCount: Int64(stats.receivedBytes), countStyle: .file),
+        let bytes = Int64(stats.receivedBytes).formatted(.byteCount(style: .file))
+        push(detail: String(localized: "\(stats.receivedObjects) von \(stats.totalObjects) Objekten · \(bytes)"),
              progress: stats.fraction)
         #endif
     }
@@ -90,13 +90,12 @@ final class LiveActivityHandle {
             }
         }
         #if !targetEnvironment(macCatalyst)
-        guard (UserDefaults.standard.object(forKey: "liveActivities") as? Bool) ?? true,
+        guard UserDefaults.standard.isOn("liveActivities"),
               ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let attributes = GitOperationAttributes(repository: repository, operation: operation, symbol: symbol)
         guard let started = try? Activity.request(attributes: attributes, content: runningContent(), pushType: nil) else { return }
         activity = started
         Self.runningIDs.insert(started.id)
-        // Lebenszeichen: Bleibt es aus, weil die App nicht mehr läuft, zeigt iOS „Unterbrochen“ an.
         heartbeat = Task { [weak self] in
             while true {
                 try? await Task.sleep(for: .seconds(30))
@@ -149,7 +148,6 @@ final class LiveActivityHandle {
             await activity.end(ActivityContent(state: finalState, staleDate: nil),
                                dismissalPolicy: .after(.now.addingTimeInterval(seconds)))
             Self.runningIDs.remove(activity.id)
-            // Erst jetzt darf iOS die App anhalten. Früher käme das Ende nie an und die Anzeige bliebe stehen.
             if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
         }
     }

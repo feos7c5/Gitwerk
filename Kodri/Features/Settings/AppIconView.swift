@@ -103,7 +103,6 @@ struct AppIconView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        // Mehrere Knöpfe in einer Zeile: ohne eigenen Stil würde ein Tipp alle auslösen.
         .buttonStyle(.plain)
         .accessibilityLabel(choice.label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

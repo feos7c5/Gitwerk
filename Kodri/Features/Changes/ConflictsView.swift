@@ -44,14 +44,11 @@ struct ConflictsView: View {
         .safeAreaInset(edge: .bottom) { saveBar }
     }
 
-    // MARK: Datei
-
     @ViewBuilder
     private func fileSection(_ file: ConflictFile) -> some View {
         Section {
             fileHeader(file)
                 .id(file.path)
-            // Die Fassungen sind selbst Karten – ohne den Kasten der Liste darum.
             Group {
                 switch file.content {
                 case .text(let segments):
@@ -121,8 +118,6 @@ struct ConflictsView: View {
         }
     }
 
-    // MARK: Leisten
-
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
@@ -172,8 +167,6 @@ struct ConflictsView: View {
         }
         return count == 1 ? String(localized: "1 Datei als gelöst markieren") : String(localized: "\(count) Dateien als gelöst markieren")
     }
-
-    // MARK: Zustand
 
     private func wholeBinding(_ path: String) -> Binding<ConflictSide?> {
         Binding(get: { wholePicks[path] }, set: { wholePicks[path] = $0 })
@@ -229,8 +222,6 @@ struct ConflictsView: View {
         }
     }
 
-    // MARK: Laden & Speichern
-
     private func load() async {
         isLoading = true
         var loaded: [ConflictFile] = []
@@ -285,8 +276,6 @@ struct ConflictsView: View {
     }
 }
 
-// MARK: - Modell
-
 enum ConflictSide: Hashable {
     case ours, theirs, suggestion
 }
@@ -338,7 +327,6 @@ struct ConflictFile: Identifiable {
         let isImage = imageExtensions.contains((path as NSString).pathExtension.lowercased())
         let mergingFrom = String(localized: "Eingehend")
 
-        // Gelöscht auf einer Seite, Bild oder Binärdatei: als Ganzes wählen.
         if let versions, versions.isConflicted,
            versions.ours == nil || versions.theirs == nil || isImage || Self.isBinary(versions.ours) || Self.isBinary(versions.theirs) {
             return ConflictFile(path: path, content: .whole(ours: versions.ours, theirs: versions.theirs, isImage: isImage),
@@ -373,8 +361,6 @@ struct ConflictFile: Identifiable {
         return value.isEmpty ? "?" : value
     }
 }
-
-// MARK: - Karten
 
 /// Zwei Fassungen einer Konfliktstelle als antippbare Karten (iPhone untereinander, iPad/Mac nebeneinander).
 private struct ConflictPairView: View {

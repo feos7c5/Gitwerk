@@ -90,7 +90,6 @@ enum ChangeTracker {
         if let data = try? JSONEncoder().encode(encoded) {
             try? data.write(to: url(for: anchorName), options: .atomic)
         }
-        // Nur die letzten Schnappschüsse behalten.
         let directory = SharedRoot.stateDirectory
         let old = ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [])
             .filter { $0.hasPrefix("snapshot-") }

@@ -43,8 +43,6 @@ enum AIAssistant {
         text.count > maxInput ? String(text.prefix(maxInput)) + "\n… (gekürzt)" : text
     }
 
-    // MARK: Anwendungsfälle
-
     /// Schlägt eine Commit-Nachricht vor (Zusammenfassung + optional Beschreibung).
     static func commitMessage(for diffs: [FileDiff]) async throws -> String {
         try await ask(

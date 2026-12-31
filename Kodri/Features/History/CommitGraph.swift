@@ -35,7 +35,6 @@ enum GraphLayout {
             let before = lanes
             let beforeColors = laneColors
 
-            // Spalte des Commits: die Spur, die ihn erwartet, sonst eine neue
             var column: Int
             if let existing = lanes.firstIndex(where: { $0 == commit.id }) {
                 column = existing
@@ -46,12 +45,10 @@ enum GraphLayout {
             }
             let color = laneColors[column]
 
-            // Weitere Spuren, die auf diesen Commit zeigen, enden hier
             for index in lanes.indices where lanes[index] == commit.id && index != column {
                 lanes[index] = nil
             }
 
-            // Erster Elternteil bleibt in der Spalte, weitere bekommen eigene Spuren
             lanes[column] = commit.parentIDs.first
             var parentLanes: [Int] = commit.parentIDs.isEmpty ? [] : [column]
             for parent in commit.parentIDs.dropFirst() {
@@ -66,7 +63,6 @@ enum GraphLayout {
                 }
             }
 
-            // Obere Hälfte
             var top: [GraphRow.Line] = []
             for index in before.indices {
                 guard let target = before[index] else { continue }
@@ -77,13 +73,11 @@ enum GraphLayout {
                 }
             }
 
-            // Untere Hälfte
             var bottom: [GraphRow.Line] = []
             for index in lanes.indices {
                 guard lanes[index] != nil else { continue }
                 if parentLanes.contains(index) {
                     bottom.append(.init(from: column, to: index, color: laneColors[index]))
-                    // Bestehende Spur, die schon vorher auf denselben Elternteil zeigte, läuft weiter
                     if index != column, before.indices.contains(index), before[index] == lanes[index] {
                         bottom.append(.init(from: index, to: index, color: laneColors[index]))
                     }
@@ -212,7 +206,6 @@ struct CommitGraphView: View {
     private var graphList: some View {
         let branchTips = tips
         return List {
-            // Mit nur einem Branch gibt es nichts zu ziehen.
             if model.localBranches.count > 1 { branchSection }
             Section {
                 if isLoading {

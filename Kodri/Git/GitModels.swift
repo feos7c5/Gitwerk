@@ -1,7 +1,5 @@
 import Foundation
 
-// MARK: - Status
-
 enum ChangeKind: String, Hashable, Sendable {
     case added, modified, deleted, renamed, typeChange, untracked, conflicted
 
@@ -55,8 +53,6 @@ struct StatusEntry: Identifiable, Hashable, Sendable {
     }
 }
 
-// MARK: - HEAD
-
 struct HeadInfo: Hashable, Sendable {
     var branchName: String?
     var isDetached: Bool
@@ -95,8 +91,6 @@ enum RepositoryState: String, Hashable, Sendable {
     }
 }
 
-// MARK: - Commits
-
 struct CommitInfo: Identifiable, Hashable, Sendable {
     let id: String
     let summary: String
@@ -116,8 +110,6 @@ struct CommitInfo: Identifiable, Hashable, Sendable {
     }
     var isMerge: Bool { parentIDs.count > 1 }
 }
-
-// MARK: - Branches & Tags
 
 struct BranchInfo: Identifiable, Hashable, Sendable {
     var id: String { (isRemote ? "remote/" : "local/") + name }
@@ -166,8 +158,6 @@ struct StashInfo: Identifiable, Hashable, Sendable {
     let message: String
 }
 
-// MARK: - Diff
-
 enum DiffLineKind: Hashable, Sendable {
     case context, addition, deletion, noNewline
 }
@@ -207,8 +197,6 @@ struct FileDiff: Identifiable, Hashable, Sendable {
         oldPath != newPath && !oldPath.isEmpty ? "\(oldPath) → \(newPath)" : newPath
     }
 }
-
-// MARK: - Netzwerk
 
 struct TransferStats: Sendable, Equatable {
     var receivedObjects: Int = 0

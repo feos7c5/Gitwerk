@@ -62,7 +62,6 @@ enum LocalRemoteAccess {
         let path = path(of: remoteURL)
         let folderName = URL(fileURLWithPath: path).lastPathComponent
         guard let data = UserDefaults.standard.data(forKey: key(for: path)) else {
-            // Ordner innerhalb der App: kein Lesezeichen nötig.
             return try work(path)
         }
         guard let resolution = SecurityBookmark.resolve(data) else {

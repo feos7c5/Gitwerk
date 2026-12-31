@@ -9,7 +9,7 @@ enum BackgroundRefresh {
     static let identifier = "de.kodri.refresh"
 
     /// Von Anfang an an; abschalten lässt es sich unter „Mitteilungen“.
-    static var isEnabled: Bool { (UserDefaults.standard.object(forKey: "backgroundFetch") as? Bool) ?? true }
+    static var isEnabled: Bool { UserDefaults.standard.isOn("backgroundFetch") }
 
     /// Plant den nächsten Lauf (frühestens in 30 Minuten).
     static func schedule() {
@@ -30,7 +30,6 @@ enum BackgroundRefresh {
     static func run() async {
         schedule()
         guard isEnabled else { return }
-        // Zuerst Builds, Reviews und Issues: iOS lässt nur etwa 30 Sekunden Zeit.
         await RepositoryStore.shared.refresh()
         await ProjectFeed.shared.refresh(RepositoryStore.shared.repositories, maxAge: 60)
         let root = RepositoryLocator.root
@@ -50,7 +49,6 @@ enum BackgroundRefresh {
                 let after = repo.headInfo()
                 let count = max(after.behind - before.behind, 0)
                 guard count > 0, let upstream = after.upstream else { return nil }
-                // Eigene Commits, zum Beispiel vom Mac gepusht, sind keine Neuigkeit.
                 let new = (try? repo.commits(of: "refs/remotes/\(upstream)", limit: count)) ?? []
                 let own = me.isEmpty ? 0 : new.filter { $0.authorEmail.lowercased() == me }.count
                 return (item.lastPathComponent, count - own, after.branchName)
@@ -65,7 +63,6 @@ enum BackgroundRefresh {
                           identifier: "fetch-\(result.name)")
         }
         UserDefaults.standard.set(Date(), forKey: "lastBackgroundFetch")
-        // Widgets mit den neuen „↓“-Zahlen aktualisieren
         await RepositoryStore.shared.refresh()
         await WidgetBridge.finish()
     }

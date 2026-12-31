@@ -1,7 +1,5 @@
 import SwiftUI
 
-// MARK: - Farben & Badges
-
 extension ChangeKind {
     var color: Color {
         switch self {
@@ -65,8 +63,6 @@ struct SHAChip: View {
     }
 }
 
-// MARK: - Banner
-
 /// Kurze Rückmeldung oben im Bild, wie die Kapsel von iOS bei AirPods oder Stummschalten.
 /// Erfolg bleibt neutral und verschwindet schnell, ein Fehler bleibt länger stehen.
 struct BannerModifier: ViewModifier {
@@ -126,8 +122,6 @@ extension View {
     }
 }
 
-// MARK: - Aktivitätsanzeige
-
 /// Glas-Kapsel mit laufender Operation, Fortschritt und Abbrechen-Knopf.
 struct ActivityCapsule: View {
     let title: String
@@ -170,8 +164,6 @@ struct ActivityCapsule: View {
         .glassEffect(.regular, in: .capsule)
     }
 }
-
-// MARK: - Formatierung
 
 extension Date {
     var relativeDescription: String {

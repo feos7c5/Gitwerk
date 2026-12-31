@@ -5,16 +5,7 @@ extension ForgeClient {
     /// Zugriff auf den Server eines Accounts, ohne ein bestimmtes Projekt.
     init?(account: HostAccount) {
         let host = CredentialStore.normalizeHost(account.host)
-        let kind: ForgeKind
-        switch account.oauthKind {
-        case .github: kind = .github
-        case .gitlab: kind = .gitlab
-        case .bitbucket: kind = .bitbucket
-        case .gitea: kind = .gitea
-        case nil:
-            guard let detected = ForgeRepo.detectKind(host: host) else { return nil }
-            kind = detected
-        }
+        guard let kind = account.oauthKind?.forge ?? ForgeRepo.detectKind(host: host) else { return nil }
         let secret = account.isOAuth ? OAuthService.validToken(for: account.id)?.accessToken : CredentialStore.readToken(for: account.id)
         guard let secret else { return nil }
         self.init(repo: ForgeRepo(kind: kind, host: host, owner: "", name: ""), token: secret)
@@ -26,7 +17,7 @@ extension ForgeClient {
         switch repo.kind {
         case .github:
             let query = "query { viewer { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }"
-            let answer = try await sendObject("graphql", method: "POST", json: ["query": query])
+            let answer = try await object("graphql", method: "POST", json: ["query": query])
             let weeks = answer.object("data").object("viewer").object("contributionsCollection").object("contributionCalendar").array("weeks")
             guard !weeks.isEmpty else { throw GitError(String(localized: "Unerwartete Antwort vom Server.")) }
             for entry in weeks.flatMap({ $0.array("contributionDays") }) {
@@ -37,7 +28,6 @@ extension ForgeClient {
                 result[WidgetSnapshot.day(date), default: 0] += entry.int("contributionCount")
             }
         case .bitbucket:
-            // Bitbucket nennt keine Beiträge; gezählt werden die Commits auf dem Gerät.
             throw GitError(String(localized: "Nicht unterstützt."))
         case .gitea:
             let name = try await currentUser()

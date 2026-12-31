@@ -1,7 +1,5 @@
 import Foundation
 
-// MARK: - Rebase
-
 enum RebaseOutcome: Sendable, Equatable {
     case upToDate
     case completed(Int)
@@ -27,8 +25,6 @@ struct RebaseProgress: Sendable, Equatable {
     let currentSummary: String?
 }
 
-// MARK: - Blame
-
 struct BlameLine: Identifiable, Hashable, Sendable {
     let id: Int
     let lineNumber: Int
@@ -40,8 +36,6 @@ struct BlameLine: Identifiable, Hashable, Sendable {
     let startsHunk: Bool
 }
 
-// MARK: - Submodule
-
 struct SubmoduleInfo: Identifiable, Hashable, Sendable {
     var id: String { name }
     let name: String
@@ -51,8 +45,6 @@ struct SubmoduleInfo: Identifiable, Hashable, Sendable {
     let isModified: Bool
     let headID: String?
 }
-
-// MARK: - Konflikte
 
 /// Abschnitt einer Datei mit Konfliktmarkern.
 enum ConflictSegment: Identifiable, Hashable, Sendable {
@@ -136,7 +128,6 @@ enum ConflictParser {
                 }
             }
         }
-        // Unvollständiger Konflikt: unverändert als Text behalten.
         if state != .normal {
             buffer.append("<<<<<<< " + oursLabel)
             buffer.append(contentsOf: ours)
@@ -173,8 +164,6 @@ enum ConflictParser {
         return output.joined(separator: "\n")
     }
 }
-
-// MARK: - Teil-Patches (Hunk-/Zeilen-Staging)
 
 enum PatchDirection {
     /// Ungestagte Änderungen in den Index übernehmen.
@@ -216,12 +205,10 @@ enum PatchBuilder {
                     else { lines.append(" " + text); oldCount += 1; newCount += 1 }
                     lastEmitted = true
                 case (.addition, true):
-                    // Rückwärts: hinzugefügte Zeilen entfernen.
                     if selected { lines.append("-" + text); oldCount += 1; included = true }
                     else { lines.append(" " + text); oldCount += 1; newCount += 1 }
                     lastEmitted = true
                 case (.deletion, true):
-                    // Rückwärts: gelöschte Zeilen wiederherstellen.
                     if selected { lines.append("+" + text); newCount += 1; included = true; lastEmitted = true }
                     else { lastEmitted = false }
                 case (.noNewline, _):

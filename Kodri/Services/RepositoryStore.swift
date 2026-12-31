@@ -6,14 +6,26 @@ struct RepositorySummary: Identifiable, Hashable, Sendable {
     var id: URL { url }
     let url: URL
     let name: String
-    let head: HeadInfo
-    let changeCount: Int
+    var head: HeadInfo
+    var changeCount: Int
     let remoteURL: String?
     let lastModified: Date
     /// Liegt in einem eigenen Ordner außerhalb von Kodri (verknüpft).
     var isLinked = false
     /// Anzeige des Ortes bei verknüpften Projekten, z. B. „iCloud Drive“.
     var place: String?
+}
+
+extension RepositorySummary {
+    /// Liest ein Projekt vom Speicher; `nil`, wenn der Ordner kein Git enthält.
+    init?(folder: URL, isLinked: Bool) {
+        guard let repository = try? GitRepository(at: folder) else { return nil }
+        let remotes = repository.remotes()
+        let modified = try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        self.init(url: folder, name: folder.lastPathComponent, head: repository.headInfo(), changeCount: (try? repository.status().count) ?? 0,
+                  remoteURL: (remotes.first { $0.name == "origin" } ?? remotes.first)?.url, lastModified: modified ?? .distantPast,
+                  isLinked: isLinked, place: isLinked ? LinkedRepositories.placeDescription(for: folder) : nil)
+    }
 }
 
 /// Wo ein neues oder geklontes Projekt auf dem Gerät liegen soll.
@@ -29,14 +41,9 @@ final class CancelToken: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
 
-    var isCancelled: Bool {
-        lock.lock(); defer { lock.unlock() }
-        return cancelled
-    }
+    var isCancelled: Bool { lock.withLock { cancelled } }
 
-    func cancel() {
-        lock.lock(); cancelled = true; lock.unlock()
-    }
+    func cancel() { lock.withLock { cancelled = true } }
 }
 
 /// Laufender Klon-Vorgang (für Fortschrittsanzeige).
@@ -91,37 +98,25 @@ final class RepositoryStore {
         defer { isLoading = false }
         let root = rootURL
         let summaries = (try? await worker.run { () -> [RepositorySummary] in
-            let fm = FileManager.default
-            let items = (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
-                                                     options: [.skipsHiddenFiles])) ?? []
-            var result: [RepositorySummary] = []
-            for item in items {
-                let values = try? item.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey])
-                guard values?.isDirectory == true, GitRepository.isRepository(item),
-                      let repo = try? GitRepository(at: item) else { continue }
-                let head = repo.headInfo()
-                let changes = (try? repo.status().count) ?? 0
-                let remote = repo.remotes().first(where: { $0.name == "origin" })?.url ?? repo.remotes().first?.url
-                result.append(RepositorySummary(url: item, name: item.lastPathComponent, head: head,
-                                                changeCount: changes, remoteURL: remote,
-                                                lastModified: values?.contentModificationDate ?? .distantPast))
+            let own = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey],
+                                                                     options: [.skipsHiddenFiles])) ?? [])
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            let folders = own.map { ($0, false) } + LinkedRepositories.resolveAll().map { ($0, true) }
+            var result = [RepositorySummary?](repeating: nil, count: folders.count)
+            result.withUnsafeMutableBufferPointer { buffer in
+                nonisolated(unsafe) let slots = buffer
+                DispatchQueue.concurrentPerform(iterations: folders.count) { index in
+                    slots[index] = RepositorySummary(folder: folders[index].0, isLinked: folders[index].1)
+                }
             }
-            // Verknüpfte Projekte in eigenen Ordnern
-            for item in LinkedRepositories.resolveAll() {
-                guard GitRepository.isRepository(item), let repo = try? GitRepository(at: item) else { continue }
-                let values = try? item.resourceValues(forKeys: [.contentModificationDateKey])
-                let remote = repo.remotes().first(where: { $0.name == "origin" })?.url ?? repo.remotes().first?.url
-                var summary = RepositorySummary(url: item, name: item.lastPathComponent, head: repo.headInfo(),
-                                                changeCount: (try? repo.status().count) ?? 0, remoteURL: remote,
-                                                lastModified: values?.contentModificationDate ?? .distantPast)
-                summary.isLinked = true
-                summary.place = LinkedRepositories.placeDescription(for: item)
-                result.append(summary)
-            }
-            return result.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            return result.compactMap { $0 }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }) ?? []
-        repositories = summaries
-        WidgetBridge.publish(summaries)
+        if repositories != summaries { repositories = summaries }
+        publish()
+    }
+
+    private func publish() {
+        WidgetBridge.publish(repositories)
         FileProviderBridge.signalChanges()
     }
 
@@ -155,7 +150,6 @@ final class RepositoryStore {
     /// Verarbeitet kodri://repo/<Name>?section=… und kodri://fetch-all.
     func handle(url: URL) {
         if url.isFileURL {
-            // Per AirDrop oder „Öffnen in …“ erhaltenes Repository-Archiv
             guard url.pathExtension.lowercased() == "tar" else { return }
             Task {
                 do {
@@ -178,16 +172,11 @@ final class RepositoryStore {
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let section = query.first { $0.name == "section" }?.value.flatMap(RepositorySection.init(rawValue:))
         let tab = query.first { $0.name == "tab" }?.value.flatMap(TeamTab.init(rawValue:))
-        if let match = repositories.first(where: { $0.name == name }) {
-            pendingSection = section.map { SectionRequest(url: match.url, section: $0, tab: tab) }
-            pendingOpen = match.url
-            return
-        }
-        let target = rootURL.appendingPathComponent(name, isDirectory: true)
-        if FileManager.default.fileExists(atPath: target.path) {
-            pendingSection = section.map { SectionRequest(url: target, section: $0, tab: tab) }
-            pendingOpen = target
-        }
+        let folder = rootURL.appendingPathComponent(name, isDirectory: true)
+        guard let target = repositories.first(where: { $0.name == name })?.url
+                ?? (FileManager.default.fileExists(atPath: folder.path) ? folder : nil) else { return }
+        pendingSection = section.map { SectionRequest(url: target, section: $0, tab: tab) }
+        pendingOpen = target
     }
 
     /// Schlägt einen Ordnernamen aus der Remote-URL vor.
@@ -201,33 +190,26 @@ final class RepositoryStore {
     }
 
     func uniqueURL(for name: String) throws -> URL {
-        let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "/", with: "-")
-        guard !cleaned.isEmpty, cleaned != ".", cleaned != ".." else {
-            throw GitError(String(localized: "Bitte einen gültigen Namen eingeben."))
-        }
-        let url = rootURL.appendingPathComponent(cleaned, isDirectory: true)
-        if FileManager.default.fileExists(atPath: url.path) {
-            throw GitError(String(localized: "Ein Ordner „\(cleaned)“ existiert bereits."))
+        let url = rootURL.appendingPathComponent(try Self.folderName(name), isDirectory: true)
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            throw GitError(String(localized: "Ein Ordner „\(url.lastPathComponent)“ existiert bereits."))
         }
         return url
     }
 
+    private static func folderName(_ name: String) throws -> String {
+        let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
+        guard !["", ".", ".."].contains(cleaned) else { throw GitError(String(localized: "Bitte einen gültigen Namen eingeben.")) }
+        return cleaned
+    }
+
     /// Ziel-Ordner für ein neues Projekt – in Kodri oder im gewählten Ordner.
     private func makeDestination(for name: String, in location: StorageLocation) throws -> URL {
-        switch location {
-        case .app:
-            return try uniqueURL(for: name)
-        case .folder(let parent):
-            let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
-            guard !cleaned.isEmpty, cleaned != ".", cleaned != ".." else {
-                throw GitError(String(localized: "Bitte einen gültigen Namen eingeben."))
-            }
-            let url = parent.appendingPathComponent(cleaned, isDirectory: true)
-            let started = parent.startAccessingSecurityScopedResource()
-            defer { if started { parent.stopAccessingSecurityScopedResource() } }
-            if FileManager.default.fileExists(atPath: url.path) {
-                throw GitError(String(localized: "In „\(parent.lastPathComponent)“ gibt es schon einen Ordner „\(cleaned)“."))
+        guard case .folder(let parent) = location else { return try uniqueURL(for: name) }
+        let url = parent.appendingPathComponent(try Self.folderName(name), isDirectory: true)
+        return try Self.withFolderAccess(location) {
+            guard !FileManager.default.fileExists(atPath: url.path) else {
+                throw GitError(String(localized: "In „\(parent.lastPathComponent)“ gibt es schon einen Ordner „\(url.lastPathComponent)“."))
             }
             return url
         }
@@ -241,7 +223,6 @@ final class RepositoryStore {
                 || LocalRemoteAccess.isLocal(trimmedURL) else {
             throw GitError(String(localized: "Bitte eine HTTPS- oder SSH-Adresse angeben (z. B. https://codeberg.org/nutzer/projekt.git oder git@github.com:nutzer/projekt.git)."))
         }
-        // git@-Adresse, aber ein Konto für den Server ist verbunden: über HTTPS mit dem Token laden.
         let sourceURL = SSHURL.preferredURL(for: trimmedURL, preferAccount: true)
         let destination = try makeDestination(for: name, in: location)
         let job = CloneJob(name: destination.lastPathComponent)
@@ -315,8 +296,6 @@ final class RepositoryStore {
         return destination
     }
 
-    // MARK: Vorhandenen Ordner öffnen
-
     /// Einen Ordner mit Projekt verknüpfen – oder in einem normalen Ordner Git einrichten.
     func linkFolder(_ folder: URL, initializeWithBranch branch: String? = nil) async throws -> URL {
         try await worker.run {
@@ -345,15 +324,12 @@ final class RepositoryStore {
     func delete(_ summary: RepositorySummary) async throws {
         let url = summary.url
         if summary.isLinked {
-            // Eigene Ordner werden nie gelöscht – nur die Verknüpfung.
             LinkedRepositories.remove(url)
-            repositories.removeAll { $0.url == url }
-            return
-        }
-        try await worker.run {
-            try FileManager.default.removeItem(at: url)
+        } else {
+            try await worker.run { try FileManager.default.removeItem(at: url) }
         }
         repositories.removeAll { $0.url == url }
+        publish()
     }
 
     func rename(_ summary: RepositorySummary, to newName: String) async throws {

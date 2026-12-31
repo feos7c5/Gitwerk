@@ -95,7 +95,6 @@ final class FileIdentityIndex: @unchecked Sendable {
             let candidate = root.appendingPathComponent(cached)
             if Self.inode(of: candidate) == inode { return candidate }
         }
-        // Neu suchen (z. B. nach Umbenennen durch die App).
         let found = rescan(looking: inode)
         return found
     }

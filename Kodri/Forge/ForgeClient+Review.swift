@@ -9,19 +9,17 @@ extension ForgeClient {
         return user.optionalString("login") ?? user.string("username")
     }
 
-    // MARK: Reviews
-
     /// Das jeweils letzte Urteil jeder Person.
     func reviews(_ number: Int) async throws -> [ForgeReview] {
         if repo.kind == .bitbucket { return Bitbucket.reviews(try await object("\(bitbucketPull)/\(number)")) }
         if repo.kind == .gitlab {
-            let approvals = try await object("\(gitlabProject)/merge_requests/\(number)/approvals")
+            let approvals = try await object("\(base)/merge_requests/\(number)/approvals")
             return approvals.array("approved_by").map {
                 ForgeReview(author: $0.object("user").string("username"), verdict: .approve, date: nil)
             }
         }
         var latest: [String: ForgeReview] = [:]
-        for review in try await list("repos/\(repo.fullName)/pulls/\(number)/reviews") {
+        for review in try await list("\(base)/pulls/\(number)/reviews") {
             let verdict: ReviewVerdict
             switch review.string("state") {
             case "APPROVED": verdict = .approve
@@ -30,7 +28,6 @@ extension ForgeClient {
             default: continue
             }
             let author = review.object("user").string("login")
-            // Ein Kommentar hebt ein früheres Urteil nicht auf.
             if verdict == .comment, latest[author] != nil { continue }
             latest[author] = ForgeReview(author: author, verdict: verdict,
                                          date: review.date("submitted_at"))
@@ -48,7 +45,7 @@ extension ForgeClient {
             var positions: [Int: Int] = [:]
             let states = isAuthenticated ? (try? await githubThreadStates(number)) ?? [:] : [:]
             for page in 1...5 {
-                let entries = try await list("repos/\(repo.fullName)/pulls/\(number)/comments?per_page=100&page=\(page)")
+                let entries = try await list("\(base)/pulls/\(number)/comments?per_page=100&page=\(page)")
                 for entry in entries {
                     if let index = positions[entry.int("in_reply_to_id")] {
                         threads[index].comments.append(comment(entry))
@@ -66,12 +63,11 @@ extension ForgeClient {
             return threads
         case .gitea:
             var threads: [ReviewThread] = []
-            for review in try await list("repos/\(repo.fullName)/pulls/\(number)/reviews") where review.int("comments_count") > 0 {
-                for entry in try await list("repos/\(repo.fullName)/pulls/\(number)/reviews/\(review.int("id"))/comments") {
+            for review in try await list("\(base)/pulls/\(number)/reviews") where review.int("comments_count") > 0 {
+                for entry in try await list("\(base)/pulls/\(number)/reviews/\(review.int("id"))/comments") {
                     let new = entry.int("position"), old = entry.int("original_position")
                     let line = new > 0 ? new : old
                     let isOld = new == 0
-                    // Gitea kennt keine Threads: Kommentare an derselben Zeile gehören zusammen.
                     if let index = threads.firstIndex(where: { $0.path == entry.string("path") && $0.line == line && $0.isOld == isOld && line > 0 }) {
                         threads[index].comments.append(comment(entry))
                     } else {
@@ -82,7 +78,7 @@ extension ForgeClient {
             }
             return threads
         case .gitlab:
-            return try await list("\(gitlabProject)/merge_requests/\(number)/discussions?per_page=100").compactMap { discussion in
+            return try await list("\(base)/merge_requests/\(number)/discussions?per_page=100").compactMap { discussion in
                 let notes = discussion.array("notes").filter { !$0.bool("system") }
                 guard let first = notes.first else { return nil }
                 let position = first.object("position")
@@ -101,12 +97,12 @@ extension ForgeClient {
             try await send("\(bitbucketPull)/\(pull.number)/comments", method: "POST",
                            json: ["content": ["raw": body], "parent": ["id": Int(thread.id) ?? 0]])
         case .github:
-            try await send("repos/\(repo.fullName)/pulls/\(pull.number)/comments/\(thread.id)/replies", method: "POST", json: ["body": body])
+            try await send("\(base)/pulls/\(pull.number)/comments/\(thread.id)/replies", method: "POST", json: ["body": body])
         case .gitea:
             let anchor = ReviewAnchor(path: thread.path, oldPath: thread.path, line: thread.line ?? 0, isOld: thread.isOld)
             try await submitReview(pull, verdict: .comment, body: "", drafts: [ReviewDraft(anchor: anchor, body: body)])
         case .gitlab:
-            try await send("\(gitlabProject)/merge_requests/\(pull.number)/discussions/\(thread.id)/notes", method: "POST", json: ["body": body])
+            try await send("\(base)/merge_requests/\(pull.number)/discussions/\(thread.id)/notes", method: "POST", json: ["body": body])
         }
     }
 
@@ -136,7 +132,7 @@ extension ForgeClient {
             }]
             if !body.isEmpty { json["body"] = body }
             if let sha = pull.headSHA { json["commit_id"] = sha }
-            try await send("repos/\(repo.fullName)/pulls/\(pull.number)/reviews", method: "POST", json: json)
+            try await send("\(base)/pulls/\(pull.number)/reviews", method: "POST", json: json)
         case .gitea:
             let event = switch verdict {
             case .approve: "APPROVED"
@@ -148,9 +144,9 @@ extension ForgeClient {
                  "new_position": draft.anchor.isOld ? 0 : draft.anchor.line, "old_position": draft.anchor.isOld ? draft.anchor.line : 0]
             }]
             if let sha = pull.headSHA { json["commit_id"] = sha }
-            try await send("repos/\(repo.fullName)/pulls/\(pull.number)/reviews", method: "POST", json: json)
+            try await send("\(base)/pulls/\(pull.number)/reviews", method: "POST", json: json)
         case .gitlab:
-            let path = "\(gitlabProject)/merge_requests/\(pull.number)"
+            let path = "\(base)/merge_requests/\(pull.number)"
             if !drafts.isEmpty {
                 let refs = try await object(path).object("diff_refs")
                 for draft in drafts {
@@ -163,13 +159,10 @@ extension ForgeClient {
                 }
             }
             if verdict == .approve { try await send("\(path)/approve", method: "POST", json: [:]) }
-            // GitLab kennt kein „Änderungen anfordern“ – das steht dann im Text.
             let text = verdict == .requestChanges ? [String(localized: "**Änderungen angefordert**"), body].filter { !$0.isEmpty }.joined(separator: "\n\n") : body
             if !text.isEmpty { try await send("\(path)/notes", method: "POST", json: ["body": text]) }
         }
     }
-
-    // MARK: Builds
 
     /// Nummer des Jobs, wenn der Dienst Protokoll und Neustart anbietet.
     func jobID(_ check: ForgeCheck) -> String? {
@@ -183,27 +176,25 @@ extension ForgeClient {
 
     func log(job: String) async throws -> String {
         if repo.kind == .bitbucket { return try await bitbucketLog(job) }
-        let path = repo.kind == .gitlab ? "\(gitlabProject)/jobs/\(job)/trace" : "repos/\(repo.fullName)/actions/jobs/\(job)/logs"
+        let path = repo.kind == .gitlab ? "\(base)/jobs/\(job)/trace" : "\(base)/actions/jobs/\(job)/logs"
         return String(decoding: try await send(path, accept: "*/*"), as: UTF8.self)
     }
 
     func rerun(job: String) async throws {
         if repo.kind == .bitbucket { return try await bitbucketRerun(job) }
-        let path = repo.kind == .gitlab ? "\(gitlabProject)/jobs/\(job)/retry" : "repos/\(repo.fullName)/actions/jobs/\(job)/rerun"
+        let path = repo.kind == .gitlab ? "\(base)/jobs/\(job)/retry" : "\(base)/actions/jobs/\(job)/rerun"
         try await send(path, method: "POST", json: [:])
     }
-
-    // MARK: Releases
 
     /// Erstellt ein Release zu einem Tag, den es auf dem Server schon gibt.
     func createRelease(tag: String, title: String, notes: String, isPrerelease: Bool) async throws -> ForgeRelease {
         guard repo.kind.hasReleases else { throw GitError(String(localized: "Bitbucket kennt keine Release-Seiten.")) }
         if repo.kind == .gitlab {
-            let json = try await sendObject("\(gitlabProject)/releases", method: "POST",
+            let json = try await object("\(base)/releases", method: "POST",
                                             json: ["tag_name": tag, "name": title, "description": notes])
             return ForgeRelease(name: title, url: json.object("_links").url("self"))
         }
-        let json = try await sendObject("repos/\(repo.fullName)/releases", method: "POST",
+        let json = try await object("\(base)/releases", method: "POST",
                                         json: ["tag_name": tag, "name": title, "body": notes, "draft": false, "prerelease": isPrerelease])
         return ForgeRelease(name: title, url: json.url("html_url"))
     }

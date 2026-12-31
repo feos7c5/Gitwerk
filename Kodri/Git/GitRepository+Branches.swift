@@ -2,8 +2,6 @@ import Foundation
 import libgit2
 
 extension GitRepository {
-    // MARK: Branches
-
     func branches() throws -> [BranchInfo] {
         var iteratorOut: OpaquePointer?
         try gitCheck(git_branch_iterator_new(&iteratorOut, pointer, GIT_BRANCH_ALL), String(localized: "Branches lesen"))
@@ -22,7 +20,6 @@ extension GitRepository {
             let name = String(cString: namePointer)
             let isRemote = type == GIT_BRANCH_REMOTE
 
-            // Symbolische Referenzen wie "origin/HEAD" überspringen.
             if isRemote && name.hasSuffix("/HEAD") { continue }
             guard let target = git_reference_target(ref) else { continue }
 
@@ -60,13 +57,6 @@ extension GitRepository {
             if lhs.isHead != rhs.isHead { return lhs.isHead }
             return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
-    }
-
-    private func checkoutTree(of commit: OpaquePointer) throws {
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
-        try gitCheck(git_checkout_tree(pointer, commit, &options), "Checkout")
     }
 
     func checkout(localBranch name: String) throws {
@@ -118,12 +108,7 @@ extension GitRepository {
         guard valid == 1 else {
             throw GitError(String(localized: "„\(trimmed)“ ist kein gültiger Branch-Name."))
         }
-        let commit: OpaquePointer
-        if let sha {
-            commit = try lookupCommit(sha)
-        } else if let head = try headCommit() {
-            commit = head
-        } else {
+        guard let commit = try sha.map(lookupCommit) ?? headCommit() else {
             throw GitError(.unbornBranch, String(localized: "Für einen neuen Branch wird mindestens ein Commit benötigt."))
         }
         defer { git_commit_free(commit) }
@@ -166,50 +151,34 @@ extension GitRepository {
         try gitCheck(git_branch_set_upstream(reference, upstream), String(localized: "Upstream setzen"))
     }
 
-    // MARK: Tags
-
     func tags() -> [TagInfo] {
         var list = git_strarray()
         guard git_tag_list(&list, pointer) == 0 else { return [] }
         let names = consumeGitStrArray(&list)
         return names.map { name in
             var oid = git_oid()
-            var target: String?
-            if git_reference_name_to_id(&oid, pointer, "refs/tags/\(name)") == 0 {
-                // Annotierte Tags auf den Commit auflösen.
-                var object: OpaquePointer?
-                if git_object_lookup(&object, pointer, &oid, GIT_OBJECT_ANY) == 0, let object {
-                    var peeled: OpaquePointer?
-                    if git_object_peel(&peeled, object, GIT_OBJECT_COMMIT) == 0, let peeled {
-                        target = git_object_id(peeled).pointee.hexString
-                        git_object_free(peeled)
-                    }
-                    git_object_free(object)
-                }
-            }
-            return TagInfo(name: name, targetID: target)
+            var object: OpaquePointer?
+            var commit: OpaquePointer?
+            defer { git_object_free(object); git_object_free(commit) }
+            guard git_reference_name_to_id(&oid, pointer, "refs/tags/\(name)") == 0,
+                  git_object_lookup(&object, pointer, &oid, GIT_OBJECT_ANY) == 0,
+                  git_object_peel(&commit, object, GIT_OBJECT_COMMIT) == 0, let commit else { return TagInfo(name: name, targetID: nil) }
+            return TagInfo(name: name, targetID: git_object_id(commit).pointee.hexString)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedDescending }
     }
 
     func createTag(name: String, sha: String?, message: String?, identity: GitIdentity) throws {
-        let commit: OpaquePointer
-        if let sha {
-            commit = try lookupCommit(sha)
-        } else if let head = try headCommit() {
-            commit = head
-        } else {
+        guard let commit = try sha.map(lookupCommit) ?? headCommit() else {
             throw GitError(.unbornBranch, String(localized: "Für einen Tag wird mindestens ein Commit benötigt."))
         }
         defer { git_commit_free(commit) }
 
         var oid = git_oid()
         if let message, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            guard identity.isValid else { throw GitError(String(localized: "Bitte Name und E-Mail in den Einstellungen hinterlegen.")) }
-            var signature: UnsafeMutablePointer<git_signature>?
-            try gitCheck(git_signature_now(&signature, identity.name, identity.email), String(localized: "Signatur"))
-            defer { git_signature_free(signature) }
-            try gitCheck(git_tag_create(&oid, pointer, name, commit, signature, message, 0), String(localized: "Tag anlegen"))
+            try withSignature(identity) { signature in
+                try gitCheck(git_tag_create(&oid, pointer, name, commit, signature, message, 0), String(localized: "Tag anlegen"))
+            }
         } else {
             try gitCheck(git_tag_create_lightweight(&oid, pointer, name, commit, 0), String(localized: "Tag anlegen"))
         }

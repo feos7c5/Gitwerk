@@ -1,6 +1,3 @@
-// Blowfish-Startwerte (Nachkommastellen von Pi), übernommen aus golang.org/x/crypto/blowfish (BSD-Lizenz).
-// Werden für bcrypt_pbkdf (verschlüsselte OpenSSH-Schlüssel) benötigt.
-
 enum BlowfishConstants {
     static let p: [UInt32] = [
         0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344, 0xa4093822, 0x299f31d0,

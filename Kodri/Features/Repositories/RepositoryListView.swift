@@ -69,7 +69,6 @@ struct RepositoryListView: View {
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            // Ohne `.destructive`: Sonst nimmt die Liste die Zeile schon vor der Rückfrage heraus, auch wenn man abbricht.
             Button { pendingDelete = repo } label: {
                 Label("Löschen", systemImage: "trash")
             }
@@ -340,7 +339,6 @@ struct CloneProgressRow: View {
                 Label("Klone „\(job.name)“", systemImage: "arrow.down.circle")
                     .lineLimit(1)
                 Spacer()
-                // Eigener Stil nötig: sonst würde ein Tipp irgendwo in der Zeile abbrechen.
                 Button("Abbrechen", role: .cancel) { job.token.cancel() }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)

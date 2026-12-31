@@ -65,7 +65,6 @@ final class CodeAssistant: NSObject {
         }.value
         guard !Task.isCancelled else { return false }
         guard await host.call("await window.assistant.setFiles(json); return true", ["json": files]) != nil else { return false }
-        // Der erste Aufruf dauert am längsten (Bibliotheken einlesen) – besser jetzt als beim ersten Buchstaben.
         return await host.call("return await window.assistant.complete(path, text, 0, true)",
                                ["path": location.path, "text": text]) != nil
     }
@@ -108,7 +107,6 @@ final class CodeAssistant: NSObject {
     func isLoaded(_ engine: Engine) -> Bool { hosts[engine] != nil }
 
     @objc private func freeMemory() {
-        // Den gerade benutzten Motor behalten; reicht auch das nicht, beendet iOS nur dessen Prozess.
         for engine in recent.dropFirst() { hosts.removeValue(forKey: engine)?.close() }
         recent = Array(recent.prefix(1))
     }
@@ -136,7 +134,6 @@ private final class EngineHost: NSObject, WKNavigationDelegate, WKScriptMessageH
         webView.isUserInteractionEnabled = false
         webView.accessibilityElementsHidden = true
         webView.alpha = 0.01
-        // Nur Web-Ansichten in einem Fenster rechnen mit voller Geschwindigkeit.
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         (windows.first(where: \.isKeyWindow) ?? windows.first)?.insertSubview(webView, at: 0)
         if let url = URL(string: "\(AssistantPack.scheme)://app/\(engine.rawValue)/index.html") {

@@ -16,8 +16,8 @@ enum OAuthDefaults {
     /// GitHub verlangt auch bei Apps auf dem Gerät ein Client-Secret. Es lässt sich in einer App nicht geheim halten
     /// (GitHub weist selbst darauf hin); PKCE schützt den Ablauf zusätzlich. Die GitHub CLI macht es genauso.
     static let githubClientSecret = ""
-    static let gitlabClientID = ""      // gilt für gitlab.com
-    static let codebergClientID = ""    // gilt für codeberg.org
+    static let gitlabClientID = ""
+    static let codebergClientID = ""
 
     /// Eingebaute Client-ID für einen Anbieter/Server oder nil.
     static func builtInClientID(for kind: OAuthKind, host: String) -> String? {

@@ -36,7 +36,6 @@ enum MarkdownHTML {
             lines = lines.dropFirst()
             let trimmed = line.trimmingCharacters(in: .whitespaces)
 
-            // Codeblöcke
             if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
                 flushParagraph()
                 let fence = String(trimmed.prefix(3))
@@ -62,7 +61,6 @@ enum MarkdownHTML {
                 continue
             }
 
-            // Überschriften
             if trimmed.hasPrefix("#") {
                 let level = trimmed.prefix { $0 == "#" }.count
                 if level <= 6, trimmed.dropFirst(level).first == " " {
@@ -73,7 +71,6 @@ enum MarkdownHTML {
                 }
             }
 
-            // Setext-Überschriften
             if !paragraph.isEmpty, !trimmed.isEmpty, trimmed.allSatisfy({ $0 == "=" }) || trimmed.allSatisfy({ $0 == "-" }) && trimmed.count >= 2 {
                 let level = trimmed.first == "=" ? 1 : 2
                 let text = paragraph.joined(separator: " ")
@@ -82,14 +79,12 @@ enum MarkdownHTML {
                 continue
             }
 
-            // Trennlinie
             if ["---", "***", "___"].contains(trimmed.replacingOccurrences(of: " ", with: "")) {
                 flushParagraph()
                 html += "<hr>\n"
                 continue
             }
 
-            // Zitate
             if trimmed.hasPrefix(">") {
                 flushParagraph()
                 var quote = [String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)]
@@ -101,7 +96,6 @@ enum MarkdownHTML {
                 continue
             }
 
-            // Tabellen
             if trimmed.hasPrefix("|"), let separator = lines.first, isTableSeparator(separator) {
                 flushParagraph()
                 lines = lines.dropFirst()
@@ -118,7 +112,6 @@ enum MarkdownHTML {
                 continue
             }
 
-            // Listen
             if let item = listItem(line) {
                 flushParagraph()
                 let ordered = item.ordered
@@ -157,14 +150,12 @@ enum MarkdownHTML {
                             lines = lines.dropFirst()
                             pending.append(String(next.dropFirst(min(indent, active.indent + 2))))
                         } else if listItem(next) == nil && indent == 0 && !nextTrimmed.hasPrefix("#") && pending.isEmpty {
-                            // Fortsetzungszeile ohne Einrückung („lazy continuation“)
                             lines = lines.dropFirst()
                             pending.append(nextTrimmed)
                         } else {
                             break
                         }
                     }
-                    // Fortsetzungszeilen ohne Unterliste gehören zum Text
                     if !pending.isEmpty, pending.allSatisfy({ listItem($0) == nil && !$0.hasPrefix("```") }) {
                         closeItem(active.text + " " + pending.joined(separator: " "), [])
                     } else {
@@ -175,7 +166,6 @@ enum MarkdownHTML {
                 continue
             }
 
-            // Rohes HTML durchreichen
             if trimmed.hasPrefix("<") && trimmed.hasSuffix(">") && paragraph.isEmpty {
                 html += line + "\n"
                 continue
@@ -186,8 +176,6 @@ enum MarkdownHTML {
         flushParagraph()
         return html
     }
-
-    // MARK: Listen & Tabellen
 
     private struct ListItem {
         let indent: Int
@@ -224,8 +212,6 @@ enum MarkdownHTML {
         return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    // MARK: Inline
-
     static func inline(_ text: String) -> String {
         var output = ""
         var index = text.startIndex
@@ -238,7 +224,6 @@ enum MarkdownHTML {
 
         while index < text.endIndex {
             let character = text[index]
-            // Inline-Code
             if character == "`" {
                 let ticks = text[index...].prefix { $0 == "`" }
                 let afterTicks = text.index(index, offsetBy: ticks.count)
@@ -249,7 +234,6 @@ enum MarkdownHTML {
                     continue
                 }
             }
-            // Bilder und Links
             if character == "!" || character == "[" {
                 let isImage = character == "!"
                 let labelStart = isImage ? text.index(after: index) : index
@@ -276,7 +260,6 @@ enum MarkdownHTML {
                     continue
                 }
             }
-            // Automatische Links
             if character == "h", text[index...].hasPrefix("https://") || text[index...].hasPrefix("http://") {
                 let url = text[index...].prefix { !$0.isWhitespace && $0 != ")" && $0 != "<" }
                 flush()
@@ -322,8 +305,6 @@ enum MarkdownHTML {
             .filter { !$0.isEmpty }
             .joined(separator: "-")
     }
-
-    // MARK: Stil & Skripte
 
     static let css = """
     :root { color-scheme: light dark; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --code: #f6f8fa; --accent: #0969da; }

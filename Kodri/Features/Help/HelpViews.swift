@@ -15,7 +15,6 @@ struct HelpView: View {
     @AppStorage(HelpProgress.key) private var progress = ""
 
     private func matches(_ texts: String...) -> Bool {
-        // Jedes Wort muss irgendwo vorkommen, die Reihenfolge ist egal.
         query.split(separator: " ").allSatisfy { word in texts.contains { $0.localizedStandardContains(word) } }
     }
 
@@ -78,8 +77,6 @@ private struct GuideRow: View {
     }
 }
 
-// MARK: - Anleitung
-
 /// Eine Anleitung: Schritte abhaken und direkt an die richtige Stelle springen.
 struct HelpGuideView: View {
     let guide: HelpGuide
@@ -132,8 +129,6 @@ struct HelpGuideView: View {
     }
 }
 
-// MARK: - Begriff
-
 struct HelpTopicView: View {
     let topic: HelpTopic
 
@@ -172,8 +167,6 @@ struct HelpText: View {
 
     var body: some View { Text(HelpLinks.linked(text, excluding: excluded)) }
 }
-
-// MARK: - Springen
 
 private struct HelpTargetButton: View {
     let target: HelpTarget
@@ -336,7 +329,6 @@ struct HelpButton: View {
             Image(systemName: "questionmark.circle")
                 .accessibilityLabel("Was bedeutet \(topic.title)?")
         }
-        // Steht auch in Listenzeilen – nur der Knopf selbst soll reagieren, nicht die ganze Zeile.
         .buttonStyle(.borderless)
         .sheet(isPresented: $isPresented) {
             HelpSheet {

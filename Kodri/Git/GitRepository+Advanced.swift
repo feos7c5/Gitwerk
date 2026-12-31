@@ -2,8 +2,6 @@ import Foundation
 import libgit2
 
 extension GitRepository {
-    // MARK: - Signatur-Helfer
-
     func withSignature<R>(_ identity: GitIdentity, _ body: (UnsafeMutablePointer<git_signature>) throws -> R) throws -> R {
         guard identity.isValid else {
             throw GitError(String(localized: "Bitte Name und E-Mail in den Einstellungen hinterlegen."))
@@ -15,21 +13,36 @@ extension GitRepository {
         return try body(signature)
     }
 
-    // MARK: - Rebase
-
-    private func rebaseOptions() throws -> git_rebase_options {
+    /// Öffnet einen Rebase und führt `body` damit aus. Neue Commits entstehen über `createCommitObject`, werden also auch signiert.
+    private func withRebase<R>(_ context: String, _ open: (inout OpaquePointer?, inout git_rebase_options) -> Int32,
+                               _ body: (OpaquePointer) throws -> R) throws -> R {
         var options = git_rebase_options()
         try gitCheck(git_rebase_options_init(&options, UInt32(GIT_REBASE_OPTIONS_VERSION)), "Rebase")
-        options.checkout_options.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue) |
-            UInt32(GIT_CHECKOUT_ALLOW_CONFLICTS.rawValue)
-        return options
+        options.checkout_options = try checkoutOptions(GIT_CHECKOUT_SAFE, GIT_CHECKOUT_ALLOW_CONFLICTS)
+        options.payload = Unmanaged.passUnretained(self).toOpaque()
+        options.commit_create_cb = { out, author, committer, _, message, tree, count, parents, payload in
+            guard let out, let author, let committer, let message, let tree, let payload else { return -1 }
+            let repository = Unmanaged<GitRepository>.fromOpaque(payload).takeUnretainedValue()
+            let commits = (0..<count).compactMap { parents?[$0] }
+            guard let oid = try? repository.createCommitObject(author: author, committer: committer, message: String(cString: message),
+                                                               tree: tree, parents: commits) else { return -1 }
+            out.pointee = oid
+            return 0
+        }
+        var rebase: OpaquePointer?
+        try gitCheck(open(&rebase, &options), context)
+        guard let rebase else { throw GitError(String(localized: "Kein laufender Rebase gefunden.")) }
+        defer { git_rebase_free(rebase) }
+        return try withExtendedLifetime(self) { try body(rebase) }
+    }
+
+    private func withOpenRebase<R>(_ body: (OpaquePointer) throws -> R) throws -> R {
+        try withRebase(String(localized: "Rebase öffnen"), { git_rebase_open(&$0, pointer, &$1) }, body)
     }
 
     /// Setzt die Commits des aktuellen Branches auf `upstreamReference` neu auf.
     func rebase(onto upstreamReference: String, identity: GitIdentity) throws -> RebaseOutcome {
-        if state != .none {
-            throw GitError(String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
-        }
+        try requireIdle()
         if isHeadUnborn { throw GitError(.unbornBranch, String(localized: "Der Branch hat noch keine Commits.")) }
 
         var upstreamRef: OpaquePointer?
@@ -40,7 +53,6 @@ extension GitRepository {
         try gitCheck(git_annotated_commit_from_ref(&upstream, pointer, upstreamRef), String(localized: "Rebase vorbereiten"))
         defer { git_annotated_commit_free(upstream) }
 
-        // Bereits enthalten?
         var headOID = git_oid()
         try gitCheck(git_reference_name_to_id(&headOID, pointer, "HEAD"), "HEAD")
         if let upstreamID = git_annotated_commit_id(upstream) {
@@ -49,133 +61,82 @@ extension GitRepository {
             }
         }
 
-        var options = try rebaseOptions()
-        var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_init(&rebaseOut, pointer, nil, upstream, nil, &options), String(localized: "Rebase starten"))
-        guard let rebase = rebaseOut else { throw GitError(String(localized: "Rebase konnte nicht gestartet werden.")) }
-        defer { git_rebase_free(rebase) }
-        return try runRebase(rebase, identity: identity, commitCurrent: false)
+        return try withRebase(String(localized: "Rebase starten"), { git_rebase_init(&$0, pointer, nil, upstream, nil, &$1) }) {
+            try runRebase($0, identity: identity, commitCurrent: false)
+        }
     }
 
     /// Setzt einen unterbrochenen Rebase nach dem Lösen der Konflikte fort.
     func rebaseContinue(identity: GitIdentity) throws -> RebaseOutcome {
-        var options = try rebaseOptions()
-        var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
-        guard let rebase = rebaseOut else { throw GitError(String(localized: "Kein laufender Rebase gefunden.")) }
-        defer { git_rebase_free(rebase) }
-        return try runRebase(rebase, identity: identity, commitCurrent: true)
+        try withOpenRebase { try runRebase($0, identity: identity, commitCurrent: true) }
     }
 
     /// Überspringt den aktuellen Commit des Rebase.
     func rebaseSkip(identity: GitIdentity) throws -> RebaseOutcome {
-        var options = try rebaseOptions()
-        var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
-        guard let rebase = rebaseOut else { throw GitError(String(localized: "Kein laufender Rebase gefunden.")) }
-        defer { git_rebase_free(rebase) }
-        // Änderungen des aktuellen Schritts verwerfen.
-        if let head = try headCommit() {
-            defer { git_commit_free(head) }
-            var checkout = git_checkout_options()
-            try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Überspringen"))
-            checkout.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-            try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &checkout), String(localized: "Überspringen"))
+        try withOpenRebase { rebase in
+            if let head = try headCommit() {
+                defer { git_commit_free(head) }
+                try reset(to: head, GIT_RESET_HARD, String(localized: "Überspringen"))
+            }
+            return try runRebase(rebase, identity: identity, commitCurrent: false)
         }
-        return try runRebase(rebase, identity: identity, commitCurrent: false)
     }
 
     func rebaseAbort() throws {
-        var options = try rebaseOptions()
-        var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
-        guard let rebase = rebaseOut else { return }
-        defer { git_rebase_free(rebase) }
-        try gitCheck(git_rebase_abort(rebase), String(localized: "Rebase abbrechen"))
+        try withOpenRebase { try gitCheck(git_rebase_abort($0), String(localized: "Rebase abbrechen")) }
     }
 
     func rebaseProgress() -> RebaseProgress? {
         guard state == .rebase else { return nil }
-        var options = git_rebase_options()
-        guard git_rebase_options_init(&options, UInt32(GIT_REBASE_OPTIONS_VERSION)) == 0 else { return nil }
-        var rebaseOut: OpaquePointer?
-        guard git_rebase_open(&rebaseOut, pointer, &options) == 0, let rebase = rebaseOut else { return nil }
-        defer { git_rebase_free(rebase) }
-        let total = git_rebase_operation_entrycount(rebase)
-        let current = git_rebase_operation_current(rebase)
-        var summary: String?
-        if current >= 0, current < total, let operation = git_rebase_operation_byindex(rebase, current) {
-            var oid = operation.pointee.id
-            var commit: OpaquePointer?
-            if git_commit_lookup(&commit, pointer, &oid) == 0, let commit {
-                summary = git_commit_summary(commit).map { String(cString: $0) }
-                git_commit_free(commit)
+        return try? withOpenRebase { rebase in
+            let total = git_rebase_operation_entrycount(rebase)
+            let current = git_rebase_operation_current(rebase)
+            guard current < total, let operation = git_rebase_operation_byindex(rebase, current) else {
+                return RebaseProgress(current: 0, total: total, currentSummary: nil)
             }
+            return RebaseProgress(current: current + 1, total: total, currentSummary: try? commitInfo(operation.pointee.id.hexString).summary)
         }
-        let position = (current < 0 || current >= total) ? 0 : current + 1
-        return RebaseProgress(current: position, total: total, currentSummary: summary)
     }
 
     private func runRebase(_ rebase: OpaquePointer, identity: GitIdentity, commitCurrent: Bool) throws -> RebaseOutcome {
-        try withSignature(identity) { (signature) -> RebaseOutcome in
-            let total = git_rebase_operation_entrycount(rebase)
+        try withSignature(identity) { signature in
             var applied = 0
-
-            func commitStep() throws {
-                if try hasConflicts() {
-                    let current = git_rebase_operation_current(rebase)
-                    throw RebaseInterruption.conflicts(current: current + 1, total: total)
-                }
+            /// Liefert `false` bei Konflikten.
+            func commitStep() throws -> Bool {
+                guard try !hasConflicts() else { return false }
                 var oid = git_oid()
                 let result = git_rebase_commit(&oid, rebase, nil, signature, nil, nil)
-                if result == GIT_EAPPLIED.rawValue {
-                    return // Commit war bereits enthalten – leer, überspringen.
-                }
+                guard result != GIT_EAPPLIED.rawValue else { return true }
                 try gitCheck(result, "Rebase-Commit")
                 applied += 1
+                return true
             }
 
-            do {
-                if commitCurrent {
-                    try commitStep()
-                }
-                var operation: UnsafeMutablePointer<git_rebase_operation>?
-                while true {
-                    let result = git_rebase_next(&operation, rebase)
-                    if result == GIT_ITEROVER.rawValue { break }
-                    try gitCheck(result, "Rebase")
-                    try commitStep()
-                }
-            } catch let interruption as RebaseInterruption {
-                switch interruption {
-                case .conflicts(let current, let total):
-                    return .conflicts(current: current, total: total)
-                }
+            var isClean = try commitCurrent ? commitStep() : true
+            var operation: UnsafeMutablePointer<git_rebase_operation>?
+            while isClean {
+                let result = git_rebase_next(&operation, rebase)
+                if result == GIT_ITEROVER.rawValue { break }
+                try gitCheck(result, "Rebase")
+                isClean = try commitStep()
             }
-
+            guard isClean else {
+                return .conflicts(current: git_rebase_operation_current(rebase) + 1, total: git_rebase_operation_entrycount(rebase))
+            }
             try gitCheck(git_rebase_finish(rebase, signature), String(localized: "Rebase abschließen"))
             return .completed(applied)
         }
     }
 
-    private enum RebaseInterruption: Error {
-        case conflicts(current: Int, total: Int)
-    }
-
-    // MARK: - Cherry-Pick
-
     /// Übernimmt einen Commit auf den aktuellen Branch. Gibt false zurück, wenn Konflikte bestehen.
     func cherryPick(_ sha: String, identity: GitIdentity) throws -> Bool {
-        if state != .none {
-            throw GitError(String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
-        }
+        try requireIdle()
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
 
         var options = git_cherrypick_options()
         try gitCheck(git_cherrypick_options_init(&options, UInt32(GIT_CHERRYPICK_OPTIONS_VERSION)), "Cherry-Pick")
-        options.checkout_opts.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue) |
-            UInt32(GIT_CHECKOUT_ALLOW_CONFLICTS.rawValue)
+        options.checkout_opts = try checkoutOptions(GIT_CHECKOUT_SAFE, GIT_CHECKOUT_ALLOW_CONFLICTS)
         if git_commit_parentcount(commit) > 1 {
             options.mainline = 1
         }
@@ -183,76 +144,48 @@ extension GitRepository {
 
         if try hasConflicts() { return false }
 
-        // Mit Original-Autor und -Nachricht committen.
         let message = git_commit_message(commit).map { String(cString: $0) } ?? "Cherry-Pick"
+        let tree = try withIndex(writeTree)
+        defer { git_tree_free(tree) }
+        let head = try headCommit()
+        defer { git_commit_free(head) }
         try withSignature(identity) { committer in
-            var treeOID = git_oid()
-            var indexOut: OpaquePointer?
-            try gitCheck(git_repository_index(&indexOut, pointer), "Index")
-            defer { git_index_free(indexOut) }
-            try gitCheck(git_index_write_tree(&treeOID, indexOut), "Tree")
-            var tree: OpaquePointer?
-            try gitCheck(git_tree_lookup(&tree, pointer, &treeOID), "Tree")
-            defer { git_tree_free(tree) }
-            let head = try headCommit()
-            defer { if let head { git_commit_free(head) } }
-            var parents: [OpaquePointer?] = []
-            if let head { parents.append(head) }
-            var newOID = git_oid()
-            try gitCheck(git_commit_create(&newOID, pointer, "HEAD", git_commit_author(commit), committer, nil,
-                                           message, tree, parents.count, &parents), "Commit")
+            _ = try createCommitObject(author: git_commit_author(commit), committer: committer, message: message, tree: tree,
+                                       parents: head.map { [$0] } ?? [], reflogMessage: "cherry-pick: \(message.prefix { !$0.isNewline })")
         }
         git_repository_state_cleanup(pointer)
         return true
     }
 
-    // MARK: - Squash
-
     /// Fasst alle Commits von `sha` (einschließlich) bis HEAD zusammen: Soft-Reset auf den Parent von `sha`.
     /// Gibt die kombinierte Nachricht zurück, damit sie im Commit-Dialog vorbelegt werden kann.
     func prepareSquash(from sha: String) throws -> String {
-        guard let head = try headCommit() else { throw GitError(.unbornBranch, String(localized: "Keine Commits vorhanden.")) }
-        defer { git_commit_free(head) }
+        guard !isHeadUnborn else { throw GitError(.unbornBranch, String(localized: "Keine Commits vorhanden.")) }
         let target = try lookupCommit(sha)
         defer { git_commit_free(target) }
-
-        let headID = git_commit_id(head)
         let targetID = git_commit_id(target)
-        if git_oid_equal(headID, targetID) != 1 && git_graph_descendant_of(pointer, headID, targetID) != 1 {
-            throw GitError(String(localized: "Der Commit liegt nicht im Verlauf des aktuellen Branches."))
-        }
-        guard git_commit_parentcount(target) > 0 else {
+
+        var messages: [String] = []
+        var found = false
+        try walk(from: { walker in
+            git_revwalk_simplify_first_parent(walker)
+            try Self.fromHead(walker)
+        }, visit: { commit in
+            messages.append(git_commit_message(commit).map { String(cString: $0) }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+            found = git_oid_equal(git_commit_id(commit), targetID) == 1
+            return !found
+        })
+        guard found else { throw GitError(String(localized: "Der Commit liegt nicht im Verlauf des aktuellen Branches.")) }
+
+        let ancestors = try parents(of: target)
+        defer { ancestors.forEach { git_commit_free($0) } }
+        guard let parent = ancestors.first else {
             throw GitError(String(localized: "Der erste Commit eines Repositories kann nicht zusammengefasst werden."))
         }
-
-        // Nachrichten einsammeln (neueste zuerst), bis einschließlich Ziel.
-        var messages: [String] = []
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { throw GitError(String(localized: "Verlauf nicht lesbar.")) }
-        defer { git_revwalk_free(walker) }
-        git_revwalk_simplify_first_parent(walker)
-        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-        var oid = git_oid()
-        while git_revwalk_next(&oid, walker) == 0 {
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
-            messages.append(git_commit_message(commit).map { String(cString: $0) }?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
-            git_commit_free(commit)
-            if git_oid_equal(&oid, targetID) == 1 { break }
-            if messages.count > 500 { break }
-        }
-
-        var parent: OpaquePointer?
-        try gitCheck(git_commit_parent(&parent, target, 0), "Parent")
-        defer { git_commit_free(parent) }
         try gitCheck(git_reset(pointer, parent, GIT_RESET_SOFT, nil), String(localized: "Zusammenfassen"))
 
         return messages.reversed().joined(separator: "\n\n")
     }
-
-    // MARK: - Blame
 
     func blame(path: String) throws -> [BlameLine] {
         var options = git_blame_options()
@@ -289,54 +222,18 @@ extension GitRepository {
         return result.sorted { $0.lineNumber < $1.lineNumber }
     }
 
-    // MARK: - Datei-Verlauf
-
     /// Commits, die die Datei verändert haben (ohne Umbenennungen zu verfolgen).
     func fileHistory(path: String, limit: Int = 200) throws -> [CommitInfo] {
-        if isHeadUnborn { return [] }
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { return [] }
-        defer { git_revwalk_free(walker) }
-        try gitCheck(git_revwalk_sorting(walker, UInt32(GIT_SORT_TIME.rawValue)), String(localized: "Verlauf"))
-        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-
-        func entryID(_ commit: OpaquePointer) -> git_oid? {
-            var tree: OpaquePointer?
-            guard git_commit_tree(&tree, commit) == 0 else { return nil }
-            defer { git_tree_free(tree) }
-            var entry: OpaquePointer?
-            guard git_tree_entry_bypath(&entry, tree, path) == 0, let entry else { return nil }
-            defer { git_tree_entry_free(entry) }
-            return git_tree_entry_id(entry)?.pointee
-        }
-
         var result: [CommitInfo] = []
-        var oid = git_oid()
         var scanned = 0
-        while git_revwalk_next(&oid, walker) == 0 {
+        try walk { commit in
             scanned += 1
-            if scanned > 20_000 || result.count >= limit { break }
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
-            defer { git_commit_free(commit) }
-
-            let current = entryID(commit)
-            var parentEntry: git_oid?
-            if git_commit_parentcount(commit) > 0 {
-                var parent: OpaquePointer?
-                if git_commit_parent(&parent, commit, 0) == 0, let parent {
-                    parentEntry = entryID(parent)
-                    git_commit_free(parent)
-                }
-            }
-            let changed: Bool
-            switch (current, parentEntry) {
-            case (nil, nil): changed = false
-            case (.some, nil), (nil, .some): changed = true
-            case (.some(var a), .some(var b)): changed = git_oid_equal(&a, &b) != 1
-            }
-            if changed { result.append(Self.makeCommitInfo(commit)) }
+            let tree = try tree(of: commit)
+            defer { git_tree_free(tree) }
+            let parentTree = parentTree(of: commit)
+            defer { git_tree_free(parentTree) }
+            if entryID(path, in: tree) != entryID(path, in: parentTree) { result.append(Self.makeCommitInfo(commit)) }
+            return result.count < limit && scanned < 20_000
         }
         return result
     }
@@ -345,17 +242,9 @@ extension GitRepository {
     func fileContent(path: String, at sha: String) throws -> Data? {
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-        var tree: OpaquePointer?
-        try gitCheck(git_commit_tree(&tree, commit), "Tree")
+        let tree = try tree(of: commit)
         defer { git_tree_free(tree) }
-        var entry: OpaquePointer?
-        guard git_tree_entry_bypath(&entry, tree, path) == 0, let entry else { return nil }
-        defer { git_tree_entry_free(entry) }
-        var blob: OpaquePointer?
-        try gitCheck(git_blob_lookup(&blob, pointer, git_tree_entry_id(entry)), String(localized: "Datei"))
-        defer { git_blob_free(blob) }
-        guard let raw = git_blob_rawcontent(blob) else { return Data() }
-        return Data(bytes: raw, count: Int(git_blob_rawsize(blob)))
+        return entryID(path, in: tree).flatMap(blob)
     }
 
     /// Stellt eine Datei im Stand eines Commits im Arbeitsverzeichnis wieder her.
@@ -368,8 +257,6 @@ extension GitRepository {
         try data.write(to: url)
     }
 
-    // MARK: - Teil-Patches anwenden
-
     func apply(patch: String, toIndex: Bool) throws {
         var diffOut: OpaquePointer?
         try gitCheck(git_diff_from_buffer(&diffOut, patch, patch.utf8.count), String(localized: "Patch lesen"))
@@ -381,30 +268,19 @@ extension GitRepository {
         try gitCheck(git_apply(pointer, diff, location, &options), String(localized: "Patch anwenden"))
     }
 
-    // MARK: - Konflikte
-
     /// Beide Fassungen einer Datei im Konflikt aus dem Index (Stufe 2 = unsere, 3 = ihre).
     /// `nil` heißt: Auf dieser Seite wurde die Datei gelöscht.
     func conflictVersions(path: String) throws -> ConflictVersions {
-        var index: OpaquePointer?
-        try gitCheck(git_repository_index(&index, pointer), "Index")
-        defer { git_index_free(index) }
-        var ancestor: UnsafePointer<git_index_entry>?
-        var ours: UnsafePointer<git_index_entry>?
-        var theirs: UnsafePointer<git_index_entry>?
-        guard git_index_conflict_get(&ancestor, &ours, &theirs, index, path) == 0 else {
-            return ConflictVersions(base: nil, ours: nil, theirs: nil, isConflicted: false)
+        try withIndex { index in
+            var ancestor: UnsafePointer<git_index_entry>?
+            var ours: UnsafePointer<git_index_entry>?
+            var theirs: UnsafePointer<git_index_entry>?
+            guard git_index_conflict_get(&ancestor, &ours, &theirs, index, path) == 0 else {
+                return ConflictVersions(base: nil, ours: nil, theirs: nil, isConflicted: false)
+            }
+            func content(_ entry: UnsafePointer<git_index_entry>?) -> Data? { entry.flatMap { blob($0.pointee.id) } }
+            return ConflictVersions(base: content(ancestor), ours: content(ours), theirs: content(theirs), isConflicted: true)
         }
-        func content(_ entry: UnsafePointer<git_index_entry>?) -> Data? {
-            guard let entry else { return nil }
-            var oid = entry.pointee.id
-            var blob: OpaquePointer?
-            guard git_blob_lookup(&blob, pointer, &oid) == 0, let blob else { return nil }
-            defer { git_blob_free(blob) }
-            guard let raw = git_blob_rawcontent(blob) else { return Data() }
-            return Data(bytes: raw, count: Int(git_blob_rawsize(blob)))
-        }
-        return ConflictVersions(base: content(ancestor), ours: content(ours), theirs: content(theirs), isConflicted: true)
     }
 
     /// Löst einen Konflikt durch Löschen der Datei (z. B. bei „gelöscht vs. geändert“).
@@ -412,8 +288,6 @@ extension GitRepository {
         try? FileManager.default.removeItem(at: workingDirectory.appendingPathComponent(path))
         try stage(paths: [path])
     }
-
-    // MARK: - Submodule
 
     private final class SubmoduleCollector {
         var names: [String] = []

@@ -122,7 +122,6 @@ struct PullRequestReviewView: View {
             .onChange(of: session.files.isEmpty) { _, isEmpty in
                 guard !isEmpty, !didFocus else { return }
                 didFocus = true
-                // Schon angesehene Dateien eingeklappt zeigen, außer der gewählten.
                 collapsed = Set(session.files.filter { session.isViewed($0) && $0.newPath != focus }.map(\.newPath))
                 if let focus { Task { proxy.scrollTo(focus, anchor: .top) } }
             }

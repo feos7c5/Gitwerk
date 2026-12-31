@@ -14,8 +14,6 @@ final class GitTests: XCTestCase {
 
     override func tearDown() { try? FileManager.default.removeItem(at: folder) }
 
-    // MARK: Helpers
-
     private func write(_ text: String, _ name: String, in repository: GitRepository) throws {
         let url = repository.workingDirectory.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -51,7 +49,10 @@ final class GitTests: XCTestCase {
         return (mine, try GitRepository(at: copy))
     }
 
-    // MARK: Commits
+    private func pull(_ repository: GitRepository, rebase: Bool = false) throws -> GitRepository.PullResult {
+        try repository.fetch(session: session)
+        return try repository.pull(identity: me, rebase: rebase, session: session)
+    }
 
     func testCommitAndHistory() throws {
         let repository = try makeRepository()
@@ -96,15 +97,13 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(read("new.txt", in: repository), "new")
     }
 
-    // MARK: Push and pull
-
     func testPushAndFastForwardPull() throws {
         let (mine, colleague) = try makeTeam()
         try commit("feat: from colleague", ["c.txt": "c"], in: colleague)
         try colleague.push(session: session)
         try mine.fetchAll(session: session)
         XCTAssertEqual(mine.headInfo().behind, 1)
-        let result = try mine.pull(identity: me, session: session)
+        let result = try pull(mine)
         XCTAssertFalse(result.hasConflicts)
         XCTAssertEqual(read("c.txt", in: mine), "c")
         XCTAssertEqual(mine.headInfo().behind, 0)
@@ -115,7 +114,7 @@ final class GitTests: XCTestCase {
         try commit("theirs", ["b.txt": "their b\n"], in: colleague)
         try colleague.push(session: session)
         try commit("ours", ["a.txt": "our a\n"], in: mine)
-        XCTAssertFalse(try mine.pull(identity: me, session: session).hasConflicts)
+        XCTAssertFalse(try pull(mine).hasConflicts)
         XCTAssertEqual(read("a.txt", in: mine), "our a\n")
         XCTAssertEqual(read("b.txt", in: mine), "their b\n")
         XCTAssertEqual(try mine.log(limit: 1)[0].parentIDs.count, 2)
@@ -126,7 +125,7 @@ final class GitTests: XCTestCase {
         try commit("theirs", ["b.txt": "their b\n"], in: colleague)
         try colleague.push(session: session)
         try commit("ours", ["a.txt": "our a\n"], in: mine)
-        XCTAssertFalse(try mine.pull(identity: me, rebase: true, session: session).hasConflicts)
+        XCTAssertFalse(try pull(mine, rebase: true).hasConflicts)
         XCTAssertEqual(try mine.log(limit: 3).map(\.summary), ["ours", "theirs", "feat: start"])
         XCTAssertTrue(try mine.log(limit: 3).allSatisfy { !$0.isMerge })
     }
@@ -144,7 +143,7 @@ final class GitTests: XCTestCase {
         try commit("theirs", ["a.txt": "their line\n"], in: colleague)
         try colleague.push(session: session)
         try commit("ours", ["a.txt": "our line\n"], in: mine)
-        XCTAssertTrue(try mine.pull(identity: me, session: session).hasConflicts)
+        XCTAssertTrue(try pull(mine).hasConflicts)
         XCTAssertTrue(try mine.hasConflicts())
         XCTAssertThrowsError(try mine.commit(message: "too early", identity: me))
         try mine.abortMerge()
@@ -157,7 +156,7 @@ final class GitTests: XCTestCase {
         try commit("theirs", ["a.txt": "their line\n"], in: colleague)
         try colleague.push(session: session)
         try commit("ours", ["a.txt": "our line\n"], in: mine)
-        _ = try mine.pull(identity: me, session: session)
+        _ = try pull(mine)
         let segments = ConflictParser.parse(try XCTUnwrap(read("a.txt", in: mine)))
         let conflict = try XCTUnwrap(segments.first { if case .conflict = $0 { true } else { false } })
         try write(ConflictParser.resolve(segments, choices: [conflict.id: .oursThenTheirs]), "a.txt", in: mine)
@@ -180,8 +179,6 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(clone.headInfo().branchName, "main")
         XCTAssertEqual(read("a.txt", in: clone), "1")
     }
-
-    // MARK: Conflict warning
 
     func testPreviewChangesNothing() throws {
         let (mine, colleague) = try makeTeam()
@@ -219,8 +216,6 @@ final class GitTests: XCTestCase {
         try mine.fetchAll(session: session)
         XCTAssertFalse(try XCTUnwrap(mine.previewUpstream()).needsWarning)
     }
-
-    // MARK: Snapshots
 
     func testSnapshotBringsWorkBack() throws {
         let repository = try makeRepository()
@@ -275,8 +270,6 @@ final class GitTests: XCTestCase {
         XCTAssertTrue(try GitRepository(at: copy).snapshots().isEmpty)
     }
 
-    // MARK: Going back
-
     func testTravelKeepsOpenWork() throws {
         let repository = try makeRepository()
         let first = try commit("one", ["a.txt": "1"], in: repository)
@@ -314,15 +307,13 @@ final class GitTests: XCTestCase {
     }
 
     private func makeSquashPlan(_ commits: [CommitInfo]) -> [RebaseTodoItem] {
-        let ordered = commits.sorted { $0.summary < $1.summary } // "one", "two"
+        let ordered = commits.sorted { $0.summary < $1.summary }
         return ordered.enumerated().map { index, commit in
             var item = RebaseTodoItem(commit: commit)
             if index > 0 { item.action = .squash }
             return item
         }
     }
-
-    // MARK: Cleaning up and releases
 
     func testCleanupOnlySuggestsMergedBranches() throws {
         let repository = try makeRepository()
@@ -340,6 +331,43 @@ final class GitTests: XCTestCase {
         let report = try repository.cleanupReport()
         XCTAssertEqual(report.mergedBranches.map(\.name), ["done"])
         XCTAssertEqual(report.largeFiles.map(\.path), ["big.bin"])
+    }
+
+    func testRevertOfMerge() throws {
+        let repository = try makeRepository()
+        try commit("start", ["a.txt": "1"], in: repository)
+        try repository.createBranch(name: "feature", from: nil, checkout: true)
+        try commit("feat: b", ["b.txt": "b"], in: repository)
+        try repository.checkout(localBranch: "main")
+        try commit("fix: a", ["a.txt": "2"], in: repository)
+        XCTAssertEqual(try repository.merge(referenceName: "refs/heads/feature", displayName: "feature", identity: me), .merged)
+        let merge = try XCTUnwrap(repository.log(limit: 1).first)
+        XCTAssertTrue(merge.isMerge)
+        try repository.revert(merge.id)
+        XCTAssertNil(read("b.txt", in: repository))
+        XCTAssertEqual(read("a.txt", in: repository), "2")
+    }
+
+    func testHistoryInPages() throws {
+        let repository = try makeRepository()
+        XCTAssertTrue(try repository.log(limit: 10).isEmpty)
+        for number in 1...7 { try commit("commit \(number)", ["a.txt": "\(number)"], in: repository) }
+        let pages = try stride(from: 0, to: 9, by: 3).flatMap { try repository.log(limit: 3, skip: $0) }
+        XCTAssertEqual(pages.map(\.summary), (1...7).reversed().map { "commit \($0)" })
+        XCTAssertEqual(try repository.fileHistory(path: "a.txt").count, 7)
+    }
+
+    func testSquashNeedsACommitOfThisBranch() throws {
+        let repository = try makeRepository()
+        try commit("start", ["a.txt": "1"], in: repository)
+        try repository.createBranch(name: "feature", from: nil, checkout: true)
+        let side = try commit("feat: b", ["b.txt": "b"], in: repository)
+        try repository.checkout(localBranch: "main")
+        try commit("fix: a", ["a.txt": "2"], in: repository)
+        _ = try repository.merge(referenceName: "refs/heads/feature", displayName: "feature", identity: me)
+        let head = try repository.log(limit: 1).first?.id
+        XCTAssertThrowsError(try repository.prepareSquash(from: side))
+        XCTAssertEqual(try repository.log(limit: 1).first?.id, head)
     }
 
     func testReleaseProposal() throws {
@@ -372,8 +400,6 @@ final class GitTests: XCTestCase {
         XCTAssertEqual(activity.added.last, 2)
         XCTAssertEqual(repository.activity(identity: GitIdentity(name: "Mia", email: "mia@example.com")).mine.last, 0)
     }
-
-    // MARK: Secrets
 
     func testSecretsAreFound() throws {
         let repository = try makeRepository()

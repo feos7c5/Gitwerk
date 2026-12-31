@@ -1,8 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-// MARK: - Übersicht
-
 struct OverviewView: View {
     let snapshot: WidgetSnapshot
     let family: WidgetFamily
@@ -84,8 +82,6 @@ struct RepositoryRow: View {
         }
     }
 }
-
-// MARK: - Ein Projekt
 
 struct RepositoryDetailView: View {
     let repository: WidgetSnapshot.Repository
@@ -193,8 +189,6 @@ struct CommitLines: View {
     }
 }
 
-// MARK: - Aktivität
-
 struct ActivityView: View {
     let repositories: [WidgetSnapshot.Repository]
     let title: String
@@ -282,8 +276,6 @@ struct StatTile: View {
         .background(.primary.opacity(0.06), in: .rect(cornerRadius: 11, style: .continuous))
     }
 }
-
-// MARK: - Statistik
 
 struct StatsView: View {
     let repositories: [WidgetSnapshot.Repository]
@@ -375,8 +367,6 @@ struct WeekBars: View {
     }
 }
 
-// MARK: - Letzte Commits
-
 struct CommitsView: View {
     let repositories: [WidgetSnapshot.Repository]
     let title: String
@@ -419,8 +409,6 @@ struct CommitsView: View {
         }
     }
 }
-
-// MARK: - Pull Requests und Issues
 
 struct TeamItemsView: View {
     let items: [WidgetSnapshot.Item]

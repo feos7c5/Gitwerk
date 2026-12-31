@@ -5339,6 +5339,40 @@
         }
       }
     },
+    "Commit %@ erstellt und gepusht." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %@ erstellt und gepusht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %@ created and pushed."
+          }
+        }
+      }
+    },
+    "Commit %@ erstellt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %@ erstellt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %@ created."
+          }
+        }
+      }
+    },
     "Commit anzeigen" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -181,8 +181,6 @@ struct PullRequestDetailView: View {
             }
     }
 
-    // MARK: Abschnitte
-
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
@@ -247,7 +245,7 @@ struct PullRequestDetailView: View {
                 }
             }
             Button(role: .destructive) {
-                Task { await setOpen(false) }
+                Task { await close() }
             } label: {
                 Label("Schließen, ohne zu mergen", systemImage: "xmark.circle")
             }
@@ -255,8 +253,6 @@ struct PullRequestDetailView: View {
             Text("Aktionen")
         }
     }
-
-    // MARK: Aktionen
 
     private func load() async {
         guard let client = model.team.client else { return }
@@ -310,8 +306,8 @@ struct PullRequestDetailView: View {
         }
     }
 
-    private func setOpen(_ open: Bool) async {
-        await perform(open ? String(localized: "Wieder geöffnet.") : String(localized: "Geschlossen.")) { try await $0.setPullRequest(pull.number, open: open) }
+    private func close() async {
+        await perform(String(localized: "Geschlossen.")) { try await $0.close(pull.number) }
     }
 
     private func checkoutLocally() async {

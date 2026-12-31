@@ -89,7 +89,6 @@ struct AccountProfile: Sendable {
             do {
                 return try await load(kind: kind, host: host, token: token)
             } catch let error as URLError {
-                // Server nicht erreichbar: Die anderen Dienste zu probieren hilft nicht.
                 throw error
             } catch {
                 failure = error
@@ -110,7 +109,6 @@ struct AccountProfile: Sendable {
         let email: String?
         switch kind {
         case .github:
-            // Von GitHub empfohlene private Adresse – Commits werden trotzdem dem Konto zugeordnet.
             let hidden = "\(json.int("id"))+\(login)@users.noreply.\(host)"
             email = [json.string("email"), hidden].first { !$0.isEmpty }
         case .gitlab:

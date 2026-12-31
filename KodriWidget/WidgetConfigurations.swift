@@ -2,10 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Alles, was unter „Widget bearbeiten“ einstellbar ist.
-
-// MARK: - Projekt auswählen
-
 /// Woher die Daten kommen: alles, ein Account oder ein Projekt – in einer gemeinsamen Liste.
 struct WidgetSourceEntity: AppEntity, Identifiable {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Account oder Projekt"
@@ -176,8 +172,6 @@ private extension WidgetSnapshot.Repository {
     var needsAttention: Bool { changes + ahead + behind > 0 }
 }
 
-// MARK: - Projekte
-
 enum ProjectFilter: String, AppEnum {
     case all, open, chosen
 
@@ -279,8 +273,6 @@ struct OverviewConfiguration: WidgetConfigurationIntent {
     }
 }
 
-// MARK: - Ein Projekt
-
 enum TapTarget: String, AppEnum {
     case automatic, files, changes, history, team
 
@@ -305,8 +297,6 @@ struct RepositoryConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Projekt") var project: WidgetSingleProjectEntity?
     @Parameter(title: "Antippen öffnet", default: .automatic) var target: TapTarget
 }
-
-// MARK: - Aktivität, Statistik, Commits, Team, Sperrbildschirm
 
 struct ActivityConfigurationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Aktivität"

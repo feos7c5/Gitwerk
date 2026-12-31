@@ -19,8 +19,6 @@ struct AccountsView: View {
         .refreshable { await credentials.check() }
     }
 
-    // MARK: Abschnitte
-
     /// Mit Konto oder mehreren Möglichkeiten öffnet sich die Seite des Anbieters, sonst gleich die Anmeldung.
     @ViewBuilder
     private func providerRow(_ provider: AccountProvider) -> some View {
@@ -112,5 +110,4 @@ struct AccountsView: View {
             Text("Andere Geräte")
         }
     }
-
 }

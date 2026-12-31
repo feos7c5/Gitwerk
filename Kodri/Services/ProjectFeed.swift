@@ -43,15 +43,15 @@ final class ProjectFeed {
 
     /// Lädt veraltete Projekte neu; `maxAge` in Sekunden. Gleichzeitige Aufrufe warten aufeinander.
     func refresh(_ repositories: [RepositorySummary], maxAge: TimeInterval = 15 * 60) async {
-        if let running { await running.value }
+        let previous = running
         let task = Task {
+            await previous?.value
             async let projects: Void = load(repositories, maxAge: maxAge)
             async let activity: Void = loadAccounts(repositories, maxAge: maxAge)
             _ = await (projects, activity)
         }
         running = task
         await task.value
-        running = nil
     }
 
     func isLocal(_ accountID: String) -> Bool { localAccounts.contains(accountID) }
@@ -81,7 +81,6 @@ final class ProjectFeed {
                 let days = (0..<length).map { loaded[today - (length - 1 - $0)] ?? 0 }
                 result.append(.init(id: account.feedID, name: account.username, service: service, days: days, lastDay: today))
             } else if let old = accounts.first(where: { $0.id == account.feedID }), !localAccounts.contains(old.id), old.days.contains(where: { $0 > 0 }) {
-                // Gerade nicht erreichbar: die letzten Zahlen behalten.
                 result.append(old)
             } else {
                 local.insert(account.feedID)
@@ -121,7 +120,6 @@ final class ProjectFeed {
             return (path, forge, branch, entries[path])
         }
         await withTaskGroup(of: (String, Entry).self) { group in
-            // Höchstens vier Projekte gleichzeitig, damit kein Server uns ausbremst.
             var running = 0
             while running > 0 || !jobs.isEmpty {
                 if running < 4, let job = jobs.popLast() {
@@ -167,12 +165,10 @@ final class ProjectFeed {
             if let branch { target = branch } else { target = try? await client.defaultBranch() }
             var builds: ForgeCIStatus?
             if let target, !target.isEmpty { builds = try? await client.ciStatus(branch: target) }
-            // Issues sind bei manchen Projekten abgeschaltet – das ist kein Fehler.
             var openPulls = try await pulls
             if forge.kind == .github, !openPulls.isEmpty, let counts = try? await client.githubCommentCounts() {
                 for index in openPulls.indices { openPulls[index].commentCount = counts[openPulls[index].number] ?? openPulls[index].commentCount }
             }
-            // Urteile nur für die eigenen, zuletzt geänderten Pull Requests – sonst werden es zu viele Anfragen.
             var verdicts: [Int: [String]] = [:]
             for pull in openPulls.filter({ !me.isEmpty && $0.author.lowercased() == me.lowercased() }).prefix(5) {
                 if let reviews = try? await client.reviews(pull.number) {

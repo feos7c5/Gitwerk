@@ -40,6 +40,9 @@ enum RebaseAction: String, CaseIterable, Identifiable, Hashable, Sendable, Codab
 
     /// Für Merge-Commits sinnvolle Aktionen.
     static let forMerges: [RebaseAction] = [.pick, .reword, .drop]
+
+    /// Wird mit dem Commit darüber verschmolzen.
+    var isCombining: Bool { self == .squash || self == .fixup }
 }
 
 struct RebaseTodoItem: Identifiable, Hashable, Sendable {
@@ -125,32 +128,18 @@ extension GitRepository {
 
     /// Commits von `base` (exklusiv) bis HEAD entlang des ersten Parents, älteste zuerst.
     func commits(after base: String) throws -> [CommitInfo] {
-        guard let head = try headCommit() else { return [] }
-        defer { git_commit_free(head) }
         var baseOID = try makeOID(base)
-
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { return [] }
-        defer { git_revwalk_free(walker) }
-        git_revwalk_simplify_first_parent(walker)
-        try gitCheck(git_revwalk_sorting(walker, UInt32(GIT_SORT_TOPOLOGICAL.rawValue) | UInt32(GIT_SORT_REVERSE.rawValue)), String(localized: "Verlauf"))
-        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-        try gitCheck(git_revwalk_hide(walker, &baseOID), String(localized: "Verlauf"))
-
-        var result: [CommitInfo] = []
-        var oid = git_oid()
-        while git_revwalk_next(&oid, walker) == 0 {
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
-            result.append(Self.makeCommitInfo(commit))
-            git_commit_free(commit)
-            if result.count > 500 { throw GitError(String(localized: "Zu viele Commits für einen interaktiven Rebase (max. 500).")) }
+        let maximum = 500
+        let result = try commits(.oldest, limit: maximum + 1) { walker in
+            git_revwalk_simplify_first_parent(walker)
+            try Self.fromHead(walker)
+            try gitCheck(git_revwalk_hide(walker, &baseOID), String(localized: "Verlauf"))
+        }
+        guard result.count <= maximum else {
+            throw GitError(String(localized: "Zu viele Commits für einen interaktiven Rebase (max. 500)."))
         }
         return result
     }
-
-    // MARK: Start
 
     func interactiveRebase(base: String, todo: [RebaseTodoItem], identity: GitIdentity) throws -> InteractiveRebaseResult {
         guard self.state == .none, !isInteractiveRebasePaused else {
@@ -164,10 +153,10 @@ extension GitRepository {
         guard tracked.isEmpty else {
             throw GitError(.uncommitted, String(localized: "Bitte zuerst alle Änderungen committen oder beiseitelegen (Stash)."))
         }
-        if let first = todo.first(where: { $0.action != .drop }), first.action == .squash || first.action == .fixup {
+        if let first = todo.first(where: { $0.action != .drop }), first.action.isCombining {
             throw GitError(String(localized: "Der oberste Commit kann nicht mit einem darüber zusammengefasst werden – darüber gibt es nichts. Bitte „Behalten“ wählen."))
         }
-        if let merge = todo.first(where: { $0.commit.isMerge && ($0.action == .squash || $0.action == .fixup) }) {
+        if let merge = todo.first(where: { $0.commit.isMerge && $0.action.isCombining }) {
             throw GitError(String(localized: "Der Merge-Commit „\(merge.commit.summary)“ kann behalten, umbenannt oder entfernt werden, aber nicht zusammengefasst."))
         }
         if let octopus = todo.first(where: { $0.commit.parentIDs.count > 2 }) {
@@ -177,7 +166,6 @@ extension GitRepository {
         var originalHead = git_oid()
         try gitCheck(git_reference_name_to_id(&originalHead, pointer, "HEAD"), "HEAD")
 
-        // Sicherung des alten Stands für „Rückgängig“ und „Abbrechen“.
         var backup: OpaquePointer?
         try gitCheck(git_reference_create(&backup, pointer, Self.rebaseBackupReference, &originalHead, 1,
                                           "kodri: before interactive rebase"), String(localized: "Sicherung"))
@@ -191,13 +179,11 @@ extension GitRepository {
             base: base, originalHead: originalHead.hexString, branchRef: "refs/heads/\(branch)",
             items: stateItems, index: 0, rewritten: 0, dropped: 0, tipIsBase: true)
 
-        return try withSignature(identity) { (committer) -> InteractiveRebaseResult in
+        return try withSignature(identity) { committer in
             let tip = try lookupCommit(base)
             return try runSequence(state: &rebaseState, from: 0, tip: tip, committer: committer)
         }
     }
-
-    // MARK: Fortsetzen / Überspringen / Abbrechen
 
     /// Setzt nach dem Lösen eines Konflikts fort.
     func continueInteractiveRebase(identity: GitIdentity) throws -> InteractiveRebaseResult {
@@ -206,49 +192,20 @@ extension GitRepository {
             throw GitError(.mergeConflicts, String(localized: "Es gibt noch ungelöste Konflikte. Öffne die markierten Dateien, löse sie und markiere sie als gelöst."))
         }
         let item = state.items[state.index]
-        return try withSignature(identity) { (committer) -> InteractiveRebaseResult in
+        return try withSignature(identity) { committer in
             let original = try lookupCommit(item.sha)
             defer { git_commit_free(original) }
             guard let head = try headCommit() else { throw GitError(String(localized: "HEAD fehlt.")) }
             defer { git_commit_free(head) }
-
-            var treeOID = git_oid()
-            var indexOut: OpaquePointer?
-            try gitCheck(git_repository_index(&indexOut, pointer), "Index")
-            defer { git_index_free(indexOut) }
-            try gitCheck(git_index_write_tree(&treeOID, indexOut), "Tree")
-            var treeOut: OpaquePointer?
-            try gitCheck(git_tree_lookup(&treeOut, pointer, &treeOID), "Tree")
-            defer { git_tree_free(treeOut) }
-
-            var newOID = git_oid()
+            let tree = try withIndex(writeTree)
+            defer { git_tree_free(tree) }
             let isMerge = git_commit_parentcount(original) > 1
-            switch item.action {
-            case .squash, .fixup:
-                let previous = git_commit_message(head).map { String(cString: $0) } ?? ""
-                let message = Self.combinedMessage(action: item.action, previous: previous, item: item, original: original)
-                var parents = try parentsOf(head)
-                defer { parents.forEach { git_commit_free($0) } }
-                var parentPointers: [OpaquePointer?] = parents
-                try gitCheck(git_commit_create(&newOID, pointer, nil, git_commit_author(head), committer, nil, message,
-                                               treeOut, parentPointers.count, &parentPointers), "Commit")
-            default:
-                let message = Self.message(for: item, original: original)
-                var parentPointers: [OpaquePointer?] = [head]
-                var other: OpaquePointer?
-                if isMerge {
-                    try gitCheck(git_commit_parent(&other, original, 1), "Parent")
-                    parentPointers.append(other)
-                }
-                defer { if let other { git_commit_free(other) } }
-                try gitCheck(git_commit_create(&newOID, pointer, nil, git_commit_author(original), committer, nil, message,
-                                               treeOut, parentPointers.count, &parentPointers), "Commit")
-            }
+            let other = isMerge ? try parents(of: original).last : nil
+            defer { git_commit_free(other) }
+            let newID = try rewrite(item, original: original, onto: head, secondParent: other, tree: tree, committer: committer)
             git_repository_state_cleanup(pointer)
 
-            var tip: OpaquePointer?
-            try gitCheck(git_commit_lookup(&tip, pointer, &newOID), "Commit")
-            guard let tip else { throw GitError(String(localized: "Commit fehlt.")) }
+            let tip = try lookupCommit(newID.hexString)
             try moveBranch(state.branchRef, to: tip)
             state.rewritten += 1
             state.tipIsBase = false
@@ -260,13 +217,10 @@ extension GitRepository {
     func skipInteractiveRebaseStep(identity: GitIdentity) throws -> InteractiveRebaseResult {
         guard var state = loadInteractiveState() else { throw GitError(String(localized: "Kein pausierter interaktiver Rebase gefunden.")) }
         guard let head = try headCommit() else { throw GitError(String(localized: "HEAD fehlt.")) }
-        var checkout = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Überspringen"))
-        checkout.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-        try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &checkout), String(localized: "Überspringen"))
+        try reset(to: head, GIT_RESET_HARD, String(localized: "Überspringen"))
         git_repository_state_cleanup(pointer)
         state.dropped += 1
-        return try withSignature(identity) { (committer) -> InteractiveRebaseResult in
+        return try withSignature(identity) { committer in
             try runSequence(state: &state, from: state.index + 1, tip: head, committer: committer)
         }
     }
@@ -278,8 +232,6 @@ extension GitRepository {
         git_repository_state_cleanup(pointer)
         clearInteractiveState()
     }
-
-    // MARK: Kern
 
     /// Arbeitet die Liste ab `from` ab. Übernimmt den Besitz von `tip`.
     private func runSequence(state: inout InteractiveRebaseState, from start: Int, tip initialTip: OpaquePointer,
@@ -303,7 +255,6 @@ extension GitRepository {
             owned.append(commit)
             let isMerge = git_commit_parentcount(commit) > 1
 
-            // Unverändert übernehmen, wenn der Commit schon auf dem aktuellen Stand aufsetzt.
             if item.action == .pick, let firstParent = git_commit_parent_id(commit, 0),
                git_oid_equal(firstParent, git_commit_id(tip)) == 1 {
                 tip = commit
@@ -312,7 +263,6 @@ extension GitRepository {
                 continue
             }
 
-            // Ergebnis im Speicher berechnen.
             var resultIndex: OpaquePointer?
             var other: OpaquePointer?
             if isMerge {
@@ -331,46 +281,19 @@ extension GitRepository {
                                                step: index + 1, total: state.items.count, summary: item.summary)
             }
 
-            var treeOID = git_oid()
-            try gitCheck(git_index_write_tree_to(&treeOID, memoryIndex, pointer), "Tree")
-            var treeOut: OpaquePointer?
-            try gitCheck(git_tree_lookup(&treeOut, pointer, &treeOID), "Tree")
-            guard let tree = treeOut else { throw GitError(String(localized: "Tree fehlt.")) }
+            let tree = try writeTree(memoryIndex)
             defer { git_tree_free(tree) }
-
-            var newOID = git_oid()
-            switch item.action {
-            case .squash, .fixup:
-                guard !state.tipIsBase else { throw GitError(String(localized: "Über diesem Commit gibt es nichts zum Zusammenfassen.")) }
-                let previous = git_commit_message(tip).map { String(cString: $0) } ?? ""
-                let message = Self.combinedMessage(action: item.action, previous: previous, item: item, original: commit)
-                let parents = try parentsOf(tip)
-                owned.append(contentsOf: parents)
-                var parentPointers: [OpaquePointer?] = parents
-                try gitCheck(git_commit_create(&newOID, pointer, nil, git_commit_author(tip), committer, nil, message,
-                                               tree, parentPointers.count, &parentPointers), "Commit")
-            default:
-                var parentPointers: [OpaquePointer?] = [tip]
-                if isMerge { parentPointers.append(other) }
-                try gitCheck(git_commit_create(&newOID, pointer, nil, git_commit_author(commit), committer, nil,
-                                               Self.message(for: item, original: commit), tree,
-                                               parentPointers.count, &parentPointers), "Commit")
+            if item.action.isCombining, state.tipIsBase {
+                throw GitError(String(localized: "Über diesem Commit gibt es nichts zum Zusammenfassen."))
             }
-            var newCommit: OpaquePointer?
-            try gitCheck(git_commit_lookup(&newCommit, pointer, &newOID), "Commit")
-            guard let newCommit else { throw GitError(String(localized: "Commit fehlt.")) }
-            owned.append(newCommit)
-            tip = newCommit
+            tip = try lookupCommit(rewrite(item, original: commit, onto: tip, secondParent: other, tree: tree, committer: committer).hexString)
+            owned.append(tip)
             state.tipIsBase = false
             state.rewritten += 1
             index += 1
         }
 
-        // Fertig: Arbeitsverzeichnis und Branch auf den neuen Stand bringen.
-        var checkout = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-        checkout.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
-        try gitCheck(git_checkout_tree(pointer, tip, &checkout), "Checkout")
+        try checkoutTree(of: tip)
         try moveBranch(state.branchRef, to: tip)
         clearInteractiveState()
         return InteractiveRebaseResult(kind: .finished, rewritten: state.rewritten, dropped: state.dropped,
@@ -380,10 +303,7 @@ extension GitRepository {
     /// Hält bei einem Konflikt an: Zwischenstand auschecken und den Schritt mit Konfliktmarkern anwenden.
     private func pause(state: inout InteractiveRebaseState, at index: Int, tip: OpaquePointer,
                        commit: OpaquePointer, otherParent: OpaquePointer?) throws {
-        var checkout = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-        checkout.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
-        try gitCheck(git_checkout_tree(pointer, tip, &checkout), "Checkout")
+        try checkoutTree(of: tip)
         try moveBranch(state.branchRef, to: tip)
 
         if let otherParent {
@@ -393,19 +313,32 @@ extension GitRepository {
             var heads: [OpaquePointer?] = [annotated]
             var mergeOptions = git_merge_options()
             try gitCheck(git_merge_options_init(&mergeOptions, UInt32(GIT_MERGE_OPTIONS_VERSION)), "Merge")
-            var mergeCheckout = git_checkout_options()
-            try gitCheck(git_checkout_options_init(&mergeCheckout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Merge")
-            mergeCheckout.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue) | UInt32(GIT_CHECKOUT_ALLOW_CONFLICTS.rawValue)
+            var mergeCheckout = try checkoutOptions(GIT_CHECKOUT_SAFE, GIT_CHECKOUT_ALLOW_CONFLICTS)
             try gitCheck(git_merge(pointer, &heads, 1, &mergeOptions, &mergeCheckout), "Merge")
         } else {
             var options = git_cherrypick_options()
             try gitCheck(git_cherrypick_options_init(&options, UInt32(GIT_CHERRYPICK_OPTIONS_VERSION)), "Rebase")
-            options.checkout_opts.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue) |
-                UInt32(GIT_CHECKOUT_ALLOW_CONFLICTS.rawValue)
+            options.checkout_opts = try checkoutOptions(GIT_CHECKOUT_SAFE, GIT_CHECKOUT_ALLOW_CONFLICTS)
             try gitCheck(git_cherrypick(pointer, commit, &options), "Rebase")
         }
         state.index = index
         try saveInteractiveState(state)
+    }
+
+    /// Schreibt einen Schritt als neuen Commit: beim Zusammenfassen anstelle von `tip`, sonst obendrauf.
+    private func rewrite(_ item: InteractiveRebaseState.Item, original: OpaquePointer, onto tip: OpaquePointer, secondParent: OpaquePointer?,
+                         tree: OpaquePointer, committer: UnsafePointer<git_signature>) throws -> git_oid {
+        guard item.action.isCombining else {
+            return try createCommitObject(author: git_commit_author(original), committer: committer,
+                                          message: Self.message(for: item, original: original), tree: tree,
+                                          parents: [tip] + (secondParent.map { [$0] } ?? []))
+        }
+        let parents = try parents(of: tip)
+        defer { parents.forEach { git_commit_free($0) } }
+        let previous = git_commit_message(tip).map { String(cString: $0) } ?? ""
+        return try createCommitObject(author: git_commit_author(tip), committer: committer,
+                                      message: Self.combinedMessage(action: item.action, previous: previous, item: item, original: original),
+                                      tree: tree, parents: parents)
     }
 
     private func moveBranch(_ reference: String, to commit: OpaquePointer) throws {
@@ -415,17 +348,6 @@ extension GitRepository {
         var updated: OpaquePointer?
         try gitCheck(git_reference_set_target(&updated, ref, git_commit_id(commit), "rebase -i (Kodri)"), "Branch")
         git_reference_free(updated)
-    }
-
-    /// Eltern eines Commits (Aufrufer gibt sie frei).
-    private func parentsOf(_ commit: OpaquePointer) throws -> [OpaquePointer] {
-        var result: [OpaquePointer] = []
-        for index in 0..<git_commit_parentcount(commit) {
-            var parent: OpaquePointer?
-            try gitCheck(git_commit_parent(&parent, commit, index), "Parent")
-            if let parent { result.append(parent) }
-        }
-        return result
     }
 
     private static func message(for item: InteractiveRebaseState.Item, original: OpaquePointer) -> String {
@@ -440,12 +362,9 @@ extension GitRepository {
         let originalText = (git_commit_message(original).map { String(cString: $0) } ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let custom = item.message.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Eigene Nachricht im Editor? Dann genau diese verwenden, sonst beide kombinieren.
         if custom != originalText { return custom + "\n" }
         return previousText + "\n\n" + originalText + "\n"
     }
-
-    // MARK: Rückgängig
 
     var hasRebaseBackup: Bool {
         var oid = git_oid()

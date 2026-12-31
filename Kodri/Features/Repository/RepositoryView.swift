@@ -315,7 +315,6 @@ struct RepositoryView: View {
                 Button("Anlegen") { createBranch() }
             }
             .dropDestination(for: URL.self) { urls, _ in
-                // Dateien aus anderen Apps (z. B. Dateien) per Drag & Drop ins Repository kopieren
                 Task { await model.importFiles(urls, into: "") }
                 return !urls.isEmpty
             }
@@ -347,7 +346,6 @@ struct RepositoryView: View {
                 }
             }
             .refreshable { await model.refresh() }
-            // Dateien können inzwischen in einer anderen App geändert worden sein.
             .onReturnToApp { if !model.isBusy { await model.refresh() } }
             .mergeWarning(model)
             .onChange(of: scenePhase) { _, phase in
@@ -374,7 +372,6 @@ struct RepositoryView: View {
         if let tab = request.tab { model.team.requestedTab = tab }
         guard let action = request.action else { return }
         Task {
-            // Erst muss das Blatt der Hilfe weg und das Projekt da sein.
             try? await Task.sleep(for: .seconds(0.7))
             switch action {
             case .commit: showCommit = true

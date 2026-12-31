@@ -30,8 +30,6 @@ struct RemotesView: View {
         }
     }
 
-    // MARK: Remotes
-
     private var remotesSection: some View {
         Section {
             ForEach(model.remotes) { remote in
@@ -78,8 +76,6 @@ struct RemotesView: View {
         }
     }
 
-    // MARK: Submodule
-
     private var submodulesSection: some View {
         Section {
             ForEach(model.submodules) { submodule in
@@ -107,7 +103,6 @@ struct RemotesView: View {
 
     private func submoduleRow(_ submodule: SubmoduleInfo) -> some View {
         Button {
-            // Submodul als eigenes Projekt öffnen.
             let url = model.url.appendingPathComponent(submodule.path)
             dismiss()
             store.pendingOpen = url
@@ -122,8 +117,6 @@ struct RemotesView: View {
             .tint(Theme.accent)
         }
     }
-
-    // MARK: LFS
 
     private var lfsSection: some View {
         Section {
@@ -146,8 +139,6 @@ struct RemotesView: View {
             Text("Git LFS")
         }
     }
-
-    // MARK: Repository
 
     private var commitsLoadedText: String {
         let suffix = model.hasMoreCommits ? "+" : ""
@@ -174,8 +165,6 @@ struct RemotesView: View {
             }
         }
     }
-
-    // MARK: Dialoge
 
     private func withToolbar(_ content: some View) -> some View {
         content
@@ -258,7 +247,6 @@ struct RemotesView: View {
         return components.url
     }
 }
-
 
 private struct SubmoduleRowLabel: View {
     let submodule: SubmoduleInfo

@@ -10,8 +10,6 @@ enum ProjectNotifications {
     private nonisolated static let offKey = "notifications.off"
     private nonisolated static let mutedKey = "notifications.muted"
 
-    // MARK: Einstellungen
-
     nonisolated static func isOn(_ kind: NotificationKind) -> Bool {
         !(UserDefaults.standard.stringArray(forKey: offKey) ?? []).contains(kind.rawValue)
     }
@@ -30,8 +28,6 @@ enum ProjectNotifications {
         UserDefaults.standard.set(values.sorted(), forKey: key)
     }
 
-    // MARK: Zustellen
-
     static func registerActions() {
         let rerun = UNNotificationAction(identifier: rerunAction, title: String(localized: "Neu starten"), options: [.authenticationRequired],
                                          icon: UNNotificationActionIcon(systemImageName: "arrow.clockwise"))
@@ -42,7 +38,6 @@ enum ProjectNotifications {
     static func post(_ event: FeedEvent, repository: RepositorySummary, me: String) {
         guard BackgroundRefresh.isEnabled, isOn(event.kind), !isMuted(repository.name) else { return }
         let isBuild = event.kind == .buildFailed || event.kind == .buildFinished
-        // Wer die App gerade offen hat, sieht die Übersicht. Nur auf Builds wartet man wirklich.
         if !isBuild, UIApplication.shared.applicationState == .active { return }
         if isBuild, CIWatcher.isWatching(repository: repository.name) { return }
         guard let remote = repository.remoteURL else { return }
@@ -58,7 +53,6 @@ enum ProjectNotifications {
         Task {
             var body = event.body
             if event.kind == .comment, let number = event.number, let forge = ForgeRepo.parse(remoteURL: remote) {
-                // Eigene Kommentare, z. B. aus dem Browser, nicht melden. Sonst gleich den Text zeigen.
                 let client = ForgeClient(repo: forge)
                 let isPull = ProjectFeed.shared.entry(for: repository)?.pulls.contains { $0.number == number } ?? true
                 let comments = try? await (isPull ? client.pullRequestComments(number) : client.issueComments(number))

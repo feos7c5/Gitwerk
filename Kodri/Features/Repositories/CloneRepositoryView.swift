@@ -155,14 +155,12 @@ struct CloneRepositoryView: View {
         let folder = name
         let submodules = settings.cloneSubmodules
         let location = self.location
-        // Sheet schließen, Fortschritt erscheint in der Liste.
         dismiss()
         Task {
             do {
                 let destination = try await store.clone(remoteURL: url, name: folder, withSubmodules: submodules, location: location)
                 onCloned(destination)
             } catch {
-                // Das Sheet ist bereits geschlossen – Fehler global anzeigen.
                 NotificationCenter.default.post(name: .kodriGlobalError, object: error.localizedDescription)
             }
         }

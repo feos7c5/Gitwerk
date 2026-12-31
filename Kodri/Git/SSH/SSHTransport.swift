@@ -4,8 +4,6 @@ import NIOCore
 import NIOPosix
 import NIOSSH
 
-// MARK: - Fehler
-
 enum SSHTransportError: LocalizedError {
     case noKey
     case authenticationFailed(String)
@@ -34,8 +32,6 @@ enum SSHTransportError: LocalizedError {
         }
     }
 }
-
-// MARK: - Eingangspuffer (NIO-Thread → libgit2-Thread)
 
 final class SSHInboundBuffer: @unchecked Sendable {
     private let condition = NSCondition()
@@ -99,8 +95,6 @@ final class SSHInboundBuffer: @unchecked Sendable {
         return 0
     }
 }
-
-// MARK: - NIO-Handler und Delegates
 
 private final class GitExecHandler: ChannelInboundHandler {
     typealias InboundIn = SSHChannelData
@@ -202,8 +196,6 @@ private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, 
     }
 }
 
-// MARK: - Verbindung
-
 /// Eine SSH-Verbindung, die genau einen Befehl (git-upload-pack / git-receive-pack) ausführt.
 final class SSHGitConnection: @unchecked Sendable {
     private static let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
@@ -286,8 +278,6 @@ final class SSHGitConnection: @unchecked Sendable {
 
     deinit { close() }
 }
-
-// MARK: - libgit2-Subtransport
 
 /// Registriert einen eigenen SSH-Transport für libgit2 (ssh://, scp-Form, ssh+git://, git+ssh://).
 enum SSHTransport {

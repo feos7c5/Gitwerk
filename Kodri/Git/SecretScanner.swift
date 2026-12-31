@@ -18,10 +18,12 @@ enum SecretScanner {
     private struct Rule {
         let kind: String
         let regex: NSRegularExpression
+        /// Trifft auch auf Platzhalter wie „changeme“ zu.
+        let isLoose: Bool
     }
 
     private static let rules: [Rule] = {
-        let definitions: [(String, String)] = [
+        let strict: [(String, String)] = [
             (String(localized: "AWS-Zugangsschlüssel"), #"\b(AKIA|ASIA)[0-9A-Z]{16}\b"#),
             ("GitHub-Token", #"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b"#),
             ("GitHub-Token", #"\bgithub_pat_[A-Za-z0-9_]{50,}\b"#),
@@ -34,14 +36,21 @@ enum SecretScanner {
             (String(localized: "Anthropic-Schlüssel"), #"\bsk-ant-[A-Za-z0-9_\-]{32,}\b"#),
             (String(localized: "Privater Schlüssel"), #"-----BEGIN ((RSA|EC|DSA|OPENSSH|PGP|ENCRYPTED) )?PRIVATE KEY( BLOCK)?-----"#),
             ("JSON Web Token", #"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"#),
+        ]
+        let loose: [(String, String)] = [
             (String(localized: "Passwort in URL"), #"[a-zA-Z][a-zA-Z0-9+.\-]*://[^/\s:@]+:[^/\s:@]{4,}@[^\s]+"#),
             (String(localized: "Passwort"), #"(?i)\b(password|passwd|passwort|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*["']?[^\s"'#]{8,}"#),
         ]
-        return definitions.compactMap { kind, pattern -> Rule? in
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
-            return Rule(kind: kind, regex: regex)
+        func rules(_ definitions: [(String, String)], isLoose: Bool) -> [Rule] {
+            definitions.compactMap { kind, pattern in
+                (try? NSRegularExpression(pattern: pattern)).map { Rule(kind: kind, regex: $0, isLoose: isLoose) }
+            }
         }
+        return rules(strict, isLoose: false) + rules(loose, isLoose: true)
     }()
+
+    /// Alle Regeln in einem Durchgang. Erst wenn hier etwas passt, werden sie einzeln geprüft.
+    private static let anyRule = try? NSRegularExpression(pattern: rules.map { "(?:\($0.regex.pattern))" }.joined(separator: "|"))
 
     /// Dateien, bei denen Platzhalter üblich sind und die nicht geprüft werden.
     private static func isIgnored(_ path: String) -> Bool {
@@ -60,15 +69,11 @@ enum SecretScanner {
     /// Prüft eine einzelne Zeile.
     static func scan(line: String) -> String? {
         let range = NSRange(line.startIndex..., in: line)
-        for rule in rules {
-            if let match = rule.regex.firstMatch(in: line, range: range),
-               let matchRange = Range(match.range, in: line) {
-                let found = String(line[matchRange])
-                if rule.kind == String(localized: "Passwort") || rule.kind == String(localized: "Passwort in URL"), looksLikePlaceholder(found) { continue }
-                return rule.kind
-            }
-        }
-        return nil
+        guard anyRule?.firstMatch(in: line, range: range) != nil else { return nil }
+        return rules.first { rule in
+            guard let match = rule.regex.firstMatch(in: line, range: range), let found = Range(match.range, in: line) else { return false }
+            return !rule.isLoose || !looksLikePlaceholder(String(line[found]))
+        }?.kind
     }
 
     /// Prüft die hinzugefügten Zeilen einer Liste von Diffs.
@@ -119,18 +124,14 @@ enum SecretScanner {
 extension GitRepository {
     /// Commits, die auf keinem Remote-Branch liegen (also mit dem nächsten Push neu hochgeladen würden).
     func outgoingCommitIDs(limit: Int = 50) throws -> [String] {
-        if isHeadUnborn { return [] }
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { return [] }
-        defer { git_revwalk_free(walker) }
-        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-        _ = git_revwalk_hide_glob(walker, "refs/remotes/*")
         var result: [String] = []
-        var oid = git_oid()
-        while result.count < limit, git_revwalk_next(&oid, walker) == 0 {
-            result.append(oid.hexString)
-        }
+        try walk(from: { walker in
+            try Self.fromHead(walker)
+            _ = git_revwalk_hide_glob(walker, "refs/remotes/*")
+        }, visit: { commit in
+            result.append(git_commit_id(commit).pointee.hexString)
+            return result.count < limit
+        })
         return result
     }
 }

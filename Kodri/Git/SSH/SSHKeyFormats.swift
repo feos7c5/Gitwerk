@@ -5,8 +5,6 @@ import NIOCore
 import NIOSSH
 import Security
 
-// MARK: - Fehler
-
 enum SSHKeyError: LocalizedError, Equatable {
     case passphraseRequired
     case wrongPassphrase
@@ -22,8 +20,6 @@ enum SSHKeyError: LocalizedError, Equatable {
         }
     }
 }
-
-// MARK: - DER (ASN.1) minimal
 
 struct DERNode {
     let tag: UInt8
@@ -124,8 +120,6 @@ enum DERWriter {
     }
 }
 
-// MARK: - Große Zahlen (nur Modulo, für RSA-CRT-Parameter)
-
 enum BigMath {
     /// Liefert `value mod modulus` für vorzeichenlose Big-Endian-Zahlen (binäre Langdivision).
     static func mod(_ value: [UInt8], _ modulus: [UInt8]) -> [UInt8] {
@@ -185,8 +179,6 @@ enum BigMath {
     }
 }
 
-// MARK: - Symmetrische Entschlüsselung
-
 enum SymmetricDecryptor {
     static func aesCTR(key: [UInt8], iv: [UInt8], data: [UInt8]) throws -> [UInt8] {
         var cryptor: CCCryptorRef?
@@ -242,8 +234,6 @@ enum SymmetricDecryptor {
     }
 }
 
-// MARK: - RSA mit SHA-2 für NIOSSH
-
 /// RSA-Schlüssel (PKCS#1) für die SSH-Anmeldung mit rsa-sha2-512 (RFC 8332).
 struct KodriRSAPrivateKey: NIOSSHPrivateKeyProtocol {
     static let keyPrefix = "ssh-rsa"
@@ -296,7 +286,7 @@ struct KodriRSAPublicKey: NIOSSHPublicKeyProtocol {
     }
 
     func isValidSignature<D: DataProtocol>(_ signature: NIOSSHSignatureProtocol, for data: D) -> Bool {
-        false // Wird nur für Server-Host-Schlüssel benötigt, nicht für die Anmeldung.
+        false
     }
 
     func write(to buffer: inout ByteBuffer) -> Int {
@@ -348,8 +338,6 @@ enum SSHWire {
     }
 }
 
-// MARK: - Schlüssel-Parser
-
 enum SSHKeyParser {
     /// Erkennt das Format und liefert einen Datensatz zum Speichern.
     static func parse(_ text: String, passphrase: String?) throws -> SSHKeyRecord {
@@ -378,8 +366,6 @@ enum SSHKeyParser {
             throw SSHKeyError.unsupported(label)
         }
     }
-
-    // MARK: PEM
 
     private static func decodePEM(_ text: String) -> (String, [String: String], [UInt8])? {
         let lines = text.replacingOccurrences(of: "\r", with: "").split(separator: "\n").map(String.init)
@@ -432,8 +418,6 @@ enum SSHKeyParser {
         return bytes
     }
 
-    // MARK: PKCS#8
-
     private static let oidRSA = "1.2.840.113549.1.1.1"
     private static let oidEC = "1.2.840.10045.2.1"
     private static let oidEd25519 = "1.3.101.112"
@@ -485,9 +469,9 @@ enum SSHKeyParser {
         let scheme = try params[1].children()
         let keyLength: Int
         switch scheme[0].oid {
-        case "2.16.840.1.101.3.4.1.2": keyLength = 16 // aes-128-cbc
-        case "2.16.840.1.101.3.4.1.22": keyLength = 24 // aes-192-cbc
-        case "2.16.840.1.101.3.4.1.42": keyLength = 32 // aes-256-cbc
+        case "2.16.840.1.101.3.4.1.2": keyLength = 16
+        case "2.16.840.1.101.3.4.1.22": keyLength = 24
+        case "2.16.840.1.101.3.4.1.42": keyLength = 32
         default: throw SSHKeyError.unsupported(String(localized: "Verschlüsselung \(scheme[0].oid)"))
         }
         let iv = scheme[1].content
@@ -498,8 +482,6 @@ enum SSHKeyParser {
         guard (try? DERReader.parse(plain))?.isSequence == true else { throw SSHKeyError.wrongPassphrase }
         return plain
     }
-
-    // MARK: OpenSSH
 
     private static func parseOpenSSH(_ data: [UInt8], passphrase: String?) throws -> SSHKeyRecord {
         var reader = SSHBinaryReader(Data(data))
@@ -566,8 +548,8 @@ enum SSHKeyParser {
             guard secret.count >= 32 else { throw SSHKeyError.malformed("Ed25519") }
             return SSHKeyRecord(type: .ed25519, rawPrivateKey: Data(secret.prefix(32)), comment: comment, created: .now)
         case "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521":
-            _ = try priv.readString() // Kurve
-            _ = try priv.readString() // Q
+            _ = try priv.readString()
+            _ = try priv.readString()
             var scalar = Array(try priv.readString())
             let comment = String(decoding: try priv.readString(), as: UTF8.self)
             let (type, size): (SSHKeyType, Int) = keyType.hasSuffix("256") ? (.ecdsaP256, 32)
@@ -596,10 +578,8 @@ enum SSHKeyParser {
         }
     }
 
-    // MARK: Einzeltypen
-
     static func rsaRecord(pkcs1: [UInt8], comment: String) throws -> SSHKeyRecord {
-        let key = try KodriRSAPrivateKey(pkcs1: Data(pkcs1)) // validiert
+        let key = try KodriRSAPrivateKey(pkcs1: Data(pkcs1))
         guard key.modulus.count * 8 >= 2000 else {
             throw SSHKeyError.unsupported(String(localized: "RSA-Schlüssel unter 2048 Bit"))
         }

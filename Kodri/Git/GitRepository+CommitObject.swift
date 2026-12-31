@@ -2,30 +2,25 @@ import Foundation
 import libgit2
 
 extension GitRepository {
-    /// Erstellt ein Commit-Objekt – signiert, falls aktiviert – und verschiebt optional HEAD.
+    /// Erstellt ein Commit-Objekt – signiert, falls aktiviert – und verschiebt HEAD, wenn `reflogMessage` angegeben ist.
     func createCommitObject(author: UnsafePointer<git_signature>, committer: UnsafePointer<git_signature>,
-                            message: String, tree: OpaquePointer, parents: [OpaquePointer?],
-                            updateHead: Bool, reflogMessage: String) throws -> git_oid {
-        var parentPointers = parents
+                            message: String, tree: OpaquePointer, parents: [OpaquePointer],
+                            reflogMessage: String? = nil) throws -> git_oid {
+        var parentPointers: [OpaquePointer?] = parents
         var oid = git_oid()
-        guard let key = CommitSigning.activeKey() else {
-            // Ohne "HEAD" als Ziel: libgit2 lehnt sonst Commits ab, die nicht auf der Spitze sitzen (Amend).
+        if let key = CommitSigning.activeKey() {
+            var buffer = git_buf()
+            try gitCheck(git_commit_create_buffer(&buffer, pointer, author, committer, nil, message, tree,
+                                                  parentPointers.count, &parentPointers), String(localized: "Commit vorbereiten"))
+            defer { git_buf_dispose(&buffer) }
+            guard let content = buffer.ptr else { throw GitError(String(localized: "Commit-Inhalt fehlt.")) }
+            let signature = try CommitSigning.armoredSignature(for: Data(bytes: content, count: buffer.size), key: key)
+            try gitCheck(git_commit_create_with_signature(&oid, pointer, content, signature, "gpgsig"), String(localized: "Signierter Commit"))
+        } else {
             try gitCheck(git_commit_create(&oid, pointer, nil, author, committer, nil, message,
                                            tree, parentPointers.count, &parentPointers), String(localized: "Commit erstellen"))
-            if updateHead { try moveHead(to: &oid, reflogMessage: reflogMessage) }
-            return oid
         }
-
-        var buffer = git_buf()
-        try gitCheck(git_commit_create_buffer(&buffer, pointer, author, committer, nil, message, tree,
-                                              parentPointers.count, &parentPointers), String(localized: "Commit vorbereiten"))
-        defer { git_buf_dispose(&buffer) }
-        guard let content = buffer.ptr else { throw GitError(String(localized: "Commit-Inhalt fehlt.")) }
-        let signature = try CommitSigning.armoredSignature(for: Data(bytes: content, count: buffer.size), key: key)
-        try gitCheck(git_commit_create_with_signature(&oid, pointer, content, signature, "gpgsig"), String(localized: "Signierter Commit"))
-        if updateHead {
-            try moveHead(to: &oid, reflogMessage: reflogMessage)
-        }
+        if let reflogMessage { try moveHead(to: &oid, reflogMessage: reflogMessage) }
         return oid
     }
 

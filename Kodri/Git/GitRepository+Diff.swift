@@ -6,95 +6,42 @@ extension GitRepository {
 
     /// Diff einer einzelnen Datei: gestaged (HEAD → Index) oder ungestaged (Index → Arbeitsverzeichnis).
     func workingDiff(path: String, staged: Bool) throws -> FileDiff? {
-        var options = git_diff_options()
-        try gitCheck(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)), "Diff")
-        options.flags = UInt32(GIT_DIFF_DISABLE_PATHSPEC_MATCH.rawValue)
-        if !staged {
-            options.flags |= UInt32(GIT_DIFF_INCLUDE_UNTRACKED.rawValue)
-            options.flags |= UInt32(GIT_DIFF_RECURSE_UNTRACKED_DIRS.rawValue)
-            options.flags |= UInt32(GIT_DIFF_SHOW_UNTRACKED_CONTENT.rawValue)
-        }
-
-        var diffOut: OpaquePointer?
         try withGitStrArray([path]) { spec in
-            options.pathspec = spec
-            if staged {
-                var headTree: OpaquePointer?
-                if let head = try headCommit() {
-                    _ = git_commit_tree(&headTree, head)
-                    git_commit_free(head)
-                }
-                defer { git_tree_free(headTree) }
-                try gitCheck(git_diff_tree_to_index(&diffOut, pointer, headTree, nil, &options), "Diff")
-            } else {
-                try gitCheck(git_diff_index_to_workdir(&diffOut, pointer, nil, &options), "Diff")
-            }
+            try workingDiffs(staged: staged) { options in
+                options.flags |= UInt32(GIT_DIFF_DISABLE_PATHSPEC_MATCH.rawValue)
+                options.pathspec = spec
+            }.first
         }
-        guard let diff = diffOut else { return nil }
-        defer { git_diff_free(diff) }
-        return try fileDiffs(from: diff).first
     }
 
     /// Alle gestagten bzw. ungestagten Änderungen (für KI-Vorschläge und den Geheimnis-Scanner).
-    func workingDiffs(staged: Bool) throws -> [FileDiff] {
-        var options = git_diff_options()
-        try gitCheck(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)), "Diff")
-        if !staged {
-            var diffFlags: UInt32 = UInt32(GIT_DIFF_INCLUDE_UNTRACKED.rawValue)
-            diffFlags |= UInt32(GIT_DIFF_RECURSE_UNTRACKED_DIRS.rawValue)
-            diffFlags |= UInt32(GIT_DIFF_SHOW_UNTRACKED_CONTENT.rawValue)
-            options.flags = diffFlags
+    func workingDiffs(staged: Bool, configure: (inout git_diff_options) -> Void = { _ in }) throws -> [FileDiff] {
+        var headTree: OpaquePointer?
+        defer { git_tree_free(headTree) }
+        if staged, let head = try headCommit() {
+            defer { git_commit_free(head) }
+            headTree = try tree(of: head)
         }
-        var diffOut: OpaquePointer?
-        if staged {
-            var headTree: OpaquePointer?
-            if let head = try headCommit() {
-                _ = git_commit_tree(&headTree, head)
-                git_commit_free(head)
+        return try diffs { diff, options in
+            if !staged {
+                options.flags = UInt32(GIT_DIFF_INCLUDE_UNTRACKED.rawValue) | UInt32(GIT_DIFF_RECURSE_UNTRACKED_DIRS.rawValue)
+                    | UInt32(GIT_DIFF_SHOW_UNTRACKED_CONTENT.rawValue)
             }
-            defer { git_tree_free(headTree) }
-            try gitCheck(git_diff_tree_to_index(&diffOut, pointer, headTree, nil, &options), "Diff")
-        } else {
-            try gitCheck(git_diff_index_to_workdir(&diffOut, pointer, nil, &options), "Diff")
+            configure(&options)
+            return staged ? git_diff_tree_to_index(&diff, pointer, headTree, nil, &options)
+                : git_diff_index_to_workdir(&diff, pointer, nil, &options)
         }
-        guard let diff = diffOut else { return [] }
-        defer { git_diff_free(diff) }
-        return try fileDiffs(from: diff)
     }
 
     /// Alle Dateiänderungen eines Commits gegenüber seinem ersten Parent.
     func diff(forCommit sha: String) throws -> [FileDiff] {
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-
-        var tree: OpaquePointer?
-        try gitCheck(git_commit_tree(&tree, commit), "Tree")
+        let tree = try tree(of: commit)
         defer { git_tree_free(tree) }
-
-        var parentTree: OpaquePointer?
-        if git_commit_parentcount(commit) > 0 {
-            var parent: OpaquePointer?
-            if git_commit_parent(&parent, commit, 0) == 0, let parent {
-                _ = git_commit_tree(&parentTree, parent)
-                git_commit_free(parent)
-            }
-        }
+        let parentTree = parentTree(of: commit)
         defer { git_tree_free(parentTree) }
-
-        var options = git_diff_options()
-        try gitCheck(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)), "Diff")
-
-        var diffOut: OpaquePointer?
-        try gitCheck(git_diff_tree_to_tree(&diffOut, pointer, parentTree, tree, &options), "Diff")
-        guard let diff = diffOut else { return [] }
-        defer { git_diff_free(diff) }
-
-        var findOptions = git_diff_find_options()
-        if git_diff_find_options_init(&findOptions, UInt32(GIT_DIFF_FIND_OPTIONS_VERSION)) == 0 {
-            findOptions.flags = UInt32(GIT_DIFF_FIND_RENAMES.rawValue)
-            _ = git_diff_find_similar(diff, &findOptions)
-        }
-        return try fileDiffs(from: diff)
+        return try diffs(findingRenames: true) { git_diff_tree_to_tree(&$0, pointer, parentTree, tree, &$1) }
     }
 
     /// Alle Dateiänderungen zwischen zwei Commits.
@@ -103,22 +50,30 @@ extension GitRepository {
         defer { git_commit_free(oldCommit) }
         let newCommit = try lookupCommit(new)
         defer { git_commit_free(newCommit) }
-        var oldTree: OpaquePointer?
-        try gitCheck(git_commit_tree(&oldTree, oldCommit), "Tree")
+        let oldTree = try tree(of: oldCommit)
         defer { git_tree_free(oldTree) }
-        var newTree: OpaquePointer?
-        try gitCheck(git_commit_tree(&newTree, newCommit), "Tree")
+        let newTree = try tree(of: newCommit)
         defer { git_tree_free(newTree) }
+        return try diffs { git_diff_tree_to_tree(&$0, pointer, oldTree, newTree, &$1) }
+    }
+
+    private func diffs(findingRenames: Bool = false,
+                       _ create: (inout OpaquePointer?, inout git_diff_options) -> Int32) throws -> [FileDiff] {
         var options = git_diff_options()
         try gitCheck(git_diff_options_init(&options, UInt32(GIT_DIFF_OPTIONS_VERSION)), "Diff")
         var diffOut: OpaquePointer?
-        try gitCheck(git_diff_tree_to_tree(&diffOut, pointer, oldTree, newTree, &options), "Diff")
+        try gitCheck(create(&diffOut, &options), "Diff")
         guard let diff = diffOut else { return [] }
         defer { git_diff_free(diff) }
-        return try fileDiffs(from: diff)
+        var findOptions = git_diff_find_options()
+        if findingRenames, git_diff_find_options_init(&findOptions, UInt32(GIT_DIFF_FIND_OPTIONS_VERSION)) == 0 {
+            findOptions.flags = UInt32(GIT_DIFF_FIND_RENAMES.rawValue)
+            _ = git_diff_find_similar(diff, &findOptions)
+        }
+        return fileDiffs(from: diff)
     }
 
-    private func fileDiffs(from diff: OpaquePointer) throws -> [FileDiff] {
+    private func fileDiffs(from diff: OpaquePointer) -> [FileDiff] {
         var result: [FileDiff] = []
         let count = git_diff_num_deltas(diff)
         for index in 0..<count {
@@ -145,7 +100,7 @@ extension GitRepository {
             var truncated = false
 
             let hunkCount = git_patch_num_hunks(patch)
-            hunkLoop: for hunkIndex in 0..<hunkCount {
+            for hunkIndex in 0..<hunkCount where !truncated {
                 var hunkPointer: UnsafePointer<git_diff_hunk>?
                 var linesInHunk = 0
                 guard git_patch_get_hunk(&hunkPointer, &linesInHunk, patch, hunkIndex) == 0,
@@ -182,10 +137,7 @@ extension GitRepository {
                     lineCounter += 1
                     if lineCounter >= Self.maxLinesPerFile {
                         truncated = true
-                        hunks.append(DiffHunk(id: hunks.count, header: header, lines: lines,
-                                              oldStart: Int(rawHunk.old_start), oldLines: Int(rawHunk.old_lines),
-                                              newStart: Int(rawHunk.new_start), newLines: Int(rawHunk.new_lines)))
-                        break hunkLoop
+                        break
                     }
                 }
                 hunks.append(DiffHunk(id: hunks.count, header: header, lines: lines,

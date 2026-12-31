@@ -24,12 +24,6 @@ enum RepositoryLocator {
             return documentsRoot
         }
         try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
-        // War die App vorher ohne App Group signiert, liegen die Projekte noch im Dokumentordner.
-        if let items = try? fm.contentsOfDirectory(at: documentsRoot, includingPropertiesForKeys: nil) {
-            for item in items where !fm.fileExists(atPath: shared.appendingPathComponent(item.lastPathComponent).path) {
-                try? fm.moveItem(at: item, to: shared.appendingPathComponent(item.lastPathComponent))
-            }
-        }
         return shared
     }()
 
@@ -53,8 +47,6 @@ enum RepositoryLocator {
     }
 }
 
-// MARK: - Entity
-
 struct RepositoryEntity: AppEntity, Identifiable {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Repository"
     static let defaultQuery = RepositoryEntityQuery()
@@ -66,6 +58,13 @@ struct RepositoryEntity: AppEntity, Identifiable {
     }
 
     var url: URL { RepositoryLocator.root.appendingPathComponent(id, isDirectory: true) }
+
+    /// Datei im Projekt. Pfade, die mit „..“ hinausführen, werden abgelehnt.
+    func file(_ path: String) throws -> URL {
+        let file = url.appendingPathComponent(path).standardizedFileURL
+        guard file.path.hasPrefix(url.standardizedFileURL.path + "/") else { throw GitError(String(localized: "Ungültiger Pfad.")) }
+        return file
+    }
 }
 
 struct RepositoryEntityQuery: EntityQuery {
@@ -80,8 +79,6 @@ struct RepositoryEntityQuery: EntityQuery {
 }
 
 private let intentWorker = GitWorker(label: "intents")
-
-// MARK: - Intents
 
 struct FetchRepositoryIntent: AppIntent {
     static let title: LocalizedStringResource = "Repository fetchen"
@@ -107,9 +104,11 @@ struct PullRepositoryIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let url = repository.url
         let useRebase = rebase
-        let result = try await intentWorker.run {
-            try GitRepository(at: url).pull(identity: RepositoryLocator.identity, rebase: useRebase,
-                                            session: RepositoryLocator.session())
+        let result = try await intentWorker.run { () -> GitRepository.PullResult in
+            let repo = try GitRepository(at: url)
+            let session = RepositoryLocator.session()
+            try repo.fetch(session: session)
+            return try repo.pull(identity: RepositoryLocator.identity, rebase: useRebase, session: session)
         }
         return .result(value: result.message, dialog: "\(result.message)")
     }
@@ -150,7 +149,8 @@ struct CommitRepositoryIntent: AppIntent {
             if shouldPush { try repo.push(session: RepositoryLocator.session()) }
             return sha
         }
-        let result = "Commit \(sha.prefix(7)) erstellt" + (shouldPush ? String(localized: " und gepusht.") : ".")
+        let short = String(sha.prefix(7))
+        let result = shouldPush ? String(localized: "Commit \(short) erstellt und gepusht.") : String(localized: "Commit \(short) erstellt.")
         return .result(value: result, dialog: "\(result)")
     }
 }
@@ -188,10 +188,7 @@ struct ReadRepositoryFileIntent: AppIntent {
     @Parameter(title: "Pfad", description: "Relativ zum Repository, z. B. docs/notes.md") var path: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let url = repository.url.appendingPathComponent(path)
-        guard url.standardizedFileURL.path.hasPrefix(repository.url.standardizedFileURL.path) else {
-            throw GitError(String(localized: "Ungültiger Pfad."))
-        }
+        let url = try repository.file(path)
         return .result(value: try String(contentsOf: url, encoding: .utf8))
     }
 }
@@ -205,10 +202,7 @@ struct WriteRepositoryFileIntent: AppIntent {
     @Parameter(title: "Anhängen statt ersetzen", default: false) var append: Bool
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let url = repository.url.appendingPathComponent(path)
-        guard url.standardizedFileURL.path.hasPrefix(repository.url.standardizedFileURL.path) else {
-            throw GitError(String(localized: "Ungültiger Pfad."))
-        }
+        let url = try repository.file(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if append, let handle = try? FileHandle(forWritingTo: url) {
             defer { try? handle.close() }

@@ -1,4 +1,3 @@
-// Live-Aktivitäten, Dynamic Island und Kontrollzentrum gibt es nur auf iPhone und iPad.
 #if !targetEnvironment(macCatalyst)
 import ActivityKit
 import Foundation

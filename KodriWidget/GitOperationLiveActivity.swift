@@ -1,4 +1,3 @@
-// Live-Aktivitäten, Dynamic Island und Kontrollzentrum gibt es nur auf iPhone und iPad.
 #if !targetEnvironment(macCatalyst)
 import ActivityKit
 import SwiftUI
@@ -8,7 +7,6 @@ import WidgetKit
 struct GitOperationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GitOperationAttributes.self) { context in
-            // Systemhintergrund: passt sich automatisch an hellen und dunklen Sperrbildschirm an.
             LockScreenActivityView(context: context)
                 .activitySystemActionForegroundColor(.primary)
         } dynamicIsland: { context in

@@ -29,7 +29,6 @@ struct Suggestion: Hashable, Sendable {
     /// Ersetzt die Zeilen `first...last` (ab 1). `expected` ist die Zeile, auf die sich der Kommentar bezieht:
     /// Steht dort inzwischen etwas anderes, wird nichts geändert.
     func apply(to text: String, first: Int, last: Int, expected: String?) throws -> String {
-        // Über Unicode-Zeichen teilen: „\\r\\n“ gilt in Swift sonst als ein einziges Zeichen.
         var all = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         let from = first - above, to = last + below
         guard from >= 1, from <= to, to <= all.count else { throw GitError(String(localized: "Die Stelle gibt es in der Datei nicht mehr.")) }

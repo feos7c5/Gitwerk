@@ -24,8 +24,6 @@ final class GitRepository {
         git_repository_free(pointer)
     }
 
-    // MARK: Erstellen
-
     /// Legt ein neues Repository mit dem gewünschten Start-Branch an.
     static func create(at url: URL, initialBranch: String) throws {
         GitRuntime.ensureInitialized()
@@ -52,8 +50,6 @@ final class GitRepository {
     var gitDirectory: URL {
         URL(fileURLWithPath: String(cString: git_repository_path(pointer)), isDirectory: true)
     }
-
-    // MARK: HEAD
 
     var isHeadUnborn: Bool { git_repository_head_unborn(pointer) == 1 }
 
@@ -142,8 +138,6 @@ final class GitRepository {
         return commit
     }
 
-    // MARK: Status
-
     func status() throws -> [StatusEntry] {
         var options = git_status_options()
         try gitCheck(git_status_options_init(&options, UInt32(GIT_STATUS_OPTIONS_VERSION)), "Status")
@@ -155,7 +149,13 @@ final class GitRepository {
         options.flags = statusFlags
 
         var listOut: OpaquePointer?
-        try gitCheck(git_status_list_new(&listOut, pointer, &options), String(localized: "Status lesen"))
+        options.flags |= UInt32(GIT_STATUS_OPT_UPDATE_INDEX.rawValue)
+        var result = git_status_list_new(&listOut, pointer, &options)
+        if result == GIT_ELOCKED.rawValue {
+            options.flags &= ~UInt32(GIT_STATUS_OPT_UPDATE_INDEX.rawValue)
+            result = git_status_list_new(&listOut, pointer, &options)
+        }
+        try gitCheck(result, String(localized: "Status lesen"))
         guard let list = listOut else { return [] }
         defer { git_status_list_free(list) }
 
@@ -203,9 +203,7 @@ final class GitRepository {
         return entries
     }
 
-    // MARK: Index
-
-    private func withIndex<R>(_ body: (OpaquePointer) throws -> R) throws -> R {
+    func withIndex<R>(_ body: (OpaquePointer) throws -> R) throws -> R {
         var indexOut: OpaquePointer?
         try gitCheck(git_repository_index(&indexOut, pointer), String(localized: "Index öffnen"))
         guard let index = indexOut else { throw GitError(String(localized: "Index nicht verfügbar.")) }
@@ -217,11 +215,8 @@ final class GitRepository {
         try withIndex { index in
             for path in paths {
                 let exists = FileManager.default.fileExists(atPath: workingDirectory.appendingPathComponent(path).path)
-                if exists {
-                    try gitCheck(git_index_add_bypath(index, path), String(localized: "Stagen von \(path)"))
-                } else {
-                    try gitCheck(git_index_remove_bypath(index, path), String(localized: "Stagen von \(path)"))
-                }
+                try gitCheck(exists ? git_index_add_bypath(index, path) : git_index_remove_bypath(index, path),
+                             String(localized: "Stagen von \(path)"))
             }
             try gitCheck(git_index_write(index), String(localized: "Index schreiben"))
         }
@@ -264,9 +259,7 @@ final class GitRepository {
         }
 
         guard !tracked.isEmpty else { return }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue) | UInt32(GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH.rawValue)
+        var options = try checkoutOptions(GIT_CHECKOUT_FORCE, GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH)
         try withGitStrArray(tracked.map(\.path)) { spec in
             options.paths = spec
             try gitCheck(git_checkout_index(pointer, nil, &options), String(localized: "Änderungen verwerfen"))
@@ -276,8 +269,6 @@ final class GitRepository {
     func hasConflicts() throws -> Bool {
         try withIndex { git_index_has_conflicts($0) == 1 }
     }
-
-    // MARK: Commit
 
     private final class OIDCollector {
         var oids: [git_oid] = []
@@ -295,122 +286,81 @@ final class GitRepository {
         return withExtendedLifetime(collector) { collector.oids }
     }
 
-    private func summaryLine(_ message: String) -> String {
-        String(message.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
-    }
-
     @discardableResult
     func commit(message: String, identity: GitIdentity, amend: Bool = false) throws -> String {
         let cleaned = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty else { throw GitError(.general, String(localized: "Bitte eine Commit-Nachricht eingeben.")) }
-        guard identity.isValid else {
-            throw GitError(.general, String(localized: "Bitte Name und E-Mail in den Einstellungen hinterlegen."))
-        }
-        let finalMessage = cleaned + "\n"
 
-        var signature: UnsafeMutablePointer<git_signature>?
-        try gitCheck(git_signature_now(&signature, identity.name, identity.email), String(localized: "Signatur"))
-        defer { git_signature_free(signature) }
-
-        var treeOID = git_oid()
-        try withIndex { index in
-            if git_index_has_conflicts(index) == 1 {
-                throw GitError(.mergeConflicts, String(localized: "Es gibt noch ungelöste Konflikte. Bitte die Dateien bearbeiten und stagen."))
+        return try withSignature(identity) { signature in
+            let tree = try withIndex { index in
+                guard git_index_has_conflicts(index) == 0 else {
+                    throw GitError(.mergeConflicts, String(localized: "Es gibt noch ungelöste Konflikte. Bitte die Dateien bearbeiten und stagen."))
+                }
+                return try writeTree(index)
             }
-            try gitCheck(git_index_write_tree(&treeOID, index), String(localized: "Tree schreiben"))
-        }
+            defer { git_tree_free(tree) }
+            let head = try headCommit()
+            defer { git_commit_free(head) }
 
-        var tree: OpaquePointer?
-        try gitCheck(git_tree_lookup(&tree, pointer, &treeOID), String(localized: "Tree lesen"))
-        defer { git_tree_free(tree) }
-
-        let head = try headCommit()
-        defer { if let head { git_commit_free(head) } }
-
-        var newOID = git_oid()
-        let currentState = state
-
-        if amend {
-            guard let head else { throw GitError(.unbornBranch, String(localized: "Es gibt noch keinen Commit zum Ändern.")) }
-            guard let signature, let tree else { throw GitError(String(localized: "Signatur fehlt.")) }
-            let fallbackAuthor: UnsafePointer<git_signature> = UnsafePointer(signature)
-            let author: UnsafePointer<git_signature> = git_commit_author(head) ?? fallbackAuthor
-            var amendParents: [OpaquePointer?] = []
-            var parentObjects: [OpaquePointer] = []
-            defer { parentObjects.forEach { git_commit_free($0) } }
-            for index in 0..<git_commit_parentcount(head) {
-                var parent: OpaquePointer?
-                if git_commit_parent(&parent, head, index) == 0, let parent {
-                    parentObjects.append(parent)
-                    amendParents.append(parent)
+            var author = UnsafePointer(signature)
+            var parents: [OpaquePointer] = []
+            defer { parents.forEach { git_commit_free($0) } }
+            var kind = "commit"
+            if amend {
+                guard let head else { throw GitError(.unbornBranch, String(localized: "Es gibt noch keinen Commit zum Ändern.")) }
+                author = git_commit_author(head) ?? author
+                parents = try self.parents(of: head)
+                kind = "commit (amend)"
+            } else {
+                parents = try mergeHeads().map { try lookupCommit($0.hexString) }
+                if !parents.isEmpty { kind = "commit (merge)" }
+                if let head {
+                    if parents.isEmpty, git_commit_tree_id(head)?.pointee == git_tree_id(tree)?.pointee {
+                        throw GitError(.nothingToCommit, String(localized: "Keine gestagten Änderungen zum Committen."))
+                    }
+                    parents.insert(try lookupCommit(git_commit_id(head).pointee.hexString), at: 0)
+                } else {
+                    guard git_tree_entrycount(tree) > 0 else {
+                        throw GitError(.nothingToCommit, String(localized: "Keine gestagten Änderungen zum Committen."))
+                    }
+                    kind = "commit (initial)"
                 }
             }
-            newOID = try createCommitObject(author: author, committer: signature, message: finalMessage,
-                                            tree: tree, parents: amendParents, updateHead: true,
-                                            reflogMessage: "commit (amend): " + summaryLine(cleaned))
-        } else {
-            let merges = mergeHeads()
-            if let head, merges.isEmpty, let headTree = git_commit_tree_id(head),
-               git_oid_equal(headTree, &treeOID) == 1 {
-                throw GitError(.nothingToCommit, String(localized: "Keine gestagten Änderungen zum Committen."))
-            }
-            if head == nil {
-                let empty = try withIndex { git_index_entrycount($0) == 0 }
-                if empty { throw GitError(.nothingToCommit, String(localized: "Keine gestagten Änderungen zum Committen.")) }
-            }
-
-            var parents: [OpaquePointer?] = []
-            if let head { parents.append(head) }
-            var mergeCommits: [OpaquePointer] = []
-            defer { mergeCommits.forEach { git_commit_free($0) } }
-            for var oid in merges {
-                var commit: OpaquePointer?
-                if git_commit_lookup(&commit, pointer, &oid) == 0, let commit {
-                    mergeCommits.append(commit)
-                    parents.append(commit)
-                }
-            }
-            guard let signature, let tree else { throw GitError(String(localized: "Signatur fehlt.")) }
-            let prefix = head == nil ? "commit (initial): " : (merges.isEmpty ? "commit: " : "commit (merge): ")
-            newOID = try createCommitObject(author: signature, committer: signature, message: finalMessage,
-                                            tree: tree, parents: parents, updateHead: true,
-                                            reflogMessage: prefix + summaryLine(cleaned))
+            let summary = cleaned.prefix { !$0.isNewline }
+            let oid = try createCommitObject(author: author, committer: signature, message: cleaned + "\n", tree: tree,
+                                             parents: parents, reflogMessage: "\(kind): \(summary)")
+            if state != .none { git_repository_state_cleanup(pointer) }
+            return oid.hexString
         }
-
-        if currentState != .none {
-            git_repository_state_cleanup(pointer)
-        }
-        return newOID.hexString
     }
 
-    // MARK: Verlauf
+    /// Schreibt den Index als Ordner. Der Aufrufer gibt ihn frei.
+    func writeTree(_ index: OpaquePointer) throws -> OpaquePointer {
+        var treeID = git_oid()
+        try gitCheck(git_index_write_tree_to(&treeID, index, pointer), String(localized: "Tree schreiben"))
+        var tree: OpaquePointer?
+        try gitCheck(git_tree_lookup(&tree, pointer, &treeID), String(localized: "Tree lesen"))
+        guard let tree else { throw GitError(String(localized: "Tree fehlt.")) }
+        return tree
+    }
+
+    /// Eltern eines Commits. Der Aufrufer gibt sie frei.
+    func parents(of commit: OpaquePointer) throws -> [OpaquePointer] {
+        try (0..<git_commit_parentcount(commit)).compactMap { index in
+            var parent: OpaquePointer?
+            try gitCheck(git_commit_parent(&parent, commit, index), "Parent")
+            return parent
+        }
+    }
 
     /// Verlauf ab HEAD; mit `allBranches` zusätzlich aller lokalen und Remote-Branches (für den Graphen).
     func log(limit: Int, skip: Int = 0, allBranches: Bool = false) throws -> [CommitInfo] {
-        if isHeadUnborn { return [] }
-        var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
-        guard let walker = walkerOut else { return [] }
-        defer { git_revwalk_free(walker) }
-        try gitCheck(git_revwalk_sorting(walker, UInt32(GIT_SORT_TOPOLOGICAL.rawValue) | UInt32(GIT_SORT_TIME.rawValue)), String(localized: "Verlauf"))
-        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
-        if allBranches {
+        guard allBranches else { return try commits(limit: limit, skip: skip) }
+        return try commits(.topological, limit: limit, skip: skip) { walker in
+            try Self.fromHead(walker)
             _ = git_revwalk_push_glob(walker, "refs/heads/*")
             _ = git_revwalk_push_glob(walker, "refs/remotes/*")
         }
-
-        var result: [CommitInfo] = []
-        var oid = git_oid()
-        var skipped = 0
-        while git_revwalk_next(&oid, walker) == 0 {
-            if skipped < skip { skipped += 1; continue }
-            var commitOut: OpaquePointer?
-            guard git_commit_lookup(&commitOut, pointer, &oid) == 0, let commit = commitOut else { continue }
-            result.append(Self.makeCommitInfo(commit))
-            git_commit_free(commit)
-            if result.count >= limit { break }
-        }
-        return result
     }
 
     func commitInfo(_ sha: String) throws -> CommitInfo {
@@ -446,53 +396,70 @@ final class GitRepository {
                           commitDate: commitDate, parentIDs: parents)
     }
 
-    // MARK: Reset / Revert / Checkout eines Commits
-
     func reset(to sha: String, mode: ResetMode) throws {
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-        let type: git_reset_t
-        switch mode {
-        case .soft: type = GIT_RESET_SOFT
-        case .mixed: type = GIT_RESET_MIXED
-        case .hard: type = GIT_RESET_HARD
+        let type = switch mode {
+        case .soft: GIT_RESET_SOFT
+        case .mixed: GIT_RESET_MIXED
+        case .hard: GIT_RESET_HARD
         }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Reset")
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-        try gitCheck(git_reset(pointer, commit, type, &options), "Reset")
+        try reset(to: commit, type, "Reset")
     }
 
+    /// Setzt den Branch auf `commit`. Bei `GIT_RESET_HARD` werden auch die Dateien ersetzt.
+    func reset(to commit: OpaquePointer, _ type: git_reset_t, _ context: @autoclosure () -> String) throws {
+        var options = try checkoutOptions(GIT_CHECKOUT_FORCE)
+        try gitCheck(git_reset(pointer, commit, type, &options), context())
+    }
+
+    func checkoutOptions(_ strategy: git_checkout_strategy_t...) throws -> git_checkout_options {
+        var options = git_checkout_options()
+        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
+        options.checkout_strategy = strategy.reduce(0) { $0 | UInt32($1.rawValue) }
+        return options
+    }
+
+    /// Ersetzt die Dateien durch den Stand von `commit`, ohne offene Änderungen zu überschreiben.
+    func checkoutTree(of commit: OpaquePointer) throws {
+        var options = try checkoutOptions(GIT_CHECKOUT_SAFE)
+        try gitCheck(git_checkout_tree(pointer, commit, &options), "Checkout")
+    }
+
+    /// Merge, Rebase und Co. brauchen einen Stand, in dem nichts anderes läuft.
+    func requireIdle() throws {
+        guard state == .none else {
+            throw GitError(String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
+        }
+    }
+
+    /// Macht einen Commit rückgängig. Bei einem Merge zählt der Branch, in den gemergt wurde.
     func revert(_ sha: String) throws {
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-        try gitCheck(git_revert(pointer, commit, nil), "Revert")
+        var options = git_revert_options()
+        try gitCheck(git_revert_options_init(&options, UInt32(GIT_REVERT_OPTIONS_VERSION)), "Revert")
+        if git_commit_parentcount(commit) > 1 { options.mainline = 1 }
+        try gitCheck(git_revert(pointer, commit, &options), "Revert")
     }
 
     func checkoutDetached(_ sha: String) throws {
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Checkout")
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
-        try gitCheck(git_checkout_tree(pointer, commit, &options), "Checkout")
+        try checkoutTree(of: commit)
         try gitCheck(git_repository_set_head_detached(pointer, git_commit_id(commit)), String(localized: "HEAD setzen"))
     }
 
-    // MARK: Stash
-
     func stashSave(message: String, identity: GitIdentity, includeUntracked: Bool) throws {
-        guard identity.isValid else { throw GitError(String(localized: "Bitte Name und E-Mail in den Einstellungen hinterlegen.")) }
-        var signature: UnsafeMutablePointer<git_signature>?
-        try gitCheck(git_signature_now(&signature, identity.name, identity.email), String(localized: "Signatur"))
-        defer { git_signature_free(signature) }
-        var oid = git_oid()
-        let flags = includeUntracked ? UInt32(GIT_STASH_INCLUDE_UNTRACKED.rawValue) : UInt32(GIT_STASH_DEFAULT.rawValue)
-        let result = git_stash_save(&oid, pointer, signature, message.isEmpty ? nil : message, flags)
-        if result == GIT_ENOTFOUND.rawValue {
-            throw GitError(.nothingToCommit, String(localized: "Keine Änderungen zum Stashen."))
+        try withSignature(identity) { signature in
+            var oid = git_oid()
+            let flags = includeUntracked ? GIT_STASH_INCLUDE_UNTRACKED : GIT_STASH_DEFAULT
+            let result = git_stash_save(&oid, pointer, signature, message.isEmpty ? nil : message, UInt32(flags.rawValue))
+            if result == GIT_ENOTFOUND.rawValue {
+                throw GitError(.nothingToCommit, String(localized: "Keine Änderungen zum Stashen."))
+            }
+            try gitCheck(result, "Stash")
         }
-        try gitCheck(result, "Stash")
     }
 
     private final class StashCollector {
@@ -521,8 +488,6 @@ final class GitRepository {
     func stashDrop(index: Int) throws {
         try gitCheck(git_stash_drop(pointer, index), String(localized: "Stash löschen"))
     }
-
-    // MARK: Konfiguration
 
     func configString(_ key: String) -> String? {
         var config: OpaquePointer?

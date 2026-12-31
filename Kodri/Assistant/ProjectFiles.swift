@@ -61,7 +61,6 @@ enum ProjectFiles {
                 found.append((relative, url))
             }
         }
-        // Bei sehr großen Projekten zählt, was der geöffneten Datei am nächsten liegt.
         let folders = location.path.split(separator: "/").dropLast()
         let nearness = Dictionary(found.map { file in
             (file.path, zip(folders, file.path.split(separator: "/")).prefix { $0 == $1 }.count)

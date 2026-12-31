@@ -17,7 +17,13 @@ final class RepositoryModel {
     var name: String { url.lastPathComponent }
 
     private(set) var head = HeadInfo.empty
-    private(set) var status: [StatusEntry] = []
+    private(set) var status: [StatusEntry] = [] { didSet { sortStatus() } }
+    private(set) var conflicted: [StatusEntry] = []
+    private(set) var staged: [StatusEntry] = []
+    private(set) var unstaged: [StatusEntry] = []
+    private(set) var untracked: [StatusEntry] = []
+    private var statusByPath: [String: StatusEntry] = [:]
+    private var changedFolders: Set<String> = []
     private(set) var branches: [BranchInfo] = []
     private(set) var tags: [TagInfo] = []
     private(set) var remotes: [RemoteInfo] = []
@@ -87,122 +93,109 @@ final class RepositoryModel {
     @ObservationIgnored private let worker: GitWorker
     @ObservationIgnored private var cancelToken: CancelToken?
     @ObservationIgnored private let pageSize = 100
+    @ObservationIgnored private var isLoadingMore = false
 
     init(url: URL) {
         self.url = url
         worker = GitWorker(label: url.lastPathComponent)
     }
 
-    // MARK: Abgeleitete Werte
-
-    var conflicted: [StatusEntry] { status.filter(\.isConflicted) }
-    var staged: [StatusEntry] { status.filter(\.isStaged) }
-    var unstaged: [StatusEntry] { status.filter(\.hasUnstagedChanges) }
-    var untracked: [StatusEntry] { status.filter(\.isUntracked) }
     var localBranches: [BranchInfo] { branches.filter { !$0.isRemote } }
     var remoteBranches: [BranchInfo] { branches.filter(\.isRemote) }
     var isBusy: Bool { activity != nil }
 
-    func statusFor(relativePath: String) -> StatusEntry? {
-        status.first { $0.path == relativePath }
+    func statusFor(relativePath: String) -> StatusEntry? { statusByPath[relativePath] }
+
+    /// Einmal je Änderung sortiert, damit Listen nicht bei jeder Zeile alles durchsuchen.
+    private func sortStatus() {
+        conflicted = status.filter(\.isConflicted)
+        staged = status.filter(\.isStaged)
+        unstaged = status.filter(\.hasUnstagedChanges)
+        untracked = status.filter(\.isUntracked)
+        statusByPath = Dictionary(status.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        changedFolders = []
+        for entry in status {
+            var folder = (entry.path as NSString).deletingLastPathComponent
+            while !folder.isEmpty, changedFolders.insert(folder).inserted { folder = (folder as NSString).deletingLastPathComponent }
+        }
     }
 
     /// Hat das Verzeichnis (relativ) geänderte Dateien?
-    func directoryHasChanges(_ relativePath: String) -> Bool {
-        let prefix = relativePath.isEmpty ? "" : relativePath + "/"
-        return status.contains { $0.path.hasPrefix(prefix) }
-    }
-
-    // MARK: Laden
-
-    private struct Snapshot {
-        var head: HeadInfo
-        var status: [StatusEntry]
-        var branches: [BranchInfo]
-        var tags: [TagInfo]
-        var remotes: [RemoteInfo]
-        var stashes: [StashInfo]
-        var commits: [CommitInfo]
-        var submodules: [SubmoduleInfo]
-        var rebaseProgress: RebaseProgress?
-        var lfsPatterns: [String]
-        var hasRebaseBackup: Bool
-        var interactiveRebase: InteractiveRebaseProgress?
-        var syncTarget: String?
-        var mirrorTargets: [String]
-    }
+    func directoryHasChanges(_ relativePath: String) -> Bool { changedFolders.contains(relativePath) }
 
     func refresh() async {
-        let url = self.url
         let limit = max(pageSize, commits.count)
         do {
-            let snapshot = try await worker.run { () -> Snapshot in
-                let repo = try GitRepository(at: url)
-                return Snapshot(head: repo.headInfo(),
-                                status: (try? repo.status()) ?? [],
-                                branches: (try? repo.branches()) ?? [],
-                                tags: repo.tags(),
-                                remotes: repo.remotes(),
-                                stashes: repo.stashes(),
-                                commits: (try? repo.log(limit: limit)) ?? [],
-                                submodules: repo.submodules(),
-                                rebaseProgress: repo.rebaseProgress(),
-                                lfsPatterns: GitLFS.trackedPatterns(workingDirectory: repo.workingDirectory),
-                                hasRebaseBackup: repo.hasRebaseBackup,
-                                interactiveRebase: repo.interactiveRebaseProgress(),
-                                syncTarget: repo.defaultRemoteName(),
-                                mirrorTargets: repo.mirrorRemoteNames())
-            }
-            head = snapshot.head
-            status = snapshot.status
-            branches = snapshot.branches
-            tags = snapshot.tags
-            remotes = snapshot.remotes
-            stashes = snapshot.stashes
-            commits = snapshot.commits
+            try await read { repo -> @MainActor (RepositoryModel) -> Void in
+                let head = repo.headInfo(), status = (try? repo.status()) ?? [], branches = (try? repo.branches()) ?? []
+                let tags = repo.tags(), remotes = repo.remotes(), stashes = repo.stashes(), submodules = repo.submodules()
+                let commits = (try? repo.log(limit: limit)) ?? []
+                let rebase = repo.rebaseProgress(), interactive = repo.interactiveRebaseProgress(), backup = repo.hasRebaseBackup
+                let patterns = GitLFS.trackedPatterns(workingDirectory: repo.workingDirectory)
+                let target = repo.defaultRemoteName(), mirrors = Set(repo.mirrorRemoteNames())
+                return { model in
+                    model.set(\.head, head)
+                    model.set(\.status, status)
+                    model.set(\.branches, branches)
+                    model.set(\.tags, tags)
+                    model.set(\.remotes, remotes)
+                    model.set(\.stashes, stashes)
+                    model.set(\.commits, commits)
+                    model.set(\.submodules, submodules)
+                    model.set(\.rebaseProgress, rebase)
+                    model.set(\.interactiveRebase, interactive)
+                    model.set(\.hasRebaseBackup, backup)
+                    model.set(\.lfsPatterns, patterns)
+                    model.set(\.syncTarget, target)
+                    model.set(\.mirrorTargets, mirrors)
+                    model.set(\.hasMoreCommits, commits.count >= limit)
+                }
+            }(self)
             FileProviderBridge.signalChanges()
-            submodules = snapshot.submodules
-            rebaseProgress = snapshot.rebaseProgress
-            lfsPatterns = snapshot.lfsPatterns
-            hasRebaseBackup = snapshot.hasRebaseBackup
-            interactiveRebase = snapshot.interactiveRebase
-            syncTarget = snapshot.syncTarget
-            mirrorTargets = Set(snapshot.mirrorTargets)
-            hasMoreCommits = snapshot.commits.count >= limit
-            isLoaded = true
             WidgetBridge.update(url: url, head: head, changes: status.count)
         } catch {
             show(error)
-            isLoaded = true
+        }
+        set(\.isLoaded, true)
+    }
+
+    /// Schreibt nur echte Änderungen, sonst würde jedes Neuladen alle Ansichten neu zeichnen.
+    private func set<Value: Equatable>(_ property: ReferenceWritableKeyPath<RepositoryModel, Value>, _ value: Value) {
+        if self[keyPath: property] != value { self[keyPath: property] = value }
+    }
+
+    /// Liest auf der Hintergrund-Queue des Projekts.
+    private func read<T>(_ work: @escaping (GitRepository) throws -> T) async throws -> T {
+        let url = self.url
+        return try await worker.run { try work(GitRepository(at: url)) }
+    }
+
+    /// Wie `read`; ein Fehler erscheint als Hinweis.
+    private func readOrShow<T>(_ empty: T, _ work: @escaping (GitRepository) throws -> T) async -> T {
+        do {
+            return try await read(work)
+        } catch {
+            show(error)
+            return empty
         }
     }
 
     func refreshStatus() async {
-        let url = self.url
-        let result = try? await worker.run { () -> (HeadInfo, [StatusEntry]) in
-            let repo = try GitRepository(at: url)
-            return (repo.headInfo(), try repo.status())
-        }
-        if let result {
-            head = result.0
-            status = result.1
-            WidgetBridge.update(url: url, head: head, changes: status.count)
-        }
+        guard let (newHead, newStatus) = try? await read({ (repo) in (repo.headInfo(), try repo.status()) }) else { return }
+        set(\.head, newHead)
+        set(\.status, newStatus)
+        WidgetBridge.update(url: url, head: head, changes: status.count)
     }
 
     func loadMoreCommits() async {
-        guard hasMoreCommits, activity == nil else { return }
-        let url = self.url
-        let skip = commits.count
-        let size = pageSize
-        let more = try? await worker.run { try GitRepository(at: url).log(limit: size, skip: skip) }
-        if let more {
-            commits.append(contentsOf: more)
-            hasMoreCommits = more.count >= size
-        }
+        guard hasMoreCommits, !isLoadingMore, activity == nil else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        let skip = commits.count, size = pageSize, newest = commits.first
+        guard let more = try? await read({ try $0.log(limit: size, skip: skip) }), commits.count == skip, commits.first == newest else { return }
+        commits.append(contentsOf: more)
+        hasMoreCommits = more.count >= size
     }
-
-    // MARK: Hilfen
 
     func show(_ error: Error) {
         banner = Banner(message: error.localizedDescription, isError: true)
@@ -219,9 +212,8 @@ final class RepositoryModel {
                             _ work: @escaping (GitRepository) throws -> T) async -> T? {
         activity = title
         defer { activity = nil }
-        let url = self.url
         do {
-            let value = try await worker.run { try work(try GitRepository(at: url)) }
+            let value = try await read(work)
             if let success { show(message: success) }
             if fullRefresh { await refresh() } else { await refreshStatus() }
             return value
@@ -256,9 +248,8 @@ final class RepositoryModel {
             },
             isCancelled: { token.isCancelled }
         )
-        let url = self.url
         do {
-            let value = try await worker.run { try work(try GitRepository(at: url), session) }
+            let value = try await read { try work($0, session) }
             let message = success?(value)
             if let message { show(message: message) }
             live.finish(message: message ?? String(localized: "Abgeschlossen"), isError: false)
@@ -268,7 +259,6 @@ final class RepositoryModel {
             show(error)
             live.finish(message: error.localizedDescription, isError: true)
             if let gitError = error as? GitError, gitError.kind == .authentication {
-                // Direkt anbieten, das passende Konto zu verbinden
                 accountRequest = AccountRequest(host: remoteHost)
             }
             await refresh()
@@ -279,8 +269,6 @@ final class RepositoryModel {
     func cancelRemoteOperation() {
         cancelToken?.cancel()
     }
-
-    // MARK: Staging
 
     func stage(_ entries: [StatusEntry]) async {
         let paths = entries.map(\.path)
@@ -309,8 +297,6 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Commit
-
     func commit(message: String, amend: Bool, stageAllFirst: Bool, identity: GitIdentity, pushAfterwards: Bool,
                 secretsAcknowledged: Bool = false) async -> Bool {
         let result = await perform("Commit", success: amend ? String(localized: "Commit geändert.") : String(localized: "Commit erstellt.")) { repo -> String in
@@ -320,7 +306,6 @@ final class RepositoryModel {
         guard result != nil else { return false }
         draftCommitMessage = ""
         if pushAfterwards {
-            // Erst den Commit-Dialog schließen lassen, damit Rückfragen (Face ID, Warnungen) sichtbar sind.
             Task {
                 try? await Task.sleep(for: .milliseconds(700))
                 await self.push(force: amend, checkSecrets: !secretsAcknowledged)
@@ -330,27 +315,13 @@ final class RepositoryModel {
     }
 
     func diff(for entry: StatusEntry, staged: Bool) async -> FileDiff? {
-        let url = self.url
         let path = entry.path
-        do {
-            return try await worker.run { try GitRepository(at: url).workingDiff(path: path, staged: staged) }
-        } catch {
-            show(error)
-            return nil
-        }
+        return await readOrShow(nil) { try $0.workingDiff(path: path, staged: staged) }
     }
 
     func diff(forCommit sha: String) async -> [FileDiff] {
-        let url = self.url
-        do {
-            return try await worker.run { try GitRepository(at: url).diff(forCommit: sha) }
-        } catch {
-            show(error)
-            return []
-        }
+        return await readOrShow([]) { try $0.diff(forCommit: sha) }
     }
-
-    // MARK: Sync
 
     func fetch() async {
         await performRemote("Fetch", success: { _ in String(localized: "Fetch abgeschlossen.") }) { repo, session in
@@ -365,7 +336,7 @@ final class RepositoryModel {
             try repo.fetch(session: session)
             if !ignoringConflicts, let preview = try? repo.previewUpstream(), preview.needsWarning { return .warning(preview) }
             repo.protectWork(String(localized: "Vor dem Pull"))
-            return .done(try repo.pull(identity: identity, rebase: rebase, fetchFirst: false, session: session))
+            return .done(try repo.pull(identity: identity, rebase: rebase, session: session))
         }
         switch outcome {
         case .done(let result): banner = Banner(message: result.message, isError: result.hasConflicts)
@@ -384,14 +355,13 @@ final class RepositoryModel {
 
     /// Was der nächste Pull bringt, ohne etwas zu ändern.
     func incoming() async -> MergePreview? {
-        let url = self.url
-        return (try? await worker.run { try GitRepository(at: url).previewUpstream() }) ?? nil
+        (try? await read { try $0.previewUpstream() }) ?? nil
     }
 
     func push(force: Bool = false, checkSecrets: Bool = true) async {
         guard !isBusy else { return }
         let defaults = UserDefaults.standard
-        if checkSecrets, (defaults.object(forKey: "scanSecrets") as? Bool) ?? true {
+        if checkSecrets, defaults.isOn("scanSecrets") {
             let findings = await outgoingSecrets()
             if !findings.isEmpty {
                 secretWarning = SecretWarning(findings: findings, force: force)
@@ -407,14 +377,10 @@ final class RepositoryModel {
         }
         await performRemote(force ? "Force-Push" : "Push", success: { (report: MirrorReport) in report.message }) { repo, session in
             try repo.push(force: force, session: session)
-            // Danach alle Sicherungs-Ziele mitnehmen (z. B. NAS oder iCloud-Ordner).
             let primary = repo.defaultRemoteName()
             var report = MirrorReport()
             for mirror in repo.mirrorRemoteNames() where mirror != primary {
-                session.credentialAttempts = 0
-                session.missingCredential = false
-                session.authenticationFailed = false
-                session.rejectedReferences = []
+                session.reset()
                 do {
                     try repo.push(force: force, remoteName: mirror, updatesUpstream: false, session: session)
                     report.saved.append(mirror)
@@ -426,14 +392,11 @@ final class RepositoryModel {
         }
     }
 
-
     /// Sucht in allen noch nicht gepushten Commits nach Geheimnissen.
     func outgoingSecrets() async -> [SecretFinding] {
-        let url = self.url
         activity = String(localized: "Sicherheitsprüfung")
         defer { activity = nil }
-        return (try? await worker.run { () -> [SecretFinding] in
-            let repo = try GitRepository(at: url)
+        return (try? await read { repo -> [SecretFinding] in
             var findings: [SecretFinding] = []
             for sha in try repo.outgoingCommitIDs() {
                 findings += SecretScanner.scan(try repo.diff(forCommit: sha), commit: sha)
@@ -447,8 +410,6 @@ final class RepositoryModel {
     func stagedSecrets(includeUnstaged: Bool) async -> [SecretFinding] {
         SecretScanner.scan(await diffsForCommit(includeUnstaged: includeUnstaged))
     }
-
-    // MARK: Branches
 
     func checkout(_ branch: BranchInfo) async {
         let name = branch.name
@@ -482,8 +443,7 @@ final class RepositoryModel {
         let ref = branch.fullReferenceName
         let display = branch.name
         if !ignoringConflicts {
-            let url = self.url
-            if let preview = try? await worker.run({ try GitRepository(at: url).previewMerge(reference: ref, name: display) }), preview.needsWarning {
+            if let preview = try? await read({ try $0.previewMerge(reference: ref, name: display) }), preview.needsWarning {
                 mergeWarning = MergeWarning(preview: preview, action: .merge(branch))
                 return
             }
@@ -509,8 +469,6 @@ final class RepositoryModel {
         await perform("Upstream", success: String(localized: "Upstream gesetzt.")) { try $0.setUpstream(branch: name, upstream: upstream) }
     }
 
-    // MARK: Tags
-
     func createTag(name: String, sha: String?, message: String?, identity: GitIdentity) async {
         await perform(String(localized: "Tag anlegen"), success: String(localized: "Tag „\(name)“ angelegt.")) {
             try $0.createTag(name: name, sha: sha, message: message, identity: identity)
@@ -521,8 +479,6 @@ final class RepositoryModel {
         let name = tag.name
         await perform(String(localized: "Tag löschen"), success: String(localized: "Tag gelöscht.")) { try $0.deleteTag(name: name) }
     }
-
-    // MARK: Commits
 
     func reset(to commit: CommitInfo, mode: ResetMode) async {
         let sha = commit.id
@@ -545,8 +501,6 @@ final class RepositoryModel {
         await perform("Checkout", success: String(localized: "\(commit.shortID) ausgecheckt (losgelöster HEAD).")) { try $0.checkoutDetached(sha) }
     }
 
-    // MARK: Stash
-
     func stash(message: String, includeUntracked: Bool, identity: GitIdentity) async {
         await perform("Stash", success: String(localized: "Änderungen gestasht.")) {
             try $0.stashSave(message: message, identity: identity, includeUntracked: includeUntracked)
@@ -565,8 +519,6 @@ final class RepositoryModel {
         let index = stash.index
         await perform(String(localized: "Stash löschen"), success: String(localized: "Stash gelöscht.")) { try $0.stashDrop(index: index) }
     }
-
-    // MARK: Remotes
 
     func addRemote(name: String, url remoteURL: String) async {
         await perform("Remote", success: String(localized: "Remote „\(name)“ hinzugefügt.")) { try $0.addRemote(name: name, url: remoteURL) }
@@ -593,13 +545,10 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Sync-Ziele
-
     /// Macht ein Ziel zum Haupt-Ziel des Sync-Knopfs.
     func setSyncTarget(_ name: String) async {
         await performRemote(String(localized: "Ziel wechseln"), success: { (_: Void) in String(localized: "Synchronisiert jetzt mit „\(name)“.") }) { repo, session in
             try repo.setConfigString(GitRepository.syncTargetKey, name)
-            // Stand des neuen Ziels holen, damit ↑↓ sofort stimmen – ein Fehler hier ist nicht schlimm.
             try? repo.fetch(remoteName: name, session: session)
             try repo.alignUpstream(to: name)
         }
@@ -643,29 +592,27 @@ final class RepositoryModel {
         } ?? false
         guard added else { return false }
         guard !head.isUnborn, head.branchName != nil else { return true }
-        // Gleich den aktuellen Branch dorthin sichern.
         await performRemote(String(localized: "Sichern"), success: { (_: Void) in String(localized: "Ordner „\(folder.lastPathComponent)“ ist eingerichtet und der Stand gesichert.") }) { repo, session in
             try repo.push(remoteName: name, updatesUpstream: makePrimary, session: session)
         }
         return true
     }
 
-    // MARK: Rebase & Cherry-Pick
-
     func rebase(onto branch: BranchInfo, identity: GitIdentity) async {
         let reference = branch.fullReferenceName
-        let outcome = await perform("Rebase") { try $0.rebase(onto: reference, identity: identity) }
+        report(await perform("Rebase") { try $0.rebase(onto: reference, identity: identity) })
+    }
+
+    private func report(_ outcome: RebaseOutcome?) {
         if let outcome { banner = Banner(message: outcome.message, isError: outcome.hasConflicts) }
     }
 
     func rebaseContinue(identity: GitIdentity) async {
-        let outcome = await perform(String(localized: "Rebase fortsetzen")) { try $0.rebaseContinue(identity: identity) }
-        if let outcome { banner = Banner(message: outcome.message, isError: outcome.hasConflicts) }
+        report(await perform(String(localized: "Rebase fortsetzen")) { try $0.rebaseContinue(identity: identity) })
     }
 
     func rebaseSkip(identity: GitIdentity) async {
-        let outcome = await perform(String(localized: "Überspringen")) { try $0.rebaseSkip(identity: identity) }
-        if let outcome { banner = Banner(message: outcome.message, isError: outcome.hasConflicts) }
+        report(await perform(String(localized: "Überspringen")) { try $0.rebaseSkip(identity: identity) })
     }
 
     func cherryPick(_ commit: CommitInfo, identity: GitIdentity) async {
@@ -689,22 +636,14 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Interaktiver Rebase
-
     /// Liefert Basis und Commits, wenn ab `commit` (einschließlich) bearbeitet werden soll.
     func interactiveRebasePlan(from commit: CommitInfo) async -> (base: String, commits: [CommitInfo])? {
         guard let base = commit.parentIDs.first else {
             show(GitError(String(localized: "Der erste Commit eines Repositories kann nicht neu geschrieben werden.")))
             return nil
         }
-        let url = self.url
-        do {
-            let commits = try await worker.run { try GitRepository(at: url).commits(after: base) }
-            return (base, commits)
-        } catch {
-            show(error)
-            return nil
-        }
+        let commits: [CommitInfo]? = await readOrShow(nil) { try $0.commits(after: base) }
+        return commits.map { (base, $0) }
     }
 
     func interactiveRebase(base: String, todo: [RebaseTodoItem], identity: GitIdentity) async -> Bool {
@@ -754,30 +693,22 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Graph
-
     /// Verlauf aller Branches für die Graph-Ansicht.
     func graphLog(limit: Int = 400) async -> [CommitInfo] {
-        let url = self.url
-        return (try? await worker.run { try GitRepository(at: url).log(limit: limit, allBranches: true) }) ?? []
+        (try? await read { try $0.log(limit: limit, allBranches: true) }) ?? []
     }
-
-    // MARK: Sicherungen und Aufräumen
 
     /// Sichert offene Änderungen im Hintergrund, z. B. wenn die App verlassen wird.
     func saveSnapshot() async {
-        let url = self.url
-        try? await worker.run { try GitRepository(at: url).protectWork(String(localized: "Automatisch")) }
+        try? await read { $0.protectWork(String(localized: "Automatisch")) }
     }
 
     func snapshots() async -> [SnapshotInfo] {
-        let url = self.url
-        return (try? await worker.run { try GitRepository(at: url).snapshots() }) ?? []
+        (try? await read { try $0.snapshots() }) ?? []
     }
 
     func deleteSnapshot(_ snapshot: SnapshotInfo) async {
-        let url = self.url
-        try? await worker.run { try GitRepository(at: url).deleteSnapshot(snapshot) }
+        try? await read { $0.deleteSnapshot(snapshot) }
     }
 
     func restore(_ snapshot: SnapshotInfo, paths: [String]) async {
@@ -786,8 +717,7 @@ final class RepositoryModel {
     }
 
     func cleanupReport() async -> CleanupReport? {
-        let url = self.url
-        return try? await worker.run { try GitRepository(at: url).cleanupReport() }
+        try? await read { try $0.cleanupReport() }
     }
 
     func deleteBranches(_ branches: [BranchInfo]) async {
@@ -797,11 +727,8 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Release
-
     func commits(sinceTag tag: String?) async -> [CommitInfo] {
-        let url = self.url
-        return (try? await worker.run { try GitRepository(at: url).commits(sinceTag: tag) }) ?? []
+        (try? await read { try $0.commits(sinceTag: tag) }) ?? []
     }
 
     /// Legt den Tag an und überträgt Branch und Tag. Scheitert die Übertragung, bleibt der Tag lokal erhalten.
@@ -818,16 +745,8 @@ final class RepositoryModel {
         return done ?? false
     }
 
-    // MARK: Rückgängig-Verlauf
-
     func reflog() async -> [ReflogEntry] {
-        let url = self.url
-        do {
-            return try await worker.run { try GitRepository(at: url).reflog() }
-        } catch {
-            show(error)
-            return []
-        }
+        return await readOrShow([]) { try $0.reflog() }
     }
 
     /// Springt zu einem früheren Stand (lokale Änderungen werden automatisch gesichert).
@@ -841,13 +760,9 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: KI
-
     /// Diffs für den nächsten Commit (gestaged, optional inklusive ungestagter Änderungen).
     func diffsForCommit(includeUnstaged: Bool) async -> [FileDiff] {
-        let url = self.url
-        return (try? await worker.run { () -> [FileDiff] in
-            let repo = try GitRepository(at: url)
+        (try? await read { repo -> [FileDiff] in
             var result = try repo.workingDiffs(staged: true)
             if includeUnstaged { result += try repo.workingDiffs(staged: false) }
             return result
@@ -856,48 +771,28 @@ final class RepositoryModel {
 
     /// Commits des aktuellen Branches, die im Ziel-Branch fehlen (für neue Pull Requests).
     func commitsAhead(of reference: String) async -> [CommitInfo] {
-        let url = self.url
-        return (try? await worker.run { try GitRepository(at: url).commitsAhead(of: reference) }) ?? []
+        (try? await read { try $0.commitsAhead(of: reference) }) ?? []
     }
 
     /// Diffs mehrerer Commits (für KI-Zusammenfassungen).
     func diffs(forCommits ids: [String]) async -> [FileDiff] {
-        let url = self.url
-        return (try? await worker.run { () -> [FileDiff] in
-            let repo = try GitRepository(at: url)
+        (try? await read { repo -> [FileDiff] in
             var result: [FileDiff] = []
             for id in ids.prefix(20) { result += try repo.diff(forCommit: id) }
             return result
         }) ?? []
     }
 
-    // MARK: Datei-Werkzeuge
-
     func blame(path: String) async -> [BlameLine] {
-        let url = self.url
-        do {
-            return try await worker.run { try GitRepository(at: url).blame(path: path) }
-        } catch {
-            show(error)
-            return []
-        }
+        return await readOrShow([]) { try $0.blame(path: path) }
     }
 
     func fileHistory(path: String) async -> [CommitInfo] {
-        let url = self.url
-        do {
-            return try await worker.run { try GitRepository(at: url).fileHistory(path: path) }
-        } catch {
-            show(error)
-            return []
-        }
+        return await readOrShow([]) { try $0.fileHistory(path: path) }
     }
 
     func fileContent(path: String, at sha: String) async -> String? {
-        let url = self.url
-        let data = try? await worker.run { try GitRepository(at: url).fileContent(path: path, at: sha) }
-        guard let data = data ?? nil else { return nil }
-        return String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+        ((try? await read { try $0.fileContent(path: path, at: sha) }) ?? nil).map { String(decoding: $0, as: UTF8.self) }
     }
 
     func restoreFile(path: String, from commit: CommitInfo) async {
@@ -930,19 +825,12 @@ final class RepositoryModel {
 
     /// Speichert die aufgelöste Datei und markiert den Konflikt als gelöst.
     func resolveConflict(path: String, content: String) async -> Bool {
-        let fileURL = url.appendingPathComponent(path)
-        let result = await perform(String(localized: "Konflikt lösen"), success: String(localized: "Konflikt in \((path as NSString).lastPathComponent) gelöst."),
-                                   fullRefresh: false) { repo in
-            try content.write(to: fileURL, atomically: true, encoding: .utf8)
-            try repo.stage(paths: [path])
-        }
-        return result != nil
+        await resolveConflict(path: path, data: Data(content.utf8))
     }
 
     /// Beide Fassungen einer Konfliktdatei (für Bilder, Binärdateien und „gelöscht vs. geändert“).
     func conflictVersions(path: String) async -> ConflictVersions? {
-        let url = self.url
-        return try? await worker.run { try GitRepository(at: url).conflictVersions(path: path) }
+        try? await read { try $0.conflictVersions(path: path) }
     }
 
     /// Übernimmt eine komplette Fassung (z. B. ein Bild) und markiert den Konflikt als gelöst.
@@ -964,8 +852,6 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Submodule
-
     func updateSubmodules(only name: String? = nil) async {
         await performRemote("Submodule", success: { _ in String(localized: "Submodule aktualisiert.") }) { repo, session in
             try repo.updateSubmodules(only: name, session: session)
@@ -975,8 +861,6 @@ final class RepositoryModel {
     func syncSubmodules() async {
         await perform("Submodule", success: String(localized: "Submodul-URLs synchronisiert.")) { try $0.syncSubmoduleURLs() }
     }
-
-    // MARK: Git LFS
 
     func trackLFS(pattern: String) async {
         let root = url
@@ -992,8 +876,6 @@ final class RepositoryModel {
         }
     }
 
-    // MARK: Dateien
-
     /// Kopiert Dateien (z. B. per Drag & Drop aus einer anderen App) in einen Ordner des Repositories.
     func importFiles(_ urls: [URL], into relativeFolder: String) async {
         let folder = relativeFolder.isEmpty ? url : url.appendingPathComponent(relativeFolder, isDirectory: true)
@@ -1001,7 +883,6 @@ final class RepositoryModel {
         for source in urls {
             let accessing = source.startAccessingSecurityScopedResource()
             defer { if accessing { source.stopAccessingSecurityScopedResource() } }
-            // Nichts aus dem eigenen Repository auf sich selbst kopieren
             if source.standardizedFileURL.deletingLastPathComponent() == folder.standardizedFileURL { continue }
             let target = folder.appendingPathComponent(source.lastPathComponent)
             do {

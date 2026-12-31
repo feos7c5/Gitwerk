@@ -63,8 +63,6 @@ final class WebPreviewServer: @unchecked Sendable {
         listener = nil
     }
 
-    // MARK: Verbindungen
-
     private func handle(_ connection: NWConnection) {
         connection.start(queue: queue)
         receive(on: connection, buffer: Data())
@@ -157,8 +155,6 @@ final class WebPreviewServer: @unchecked Sendable {
         response.append(body)
         connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
     }
-
-    // MARK: Live-Reload
 
     /// Ändert sich, sobald eine Datei im Repository gespeichert wird.
     private func version() -> Int {

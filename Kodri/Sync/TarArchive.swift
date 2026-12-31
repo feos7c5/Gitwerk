@@ -14,8 +14,6 @@ enum TarArchive {
         }
     }
 
-    // MARK: Schreiben
-
     /// Packt den Ordner `directory` (inklusive versteckter Dateien) als `<Ordnername>/…` in `destination`.
     static func create(from directory: URL, to destination: URL, progress: ((Double) -> Void)? = nil) throws {
         let fm = FileManager.default
@@ -72,7 +70,6 @@ enum TarArchive {
         var prefixField = ""
         let nameBytes = Array(name.utf8)
         if nameBytes.count > 100 {
-            // USTAR: Pfad in Präfix (155) + Name (100) aufteilen, sonst GNU-Langname
             if let split = ustarSplit(name) {
                 prefixField = split.prefix
                 nameField = split.name
@@ -129,7 +126,6 @@ enum TarArchive {
         put(octal(501, length: 8), at: 108, length: 7)
         put(octal(20, length: 8), at: 116, length: 7)
         if size > 0o77777777777 {
-            // Base-256 für Dateien über 8 GB
             block[124] = 0x80
             var value = size
             for index in stride(from: 135, through: 125, by: -1) {
@@ -154,8 +150,6 @@ enum TarArchive {
         block[155] = 0x20
         return Data(block)
     }
-
-    // MARK: Lesen
 
     /// Entpackt `archive` nach `directory`. Gibt die Namen der obersten Einträge zurück.
     @discardableResult
@@ -221,7 +215,6 @@ enum TarArchive {
                 if size > 0 { _ = try readData() }
                 continue
             }
-            // Schutz vor Pfaden außerhalb des Zielordners
             if name.hasPrefix("/") || name.split(separator: "/").contains("..") { throw TarError.unsafePath(name) }
             let target = directory.appendingPathComponent(name)
             guard target.standardizedFileURL.path.hasPrefix(root) else { throw TarError.unsafePath(name) }
@@ -255,7 +248,6 @@ enum TarArchive {
                 let padding = dataBlocks - size
                 if padding > 0 { _ = try handle.read(upToCount: padding) }
             default:
-                // Andere Typen (Geräte, Hardlinks, …) überspringen
                 if size > 0 { _ = try readData() }
             }
         }

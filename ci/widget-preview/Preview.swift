@@ -1,4 +1,3 @@
-// Renders the widgets with example data to PNG files, to look at the design without a device.
 import AppKit
 import SwiftUI
 import WidgetKit

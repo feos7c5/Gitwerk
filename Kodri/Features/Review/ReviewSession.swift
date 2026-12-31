@@ -64,8 +64,6 @@ final class ReviewSession {
         if me.isEmpty, client.isAuthenticated { me = (try? await client.currentUser()) ?? "" }
     }
 
-    // MARK: Angesehen
-
     func isViewed(_ file: FileDiff) -> Bool { viewed[file.newPath] == Self.fingerprint(file) }
 
     func setViewed(_ file: FileDiff, _ value: Bool) {
@@ -84,8 +82,6 @@ final class ReviewSession {
         }
         return String(hash, radix: 36)
     }
-
-    // MARK: Kommentare
 
     func shownThreads(in file: FileDiff, at line: DiffLine) -> [ReviewThread] {
         threads.filter { $0.line != nil && Self.matches(file, line, path: $0.path, number: $0.line, isOld: $0.isOld) }

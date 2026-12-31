@@ -37,8 +37,6 @@ final class GitWorker: @unchecked Sendable {
     }
 }
 
-// MARK: - C-Helfer
-
 /// Stellt ein temporäres `git_strarray` für die Dauer von `body` bereit.
 func withGitStrArray<R>(_ strings: [String], _ body: (inout git_strarray) throws -> R) rethrows -> R {
     var cStrings: [UnsafeMutablePointer<CChar>?] = strings.map { strdup($0) }
@@ -77,4 +75,9 @@ func makeOID(_ hex: String) throws -> git_oid {
 
 func dateFrom(_ time: git_time) -> Date {
     Date(timeIntervalSince1970: TimeInterval(time.time))
+}
+
+extension UserDefaults {
+    /// Schalter, die von Anfang an eingeschaltet sind.
+    func isOn(_ key: String) -> Bool { object(forKey: key) == nil || bool(forKey: key) }
 }

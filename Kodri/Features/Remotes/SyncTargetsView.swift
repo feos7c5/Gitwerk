@@ -1,8 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Beschreibung eines Ziels
-
 /// Lesbare Beschreibung eines Remotes: „GitHub“, „iCloud Drive“, „nas.local (SSH)“ …
 struct SyncTargetInfo {
     let title: String
@@ -78,8 +76,6 @@ enum SyncTargetKind: String, CaseIterable, Identifiable, Hashable {
         }
     }
 }
-
-// MARK: - Übersicht
 
 /// „Sync-Ziele“: wohin dieses Projekt synchronisiert wird. Jedes Projekt hat seine eigenen Ziele.
 struct SyncTargetsView: View {
@@ -268,8 +264,6 @@ private struct KindRowContent: View {
     }
 }
 
-// MARK: - Neues Ziel
-
 struct AddSyncTargetView: View {
     let model: RepositoryModel
     let kind: SyncTargetKind
@@ -334,8 +328,6 @@ struct AddSyncTargetView: View {
             if primary { mirror = false }
         }
     }
-
-    // MARK: Abschnitte
 
     @ViewBuilder
     private var sourceSection: some View {
@@ -405,8 +397,6 @@ struct AddSyncTargetView: View {
                 if !nameEdited { name = uniqueName(suggestedName(for: newValue)) }
             }
     }
-
-    // MARK: Logik
 
     private var nameBinding: Binding<String> {
         Binding(get: { name }, set: { name = $0; nameEdited = true })

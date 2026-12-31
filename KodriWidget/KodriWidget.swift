@@ -2,8 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// MARK: - Timeline
-
 struct SnapshotEntry<Configuration>: TimelineEntry {
     let date: Date
     let data: WidgetSnapshot.Loaded
@@ -17,7 +15,6 @@ struct SnapshotProvider<Configuration: WidgetConfigurationIntent>: AppIntentTime
 
     func snapshot(for configuration: Configuration, in context: Context) async -> SnapshotEntry<Configuration> {
         let data = WidgetSnapshot.load()
-        // In der Galerie Beispieldaten zeigen, solange es keine eigenen gibt.
         if context.isPreview {
             guard case .ready(let snapshot) = data, !snapshot.repositories.isEmpty else {
                 return SnapshotEntry(date: .now, data: .ready(.example), configuration: configuration)
@@ -27,7 +24,6 @@ struct SnapshotProvider<Configuration: WidgetConfigurationIntent>: AppIntentTime
     }
 
     func timeline(for configuration: Configuration, in context: Context) async -> Timeline<SnapshotEntry<Configuration>> {
-        // Die App lädt neu, sobald sich etwas ändert. Dazwischen nur, damit „vor 2 Std.“ und die Serie stimmen.
         let midnight = Calendar.current.startOfDay(for: .now.addingTimeInterval(24 * 3600)).addingTimeInterval(30)
         let next = min(Date.now.addingTimeInterval(30 * 60), midnight)
         return Timeline(entries: [SnapshotEntry(date: .now, data: WidgetSnapshot.load(), configuration: configuration)],
@@ -53,8 +49,6 @@ struct SnapshotContent<Content: View>: View {
         }
     }
 }
-
-// MARK: - Widgets
 
 struct RepositoriesWidget: Widget {
     var body: some WidgetConfiguration {
@@ -219,8 +213,6 @@ struct KodriWidgetBundle: WidgetBundle {
         #endif
     }
 }
-
-// MARK: - Sperrbildschirm (nur iPhone/iPad)
 
 #if !targetEnvironment(macCatalyst)
 struct LockScreenWidget: Widget {

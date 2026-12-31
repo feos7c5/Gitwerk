@@ -115,10 +115,7 @@ extension GitRepository {
         }
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
-        var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Rückgängig"))
-        options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-        try gitCheck(git_reset(pointer, commit, GIT_RESET_HARD, &options), String(localized: "Rückgängig"))
+        try reset(to: commit, GIT_RESET_HARD, String(localized: "Rückgängig"))
         git_repository_state_cleanup(pointer)
         return stashed
     }

@@ -23,14 +23,12 @@ enum Keychain {
     /// Speichert `data`. Mit `synchronizable` (Standard) über den iCloud-Schlüsselbund,
     /// sonst – oder wenn das scheitert – nur auf diesem Gerät.
     static func write(_ data: Data, service: String, account: String, synchronizable: Bool = true) {
-        // Vorhandene Kopie (lokal oder synchronisiert) ersetzen, damit es nie zwei gibt.
         delete(service: service, account: account)
         var insert = baseQuery(service: service, account: account)
         insert[kSecValueData as String] = data
         if synchronizable {
             var synced = insert
             synced[kSecAttrSynchronizable as String] = true
-            // Synchronisierte Einträge dürfen nicht „nur dieses Gerät“ sein.
             synced[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
             let status = SecItemAdd(synced as CFDictionary, nil)
             UserDefaults.standard.set(Int(status), forKey: syncStatusKey)
