@@ -49,8 +49,8 @@ enum OAuthDefaults {
     static func tokenHint(for kind: OAuthKind) -> String? {
         switch kind {
         case .github, .gitlab: nil
-        case .bitbucket: "„Token mit Scopes“ wählen, dann Bitbucket. Read: user, workspace, repository, pullrequest, pipeline. Write: repository, pullrequest, pipeline."
-        case .gitea: "Rechte: repository und issue (Lesen und Schreiben), user (Lesen)."
+        case .bitbucket: String(localized: "„Token mit Scopes“ wählen, dann Bitbucket. Read: user, workspace, repository, pullrequest, pipeline. Write: repository, pullrequest, pipeline.")
+        case .gitea: String(localized: "Rechte: repository und issue (Lesen und Schreiben), user (Lesen).")
         }
     }
 }

@@ -115,7 +115,7 @@ struct DiffView: View {
     @ViewBuilder
     private var toolbarButtons: some View {
         if !diff.isBinary {
-            AIActionButton(title: "Einfach erklärt", compact: true) {
+            AIActionButton(title: String(localized: "Einfach erklärt"), compact: true) {
                 try await AIAssistant.explain(diffs: [diff], title: nil)
             }
         }
@@ -126,14 +126,14 @@ struct DiffView: View {
                     if !selecting { selected = [] }
                 }
             } label: {
-                Label(selecting ? "Fertig" : "Zeilen wählen",
+                Label(selecting ? String(localized: "Fertig") : String(localized: "Zeilen wählen"),
                       systemImage: selecting ? "checkmark.circle.fill" : "checklist")
             }
         }
         Button {
             wrap.toggle()
         } label: {
-            Label(wrap ? "Nicht umbrechen" : "Zeilen umbrechen",
+            Label(wrap ? String(localized: "Nicht umbrechen") : String(localized: "Zeilen umbrechen"),
                   systemImage: wrap ? "arrow.left.and.right.text.vertical" : "text.word.spacing")
         }
     }

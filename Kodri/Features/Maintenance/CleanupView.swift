@@ -82,7 +82,7 @@ struct CleanupView: View {
         var parts: [String] = []
         if !branches.isEmpty { parts.append(branches.count == 1 ? "1 Branch" : "\(branches.count) Branches") }
         if !stashes.isEmpty { parts.append(stashes.count == 1 ? "1 Stash" : "\(stashes.count) Stashes") }
-        return parts.joined(separator: " und ") + (stashes.isEmpty ? "." : ". Gelöschte Stashes sind endgültig weg.")
+        return parts.joined(separator: String(localized: " und ")) + (stashes.isEmpty ? "." : String(localized: ". Gelöschte Stashes sind endgültig weg."))
     }
 
     private func row(_ title: String, detail: String?, isOn: Bool, toggle: @escaping () -> Void) -> some View {

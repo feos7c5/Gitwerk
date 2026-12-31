@@ -23,13 +23,13 @@ enum NotificationKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .buildFailed: "Build fehlgeschlagen"
-        case .buildFinished: "Build erfolgreich"
-        case .reviewRequested: "Dein Review ist gefragt"
-        case .verdict: "Dein PR wurde geprüft"
-        case .comment: "Neue Kommentare"
-        case .issue: "Neue Issues"
-        case .commits: "Neue Commits"
+        case .buildFailed: String(localized: "Build fehlgeschlagen")
+        case .buildFinished: String(localized: "Build erfolgreich")
+        case .reviewRequested: String(localized: "Dein Review ist gefragt")
+        case .verdict: String(localized: "Dein PR wurde geprüft")
+        case .comment: String(localized: "Neue Kommentare")
+        case .issue: String(localized: "Neue Issues")
+        case .commits: String(localized: "Neue Commits")
         }
     }
 
@@ -69,19 +69,19 @@ struct FeedEvent: Equatable {
             let before = old.pulls.first { $0.number == pull.number }
             let asked = { (pull: ForgePullRequest) in pull.reviewers.contains { $0.lowercased() == me } }
             if asked(pull), !(before.map(asked) ?? false) {
-                events.append(FeedEvent(kind: .reviewRequested, key: "review-\(pull.number)", title: "\(pull.author) möchte dein Review",
+                events.append(FeedEvent(kind: .reviewRequested, key: "review-\(pull.number)", title: String(localized: "\(pull.author) möchte dein Review"),
                                         body: pull.title, number: pull.number))
             }
             guard let before else { continue }
             let isMine = pull.author.lowercased() == me
             if isMine || asked(pull), pull.commentCount > before.commentCount {
-                events.append(FeedEvent(kind: .comment, key: "comment-\(pull.number)", title: "Neuer Kommentar", body: pull.title, number: pull.number))
+                events.append(FeedEvent(kind: .comment, key: "comment-\(pull.number)", title: String(localized: "Neuer Kommentar"), body: pull.title, number: pull.number))
             }
             if isMine, let known = old.verdicts?[pull.number] {
                 for entry in new.verdicts?[pull.number] ?? [] where !known.contains(entry) {
                     let parts = entry.split(separator: ":", maxSplits: 1).map(String.init)
                     guard parts.count == 2, parts[0].lowercased() != me else { continue }
-                    let text = parts[1] == "approve" ? "hat genehmigt" : parts[1] == "requestChanges" ? "möchte Änderungen" : "hat kommentiert"
+                    let text = parts[1] == "approve" ? String(localized: "hat genehmigt") : parts[1] == "requestChanges" ? String(localized: "möchte Änderungen") : String(localized: "hat kommentiert")
                     events.append(FeedEvent(kind: .verdict, key: "verdict-\(pull.number)", title: "\(parts[0]) \(text)", body: pull.title, number: pull.number))
                 }
             }
@@ -90,10 +90,10 @@ struct FeedEvent: Equatable {
             if let before = old.issues.first(where: { $0.number == issue.number }) {
                 let involved = issue.author.lowercased() == me || issue.assignees.contains { $0.lowercased() == me }
                 if involved, issue.commentCount > before.commentCount {
-                    events.append(FeedEvent(kind: .comment, key: "comment-\(issue.number)", title: "Neuer Kommentar", body: issue.title, number: issue.number))
+                    events.append(FeedEvent(kind: .comment, key: "comment-\(issue.number)", title: String(localized: "Neuer Kommentar"), body: issue.title, number: issue.number))
                 }
             } else if let created = issue.createdAt, created > old.date, issue.author.lowercased() != me {
-                events.append(FeedEvent(kind: .issue, key: "issue-\(issue.number)", title: "Neues Issue von \(issue.author)", body: issue.title, number: issue.number))
+                events.append(FeedEvent(kind: .issue, key: "issue-\(issue.number)", title: String(localized: "Neues Issue von \(issue.author)"), body: issue.title, number: issue.number))
             }
         }
         return events
@@ -104,15 +104,15 @@ struct FeedEvent: Equatable {
         guard let old, let new, old.branch == new.branch, let state = new.overall, state.isFinished else { return nil }
         let known = Set(old.checks.filter(\.status.isFinished).map(\.id))
         guard new.checks.contains(where: { $0.status.isFinished && !known.contains($0.id) }) else { return nil }
-        let place = new.branch.map { " auf \($0)" } ?? ""
+        let place = new.branch.map { String(localized: " auf \($0)") } ?? ""
         switch state {
         case .failure:
             let failed = new.checks.filter { $0.status == .failure }
-            return FeedEvent(kind: .buildFailed, key: "build", title: "Build fehlgeschlagen",
+            return FeedEvent(kind: .buildFailed, key: "build", title: String(localized: "Build fehlgeschlagen"),
                              body: failed.prefix(3).map(\.name).joined(separator: ", ") + place, check: failed.first)
         case .success:
-            return FeedEvent(kind: .buildFinished, key: "build", title: "Build erfolgreich",
-                             body: (new.checks.count == 1 ? "1 Prüfung" : "\(new.checks.count) Prüfungen") + place)
+            return FeedEvent(kind: .buildFinished, key: "build", title: String(localized: "Build erfolgreich"),
+                             body: (new.checks.count == 1 ? String(localized: "1 Prüfung") : String(localized: "\(new.checks.count) Prüfungen")) + place)
         default:
             return nil
         }

@@ -40,23 +40,23 @@ struct GitError: LocalizedError, Equatable {
 
         switch code {
         case GIT_EAUTH.rawValue:
-            return GitError(.authentication, "Anmeldung fehlgeschlagen. Bitte Benutzername und Token in den Einstellungen prüfen.")
+            return GitError(.authentication, String(localized: "Anmeldung fehlgeschlagen. Bitte Benutzername und Token in den Einstellungen prüfen."))
         case GIT_ENOTFOUND.rawValue:
-            return GitError(.notFound, "\(context): nicht gefunden. \(detail)")
+            return GitError(.notFound, String(localized: "\(context): nicht gefunden. \(detail)"))
         case GIT_ECONFLICT.rawValue:
-            return GitError(.conflict, "\(context): Lokale Änderungen würden überschrieben. Bitte zuerst committen oder stashen.")
+            return GitError(.conflict, String(localized: "\(context): Lokale Änderungen würden überschrieben. Bitte zuerst committen oder stashen."))
         case GIT_ENONFASTFORWARD.rawValue:
-            return GitError(.nonFastForward, "Push abgelehnt: Das Remote enthält neuere Commits. Bitte zuerst pullen.")
+            return GitError(.nonFastForward, String(localized: "Push abgelehnt: Das Remote enthält neuere Commits. Bitte zuerst pullen."))
         case GIT_EUNBORNBRANCH.rawValue:
-            return GitError(.unbornBranch, "Der aktuelle Branch hat noch keine Commits.")
+            return GitError(.unbornBranch, String(localized: "Der aktuelle Branch hat noch keine Commits."))
         case GIT_EUNCOMMITTED.rawValue:
-            return GitError(.uncommitted, "\(context): Es gibt nicht committete Änderungen.")
+            return GitError(.uncommitted, String(localized: "\(context): Es gibt nicht committete Änderungen."))
         case GIT_EMERGECONFLICT.rawValue:
-            return GitError(.mergeConflicts, "\(context): Es bestehen Merge-Konflikte.")
+            return GitError(.mergeConflicts, String(localized: "\(context): Es bestehen Merge-Konflikte."))
         case GIT_EUSER.rawValue:
-            return GitError(.cancelled, "Vorgang abgebrochen.")
+            return GitError(.cancelled, String(localized: "Vorgang abgebrochen."))
         default:
-            let text = detail.isEmpty ? "Unbekannter Fehler (\(code))" : detail
+            let text = detail.isEmpty ? String(localized: "Unbekannter Fehler (\(code))") : detail
             return GitError(.general, "\(context): \(text)")
         }
     }
@@ -64,9 +64,9 @@ struct GitError: LocalizedError, Equatable {
 
 /// Prüft einen libgit2-Rückgabewert und wirft bei Fehlern.
 @discardableResult
-func gitCheck(_ code: Int32, _ context: String) throws -> Int32 {
+func gitCheck(_ code: Int32, _ context: @autoclosure () -> String) throws -> Int32 {
     if code < 0 {
-        throw GitError.fromLibgit2(code: code, context: context)
+        throw GitError.fromLibgit2(code: code, context: context())
     }
     return code
 }

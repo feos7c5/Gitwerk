@@ -32,10 +32,10 @@ struct Suggestion: Hashable, Sendable {
         // Über Unicode-Zeichen teilen: „\\r\\n“ gilt in Swift sonst als ein einziges Zeichen.
         var all = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         let from = first - above, to = last + below
-        guard from >= 1, from <= to, to <= all.count else { throw GitError("Die Stelle gibt es in der Datei nicht mehr.") }
+        guard from >= 1, from <= to, to <= all.count else { throw GitError(String(localized: "Die Stelle gibt es in der Datei nicht mehr.")) }
         func clean(_ line: String) -> String { line.hasSuffix("\r") ? String(line.dropLast()) : line }
         if let expected, clean(all[last - 1]) != clean(expected) {
-            throw GitError("Die Datei wurde inzwischen geändert. Bitte von Hand übernehmen.")
+            throw GitError(String(localized: "Die Datei wurde inzwischen geändert. Bitte von Hand übernehmen."))
         }
         let ending = all[last - 1].hasSuffix("\r") ? "\r" : ""
         all.replaceSubrange((from - 1)...(to - 1), with: lines.map { $0 + ending })

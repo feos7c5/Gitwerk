@@ -31,7 +31,7 @@ struct SettingsView: View {
     private var accountsSummary: String {
         let count = credentials.accounts.count
         if count == 0 { return "keins" }
-        return count == 1 ? "1 Konto" : "\(count) Konten"
+        return count == 1 ? String(localized: "1 Konto") : String(localized: "\(count) Konten")
     }
 
     private var accountsSection: some View {
@@ -49,7 +49,7 @@ struct SettingsView: View {
                 NotificationSettingsView()
             } label: {
                 LabeledContent {
-                    Text(settings.backgroundFetch ? "Ein" : "Aus")
+                    Text(settings.backgroundFetch ? String(localized: "Ein") : String(localized: "Aus"))
                 } label: {
                     Label("Mitteilungen", systemImage: "bell.badge")
                 }
@@ -114,8 +114,8 @@ struct SettingsView: View {
     private var widgetConnection: String {
         switch SharedContainer.access {
         case .appGroup: "App Group"
-        case .keychain: "Schlüsselbund"
-        case .none: "nicht möglich"
+        case .keychain: String(localized: "Schlüsselbund")
+        case .none: String(localized: "nicht möglich")
         }
     }
 

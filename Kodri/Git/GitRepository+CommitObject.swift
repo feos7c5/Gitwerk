@@ -11,18 +11,18 @@ extension GitRepository {
         guard let key = CommitSigning.activeKey() else {
             // Ohne "HEAD" als Ziel: libgit2 lehnt sonst Commits ab, die nicht auf der Spitze sitzen (Amend).
             try gitCheck(git_commit_create(&oid, pointer, nil, author, committer, nil, message,
-                                           tree, parentPointers.count, &parentPointers), "Commit erstellen")
+                                           tree, parentPointers.count, &parentPointers), String(localized: "Commit erstellen"))
             if updateHead { try moveHead(to: &oid, reflogMessage: reflogMessage) }
             return oid
         }
 
         var buffer = git_buf()
         try gitCheck(git_commit_create_buffer(&buffer, pointer, author, committer, nil, message, tree,
-                                              parentPointers.count, &parentPointers), "Commit vorbereiten")
+                                              parentPointers.count, &parentPointers), String(localized: "Commit vorbereiten"))
         defer { git_buf_dispose(&buffer) }
-        guard let content = buffer.ptr else { throw GitError("Commit-Inhalt fehlt.") }
+        guard let content = buffer.ptr else { throw GitError(String(localized: "Commit-Inhalt fehlt.")) }
         let signature = try CommitSigning.armoredSignature(for: Data(bytes: content, count: buffer.size), key: key)
-        try gitCheck(git_commit_create_with_signature(&oid, pointer, content, signature, "gpgsig"), "Signierter Commit")
+        try gitCheck(git_commit_create_with_signature(&oid, pointer, content, signature, "gpgsig"), String(localized: "Signierter Commit"))
         if updateHead {
             try moveHead(to: &oid, reflogMessage: reflogMessage)
         }

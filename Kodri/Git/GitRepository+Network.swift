@@ -41,12 +41,12 @@ final class RemoteSession {
 
     /// Übersetzt libgit2-Fehler unter Berücksichtigung des Callback-Zustands.
     func error(for code: Int32, context: String) -> GitError {
-        if isCancelled() { return GitError(.cancelled, "Vorgang abgebrochen.") }
+        if isCancelled() { return GitError(.cancelled, String(localized: "Vorgang abgebrochen.")) }
         if missingCredential {
-            return GitError(.authentication, "Für diesen Server ist noch kein Konto verbunden. Bitte unter Einstellungen → Konten verbinden – das dauert nur einen Tipp.")
+            return GitError(.authentication, String(localized: "Für diesen Server ist noch kein Konto verbunden. Bitte unter Einstellungen → Konten verbinden – das dauert nur einen Tipp."))
         }
         if authenticationFailed || code == GIT_EAUTH.rawValue {
-            return GitError(.authentication, "Anmeldung fehlgeschlagen. Bitte Benutzername und Token prüfen.")
+            return GitError(.authentication, String(localized: "Anmeldung fehlgeschlagen. Bitte Benutzername und Token prüfen."))
         }
         return GitError.fromLibgit2(code: code, context: context)
     }
@@ -109,7 +109,7 @@ extension GitRepository {
     static func clone(from remoteURL: String, to destination: URL, session: RemoteSession) throws {
         GitRuntime.ensureInitialized()
         var options = git_clone_options()
-        try gitCheck(git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION)), "Klonen")
+        try gitCheck(git_clone_options_init(&options, UInt32(GIT_CLONE_OPTIONS_VERSION)), String(localized: "Klonen"))
         options.checkout_opts.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
         configureRemoteCallbacks(&options.fetch_opts.callbacks, session: session)
 
@@ -122,7 +122,7 @@ extension GitRepository {
         }
         git_repository_free(repo)
         if result < 0 {
-            throw session.error(for: result, context: "Klonen")
+            throw session.error(for: result, context: String(localized: "Klonen"))
         }
         try checkoutSomething(in: destination)
     }
@@ -155,22 +155,22 @@ extension GitRepository {
 
     func addRemote(name: String, url: String) throws {
         var remote: OpaquePointer?
-        try gitCheck(git_remote_create(&remote, pointer, name, url), "Remote anlegen")
+        try gitCheck(git_remote_create(&remote, pointer, name, url), String(localized: "Remote anlegen"))
         git_remote_free(remote)
     }
 
     func setRemoteURL(name: String, url: String) throws {
-        try gitCheck(git_remote_set_url(pointer, name, url), "Remote-URL ändern")
+        try gitCheck(git_remote_set_url(pointer, name, url), String(localized: "Remote-URL ändern"))
     }
 
     func renameRemote(from oldName: String, to newName: String) throws {
         var problems = git_strarray()
-        try gitCheck(git_remote_rename(&problems, pointer, oldName, newName), "Remote umbenennen")
+        try gitCheck(git_remote_rename(&problems, pointer, oldName, newName), String(localized: "Remote umbenennen"))
         _ = consumeGitStrArray(&problems)
     }
 
     func deleteRemote(name: String) throws {
-        try gitCheck(git_remote_delete(pointer, name), "Remote löschen")
+        try gitCheck(git_remote_delete(pointer, name), String(localized: "Remote löschen"))
     }
 
     /// Bestimmt das Remote für Fetch/Pull/Push: das gewählte Sync-Ziel, sonst der Upstream des Branches,
@@ -188,7 +188,7 @@ extension GitRepository {
 
     func fetch(remoteName: String? = nil, session: RemoteSession) throws {
         guard let name = remoteName ?? defaultRemoteName() else {
-            throw GitError(.notFound, "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen.")
+            throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen."))
         }
         try withRemoteAccess(name) {
             try fetchResolved(name: name, session: session)
@@ -232,7 +232,7 @@ extension GitRepository {
     func fetchAll(session: RemoteSession) throws {
         let names = remotes().map(\.name)
         guard !names.isEmpty else {
-            throw GitError(.notFound, "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen.")
+            throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen."))
         }
         // Ein nicht erreichbares Ziel (z. B. abgezogener USB-Stick) soll die anderen nicht blockieren.
         let primary = defaultRemoteName()
@@ -252,8 +252,8 @@ extension GitRepository {
         if let main = failures.first(where: { $0.name == primary }) ?? (failures.count == names.count ? failures.first : nil) {
             throw main.error
         }
-        let list = failures.map { "„\($0.name)“: \($0.error.localizedDescription)" }.joined(separator: "\n")
-        throw GitError(.general, "Nicht alle Ziele erreichbar:\n" + list)
+        let list = failures.map { "\($0.name): \($0.error.localizedDescription)" }.joined(separator: "\n")
+        throw GitError(.general, String(localized: "Nicht alle Ziele erreichbar:\n") + list)
     }
 
     /// Pusht den aktuellen Branch und setzt bei Bedarf den Upstream.
@@ -264,13 +264,13 @@ extension GitRepository {
               session: RemoteSession) throws {
         let head = headInfo()
         guard let branch = head.branchName, !head.isDetached else {
-            throw GitError(.general, "Push ist nur auf einem Branch möglich (HEAD ist losgelöst).")
+            throw GitError(.general, String(localized: "Push ist nur auf einem Branch möglich (HEAD ist losgelöst)."))
         }
         guard !head.isUnborn else {
-            throw GitError(.unbornBranch, "Der Branch hat noch keine Commits zum Pushen.")
+            throw GitError(.unbornBranch, String(localized: "Der Branch hat noch keine Commits zum Pushen."))
         }
         guard let remoteName = requestedRemote ?? defaultRemoteName() else {
-            throw GitError(.notFound, "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen.")
+            throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt. Bitte unter „Sync-Ziele“ eines hinzufügen."))
         }
         try withRemoteAccess(remoteName) {
             try pushResolved(branch: branch, head: head, remoteName: remoteName, force: force,
@@ -280,7 +280,7 @@ extension GitRepository {
 
     /// Überträgt einen Tag zum Sync-Ziel.
     func pushTag(_ name: String, session: RemoteSession) throws {
-        guard let remoteName = defaultRemoteName() else { throw GitError(.notFound, "Kein Sync-Ziel festgelegt.") }
+        guard let remoteName = defaultRemoteName() else { throw GitError(.notFound, String(localized: "Kein Sync-Ziel festgelegt.")) }
         try withRemoteAccess(remoteName) {
             var remote: OpaquePointer?
             try gitCheck(git_remote_lookup(&remote, pointer, remoteName), "Remote \(remoteName)")
@@ -295,7 +295,7 @@ extension GitRepository {
             }
             if result < 0 { throw session.error(for: result, context: "Push") }
             if !session.rejectedReferences.isEmpty {
-                throw GitError(.nonFastForward, "Tag abgelehnt:\n" + session.rejectedReferences.joined(separator: "\n"))
+                throw GitError(.nonFastForward, String(localized: "Tag abgelehnt:\n") + session.rejectedReferences.joined(separator: "\n"))
             }
         }
     }
@@ -328,7 +328,7 @@ extension GitRepository {
             throw session.error(for: result, context: "Push")
         }
         if !session.rejectedReferences.isEmpty {
-            throw GitError(.nonFastForward, "Push abgelehnt:\n" + session.rejectedReferences.joined(separator: "\n"))
+            throw GitError(.nonFastForward, String(localized: "Push abgelehnt:\n") + session.rejectedReferences.joined(separator: "\n"))
         }
 
         // Upstream setzen, wenn noch keiner da ist oder er auf ein anderes Ziel zeigt.
@@ -353,7 +353,7 @@ extension GitRepository {
               session: RemoteSession) throws -> PullResult {
         var head = headInfo()
         guard let branch = head.branchName, !head.isDetached else {
-            throw GitError(.general, "Pull ist nur auf einem Branch möglich (HEAD ist losgelöst).")
+            throw GitError(.general, String(localized: "Pull ist nur auf einem Branch möglich (HEAD ist losgelöst)."))
         }
         if fetchFirst { try fetch(session: session) }
 
@@ -364,7 +364,7 @@ extension GitRepository {
         if head.upstream == nil {
             // Upstream automatisch auf <remote>/<branch> setzen, falls vorhanden.
             guard let remoteName = defaultRemoteName() else {
-                throw GitError(.noUpstream, "Kein Remote konfiguriert.")
+                throw GitError(.noUpstream, String(localized: "Kein Remote konfiguriert."))
             }
             var remoteRef: OpaquePointer?
             if git_reference_lookup(&remoteRef, pointer, "refs/remotes/\(remoteName)/\(branch)") == 0 {
@@ -378,10 +378,10 @@ extension GitRepository {
                 }
                 head.upstream = "\(remoteName)/\(branch)"
             } else {
-                throw GitError(.noUpstream, "Auf „\(remoteName)“ gibt es keinen Branch „\(branch)“. Zuerst pushen.")
+                throw GitError(.noUpstream, String(localized: "Auf „\(remoteName)“ gibt es keinen Branch „\(branch)“. Zuerst pushen."))
             }
         }
-        guard let upstream = head.upstream else { throw GitError(.noUpstream, "Kein Upstream gesetzt.") }
+        guard let upstream = head.upstream else { throw GitError(.noUpstream, String(localized: "Kein Upstream gesetzt.")) }
         if useRebase && !head.isUnborn {
             let outcome = try rebase(onto: "refs/remotes/\(upstream)", identity: identity)
             return PullResult(message: outcome.message, hasConflicts: outcome.hasConflicts)
@@ -394,20 +394,20 @@ extension GitRepository {
 
     func merge(referenceName: String, displayName: String, identity: GitIdentity) throws -> MergeOutcome {
         if state != .none {
-            throw GitError(.general, "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen.")
+            throw GitError(.general, String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
         }
         var reference: OpaquePointer?
         try gitCheck(git_reference_lookup(&reference, pointer, referenceName), "Branch \(displayName)")
         defer { git_reference_free(reference) }
 
         var annotated: OpaquePointer?
-        try gitCheck(git_annotated_commit_from_ref(&annotated, pointer, reference), "Merge vorbereiten")
+        try gitCheck(git_annotated_commit_from_ref(&annotated, pointer, reference), String(localized: "Merge vorbereiten"))
         defer { git_annotated_commit_free(annotated) }
 
         var heads: [OpaquePointer?] = [annotated]
         var analysis = GIT_MERGE_ANALYSIS_NONE
         var preference = GIT_MERGE_PREFERENCE_NONE
-        try gitCheck(git_merge_analysis(&analysis, &preference, pointer, &heads, 1), "Merge-Analyse")
+        try gitCheck(git_merge_analysis(&analysis, &preference, pointer, &heads, 1), String(localized: "Merge-Analyse"))
 
         let flags = UInt32(analysis.rawValue)
         if flags & UInt32(GIT_MERGE_ANALYSIS_UP_TO_DATE.rawValue) != 0 {
@@ -418,7 +418,7 @@ extension GitRepository {
         let unbornFlag: UInt32 = UInt32(GIT_MERGE_ANALYSIS_UNBORN.rawValue)
         if (flags & fastForwardFlag) != 0 || (flags & unbornFlag) != 0 {
             guard let targetID = git_annotated_commit_id(annotated) else {
-                throw GitError("Ziel-Commit unbekannt.")
+                throw GitError(String(localized: "Ziel-Commit unbekannt."))
             }
             var target: OpaquePointer?
             try gitCheck(git_commit_lookup(&target, pointer, targetID), "Fast-Forward")
@@ -433,7 +433,7 @@ extension GitRepository {
                 let headName = "refs/heads/" + (symbolicHeadBranch() ?? "main")
                 var newRef: OpaquePointer?
                 try gitCheck(git_reference_create(&newRef, pointer, headName, targetID, 0, "pull: fast-forward"),
-                             "Branch anlegen")
+                             String(localized: "Branch anlegen"))
                 git_reference_free(newRef)
             } else {
                 var head: OpaquePointer?
@@ -448,7 +448,7 @@ extension GitRepository {
         }
 
         guard flags & UInt32(GIT_MERGE_ANALYSIS_NORMAL.rawValue) != 0 else {
-            throw GitError("Merge nicht möglich.")
+            throw GitError(String(localized: "Merge nicht möglich."))
         }
 
         var mergeOptions = git_merge_options()
@@ -472,9 +472,9 @@ extension GitRepository {
         guard let head = try headCommit() else { return }
         defer { git_commit_free(head) }
         var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Abbrechen")
+        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Abbrechen"))
         options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-        try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &options), "Merge abbrechen")
+        try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &options), String(localized: "Merge abbrechen"))
         git_repository_state_cleanup(pointer)
     }
 }

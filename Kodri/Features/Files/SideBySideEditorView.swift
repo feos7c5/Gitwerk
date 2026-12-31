@@ -69,7 +69,7 @@ struct SideBySideEditorView: View {
     }
 
     private var summary: String {
-        hasChanges ? "+\(changes.addedLines.count) −\(changes.removed) seit Commit" : "Keine Änderungen"
+        hasChanges ? String(localized: "+\(changes.addedLines.count) −\(changes.removed) seit Commit") : String(localized: "Keine Änderungen")
     }
 
     private func updateChanges() async {

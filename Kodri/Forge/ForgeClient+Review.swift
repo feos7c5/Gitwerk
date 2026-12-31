@@ -164,7 +164,7 @@ extension ForgeClient {
             }
             if verdict == .approve { try await send("\(path)/approve", method: "POST", json: [:]) }
             // GitLab kennt kein „Änderungen anfordern“ – das steht dann im Text.
-            let text = verdict == .requestChanges ? ["**Änderungen angefordert**", body].filter { !$0.isEmpty }.joined(separator: "\n\n") : body
+            let text = verdict == .requestChanges ? [String(localized: "**Änderungen angefordert**"), body].filter { !$0.isEmpty }.joined(separator: "\n\n") : body
             if !text.isEmpty { try await send("\(path)/notes", method: "POST", json: ["body": text]) }
         }
     }
@@ -197,7 +197,7 @@ extension ForgeClient {
 
     /// Erstellt ein Release zu einem Tag, den es auf dem Server schon gibt.
     func createRelease(tag: String, title: String, notes: String, isPrerelease: Bool) async throws -> ForgeRelease {
-        guard repo.kind.hasReleases else { throw GitError("Bitbucket kennt keine Release-Seiten.") }
+        guard repo.kind.hasReleases else { throw GitError(String(localized: "Bitbucket kennt keine Release-Seiten.")) }
         if repo.kind == .gitlab {
             let json = try await sendObject("\(gitlabProject)/releases", method: "POST",
                                             json: ["tag_name": tag, "name": title, "description": notes])

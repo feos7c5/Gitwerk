@@ -156,7 +156,7 @@ final class ReviewSession {
         do {
             try await client.apply(suggestion, thread: thread, expected: line?.content, pull: pull)
             if canResolve(thread) { try? await client.setResolved(true, thread: thread, pull: pull) }
-            notice = Banner(message: "Vorschlag übernommen", isError: false)
+            notice = Banner(message: String(localized: "Vorschlag übernommen"), isError: false)
             await load()
         } catch {
             notice = Banner(message: error.localizedDescription, isError: true)

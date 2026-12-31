@@ -355,14 +355,14 @@ struct CommitGraphView: View {
         if action.isCommit {
             if action.target.id == headID {
                 let short = String(action.dragged.prefix(7))
-                return "Commit \(short) auf „\(model.head.displayName)“ übernehmen?"
+                return String(localized: "Commit \(short) auf „\(model.head.displayName)“ übernehmen?")
             }
-            return "Commits lassen sich auf den obersten Eintrag deines aktuellen Branches ziehen."
+            return String(localized: "Commits lassen sich auf den obersten Eintrag deines aktuellen Branches ziehen.")
         }
         guard let branch = action.targetBranch else {
-            return "Hier liegt kein Branch. Ziehe „\(action.dragged)“ auf einen Eintrag mit Branch-Markierung."
+            return String(localized: "Hier liegt kein Branch. Ziehe „\(action.dragged)“ auf einen Eintrag mit Branch-Markierung.")
         }
-        return "„\(action.dragged)“ und „\(branch.name)“ zusammenführen."
+        return String(localized: "„\(action.dragged)“ und „\(branch.name)“ zusammenführen.")
     }
 
     @ViewBuilder

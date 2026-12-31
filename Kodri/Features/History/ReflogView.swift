@@ -46,7 +46,7 @@ struct ReflogView: View {
     private func undoSection(_ last: ReflogEntry) -> some View {
         Section {
             Button {
-                pending = PendingJump(sha: last.oldID, description: "vor „\(last.title)“")
+                pending = PendingJump(sha: last.oldID, description: String(localized: "vor „\(last.title)“"))
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.uturn.backward.circle.fill")

@@ -9,9 +9,9 @@ enum RebaseOutcome: Sendable, Equatable {
 
     var message: String {
         switch self {
-        case .upToDate: "Bereits aktuell."
-        case .completed(let count): count == 0 ? "Rebase abgeschlossen." : "Rebase abgeschlossen (\(count) Commits neu angewendet)."
-        case .conflicts(let current, let total): "Konflikt bei Commit \(current) von \(total). Bitte lösen, stagen und „Fortsetzen“ wählen."
+        case .upToDate: String(localized: "Bereits aktuell.")
+        case .completed(let count): count == 0 ? String(localized: "Rebase abgeschlossen.") : String(localized: "Rebase abgeschlossen (\(count) Commits neu angewendet).")
+        case .conflicts(let current, let total): String(localized: "Konflikt bei Commit \(current) von \(total). Bitte lösen, stagen und „Fortsetzen“ wählen.")
         }
     }
 
@@ -75,11 +75,11 @@ enum ConflictChoice: String, CaseIterable, Identifiable, Sendable {
     static let manual: [ConflictChoice] = [.ours, .theirs, .oursThenTheirs, .theirsThenOurs]
     var label: String {
         switch self {
-        case .ours: "Unsere"
-        case .theirs: "Ihre"
-        case .oursThenTheirs: "Beide (unsere zuerst)"
-        case .theirsThenOurs: "Beide (ihre zuerst)"
-        case .custom: "KI-Vorschlag"
+        case .ours: String(localized: "Unsere")
+        case .theirs: String(localized: "Ihre")
+        case .oursThenTheirs: String(localized: "Beide (unsere zuerst)")
+        case .theirsThenOurs: String(localized: "Beide (ihre zuerst)")
+        case .custom: String(localized: "KI-Vorschlag")
         }
     }
 }

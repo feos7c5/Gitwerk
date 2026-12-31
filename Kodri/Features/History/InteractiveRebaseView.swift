@@ -53,7 +53,7 @@ struct InteractiveRebaseView: View {
         .environment(\.editMode, .constant(.active))
     }
 
-    private var subtitle: String { "\(items.count) Commits auf \(model.head.displayName)" }
+    private var subtitle: String { String(localized: "\(items.count) Commits auf \(model.head.displayName)") }
 
     private func withToolbar(_ content: some View) -> some View {
         content
@@ -71,14 +71,14 @@ struct InteractiveRebaseView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if isRunning {
-                    ActivityCapsule(title: "Verlauf wird neu geschrieben …", transfer: nil)
+                    ActivityCapsule(title: String(localized: "Verlauf wird neu geschrieben …"), transfer: nil)
                         .padding(.bottom, 8)
                 }
             }
     }
 
     private func editorTitle(for item: RebaseTodoItem) -> String {
-        item.action == .squash ? "Zusammengefasste Nachricht" : "Commit-Nachricht"
+        item.action == .squash ? String(localized: "Zusammengefasste Nachricht") : String(localized: "Commit-Nachricht")
     }
 
     private func editorText(for item: RebaseTodoItem) -> String {

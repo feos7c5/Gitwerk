@@ -20,7 +20,7 @@ struct ProviderAccountsView: View {
     var body: some View {
         List {
             ForEach(accounts) { accountSection($0) }
-            Section(accounts.isEmpty ? "Konto hinzufügen" : "Weiteres Konto hinzufügen") {
+            Section(accounts.isEmpty ? String(localized: "Konto hinzufügen") : String(localized: "Weiteres Konto hinzufügen")) {
                 ConnectTargetRows(provider: provider) { target = $0 }
             }
         }
@@ -41,9 +41,9 @@ struct ProviderAccountsView: View {
         return Section {
             LabeledContent("Benutzer", value: account.username)
             LabeledContent("Server", value: account.host)
-            LabeledContent("Anmeldung", value: account.isOAuth ? "Browser" : "Zugangsschlüssel")
+            LabeledContent("Anmeldung", value: account.isOAuth ? String(localized: "Browser") : String(localized: "Zugangsschlüssel"))
             LabeledContent("Status") {
-                Label(needsLogin ? "Abgelaufen" : "Verbunden",
+                Label(needsLogin ? String(localized: "Abgelaufen") : String(localized: "Verbunden"),
                       systemImage: needsLogin ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .foregroundStyle(needsLogin ? Theme.modified : Theme.added)
             }

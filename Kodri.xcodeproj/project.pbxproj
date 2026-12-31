@@ -238,7 +238,7 @@
 				};
 			};
 			buildConfigurationList = A10000000000000000000071 /* Build configuration list for PBXProject "Kodri" */;
-			developmentRegion = de;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				de,

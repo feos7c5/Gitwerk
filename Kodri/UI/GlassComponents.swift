@@ -176,7 +176,6 @@ struct ActivityCapsule: View {
 extension Date {
     var relativeDescription: String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
         formatter.unitsStyle = .short
         return formatter.localizedString(for: self, relativeTo: .now)
     }

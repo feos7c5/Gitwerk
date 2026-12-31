@@ -19,7 +19,7 @@ struct OverviewView: View {
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
-            WidgetHeader(title: "Projekte", symbol: "square.stack.3d.up.fill", tint: snapshot.accent.color)
+            WidgetHeader(title: String(localized: "Projekte"), symbol: "square.stack.3d.up.fill", tint: snapshot.accent.color)
             Spacer(minLength: 4)
             if changes > 0 {
                 Text("\(changes)")
@@ -27,7 +27,7 @@ struct OverviewView: View {
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .widgetAccentable()
-                Text(changes == 1 ? "Änderung offen" : "Änderungen offen")
+                Text(changes == 1 ? String(localized: "Änderung offen") : String(localized: "Änderungen offen"))
                     .font(.system(size: 12, weight: .medium))
             } else {
                 Image(systemName: "checkmark.circle.fill")
@@ -38,7 +38,7 @@ struct OverviewView: View {
                 Text("Alles committet").font(.system(size: 13, weight: .semibold))
             }
             HStack(spacing: 8) {
-                Text(changes > 0 ? "in \(repositories.filter { $0.changes > 0 }.count) von \(repositories.count)" : "\(repositories.count) \(repositories.count == 1 ? "Projekt" : "Projekte")")
+                Text(changes > 0 ? String(localized: "in \(repositories.filter { $0.changes > 0 }.count) von \(repositories.count)") : "\(repositories.count) \(repositories.count == 1 ? String(localized: "Projekt") : String(localized: "Projekte"))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 SyncCount(symbol: "arrow.up", count: ahead)
@@ -52,7 +52,7 @@ struct OverviewView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: family.isLarge ? 11 : 8) {
-            WidgetHeader(title: "Projekte", symbol: "square.stack.3d.up.fill", tint: snapshot.accent.color)
+            WidgetHeader(title: String(localized: "Projekte"), symbol: "square.stack.3d.up.fill", tint: snapshot.accent.color)
             ForEach(repositories.prefix(family.isLarge ? 7 : 3)) { repository in
                 Link(destination: WidgetSnapshot.link(repository: repository.name, section: repository.changes > 0 ? "changes" : nil)) {
                     RepositoryRow(repository: repository, size: family.isLarge ? 30 : 26)
@@ -141,7 +141,7 @@ struct RepositoryDetailView: View {
                     .font(.system(size: 36, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .widgetAccentable()
-                Text(repository.changes == 1 ? "Änderung" : "Änderungen").font(.system(size: 12, weight: .medium))
+                Text(repository.changes == 1 ? String(localized: "Änderung") : String(localized: "Änderungen")).font(.system(size: 12, weight: .medium))
             } else {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 28))
@@ -219,7 +219,7 @@ struct ActivityView: View {
                 Heatmap(counts: counts, color: color, spacing: 3).frame(height: 108)
                 HStack(spacing: 8) {
                     StatTile(value: "\(counts.sum(days: 30))", label: "in 30 Tagen")
-                    StatTile(value: "\(counts.streak)", label: counts.streak == 1 ? "Tag Serie" : "Tage Serie")
+                    StatTile(value: "\(counts.streak)", label: counts.streak == 1 ? String(localized: "Tag Serie") : String(localized: "Tage Serie"))
                 }
                 RankingList(repositories: repositories, onlyMine: onlyMine)
             } else {
@@ -304,7 +304,7 @@ struct StatsView: View {
                     .font(.system(size: 42, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .widgetAccentable()
-                Text(stats.counts.streak == 1 ? "Tag in Folge" : "Tage in Folge").font(.system(size: 12, weight: .medium))
+                Text(stats.counts.streak == 1 ? String(localized: "Tag in Folge") : String(localized: "Tage in Folge")).font(.system(size: 12, weight: .medium))
                 Text("Heute \(stats.counts[stats.counts.today]) · Woche \(stats.counts.sum(days: 7))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -313,7 +313,7 @@ struct StatsView: View {
                 HStack(spacing: 14) {
                     VStack(spacing: 7) {
                         HStack(spacing: 7) {
-                            StatTile(value: "\(stats.counts.streak)", label: stats.counts.streak == 1 ? "Tag Serie" : "Tage Serie")
+                            StatTile(value: "\(stats.counts.streak)", label: stats.counts.streak == 1 ? String(localized: "Tag Serie") : String(localized: "Tage Serie"))
                             StatTile(value: "\(stats.counts[stats.counts.today])", label: "heute")
                         }
                         HStack(spacing: 7) {
@@ -413,7 +413,7 @@ struct CommitsView: View {
                 }
             }
             if rows.isEmpty {
-                WidgetMessage(symbol: "clock", title: "Noch keine Commits", detail: "Hier erscheinen deine letzten Commits.")
+                WidgetMessage(symbol: "clock", title: String(localized: "Noch keine Commits"), detail: String(localized: "Hier erscheinen deine letzten Commits."))
             }
             Spacer(minLength: 0)
         }
@@ -441,8 +441,8 @@ struct TeamItemsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .widgetURL(items.first.map { WidgetSnapshot.link(repository: $0.repository, section: "team") })
         } else if items.isEmpty {
-            WidgetMessage(symbol: "tray", title: "Nichts offen",
-                          detail: "Offene Pull Requests und Issues deiner verbundenen Konten erscheinen hier.")
+            WidgetMessage(symbol: "tray", title: String(localized: "Nichts offen"),
+                          detail: String(localized: "Offene Pull Requests und Issues deiner verbundenen Konten erscheinen hier."))
         } else {
             VStack(alignment: .leading, spacing: family.isLarge ? 11 : 8) {
                 WidgetHeader(title: title, symbol: "person.2.fill", tint: WidgetPalette.pull.color)

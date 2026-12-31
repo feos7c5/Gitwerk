@@ -53,12 +53,12 @@ struct ReviewFileBody: View {
                 .frame(height: 0)
                 .task(id: file) { await colorize() }
             ForEach(session.detachedThreads(in: file)) { thread in
-                ThreadCard(thread: thread, session: session, line: nil, note: "Zu einem älteren Stand") { reply(thread, nil) }
+                ThreadCard(thread: thread, session: session, line: nil, note: String(localized: "Zu einem älteren Stand")) { reply(thread, nil) }
             }
             if file.isBinary {
-                placeholder("Binärdatei", "doc.zipper")
+                placeholder(String(localized: "Binärdatei"), "doc.zipper")
             } else if file.hunks.isEmpty {
-                placeholder("Keine Textänderungen", "equal.circle")
+                placeholder(String(localized: "Keine Textänderungen"), "equal.circle")
             }
             ForEach(blocks) { block in
                 switch block {
@@ -256,7 +256,7 @@ private struct ThreadCard: View {
             if thread.isResolved || note != nil {
                 Button { isExpanded.toggle() } label: {
                     HStack {
-                        Label(thread.isResolved ? "Erledigt" : note ?? "", systemImage: thread.isResolved ? "checkmark.circle" : "clock")
+                        Label(thread.isResolved ? String(localized: "Erledigt") : note ?? "", systemImage: thread.isResolved ? "checkmark.circle" : "clock")
                         Spacer()
                         Image(systemName: "chevron.right").rotationEffect(.degrees(isExpanded ? 90 : 0))
                     }
@@ -290,7 +290,7 @@ private struct ThreadCard: View {
             } else {
                 Button("Antworten", systemImage: "arrowshape.turn.up.left", action: onReply)
                 if session.canResolve(thread) {
-                    Button(thread.isResolved ? "Wieder öffnen" : "Erledigt", systemImage: thread.isResolved ? "arrow.uturn.backward" : "checkmark") {
+                    Button(thread.isResolved ? String(localized: "Wieder öffnen") : String(localized: "Erledigt"), systemImage: thread.isResolved ? "arrow.uturn.backward" : "checkmark") {
                         run { await session.setResolved(!thread.isResolved, thread) }
                     }
                 }

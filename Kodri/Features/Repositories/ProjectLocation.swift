@@ -11,14 +11,14 @@ struct StorageLocationSection: View {
 
     var body: some View {
         Section {
-            option(title: "In Kodri",
-                   subtitle: "Empfohlen",
+            option(title: String(localized: "In Kodri"),
+                   subtitle: String(localized: "Empfohlen"),
                    symbol: "internaldrive",
                    isSelected: location == .app) {
                 location = .app
             }
             option(title: folderTitle,
-                   subtitle: "iCloud Drive, USB-Stick oder andere Apps",
+                   subtitle: String(localized: "iCloud Drive, USB-Stick oder andere Apps"),
                    symbol: "folder",
                    isSelected: location != .app) {
                 showPicker = true
@@ -34,8 +34,8 @@ struct StorageLocationSection: View {
     }
 
     private var folderTitle: String {
-        if case .folder(let url) = location { return "Eigener Ordner: \(url.lastPathComponent)" }
-        return "Eigener Ordner"
+        if case .folder(let url) = location { return String(localized: "Eigener Ordner: \(url.lastPathComponent)") }
+        return String(localized: "Eigener Ordner")
     }
 
     @ViewBuilder
@@ -129,8 +129,8 @@ private struct OpenFolderFlow: ViewModifier {
 
     private var dialogTitle: String {
         switch pending?.contents {
-        case .backup?: "Sicherung gefunden"
-        case .plain?: "Kein Git-Projekt"
+        case .backup?: String(localized: "Sicherung gefunden")
+        case .plain?: String(localized: "Kein Git-Projekt")
         default: ""
         }
     }

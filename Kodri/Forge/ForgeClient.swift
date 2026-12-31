@@ -141,7 +141,7 @@ struct ForgeClient: Sendable {
     func setPullRequest(_ number: Int, open: Bool) async throws {
         switch repo.kind {
         case .bitbucket:
-            guard !open else { throw GitError("Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen.") }
+            guard !open else { throw GitError(String(localized: "Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen.")) }
             _ = try await send("\(bitbucketPull)/\(number)/decline", method: "POST", json: [:])
         case .github, .gitea:
             _ = try await send("repos/\(repo.fullName)/pulls/\(number)", method: "PATCH",
@@ -460,7 +460,7 @@ struct ForgeClient: Sendable {
     func list(_ path: String) async throws -> [JSONObject] {
         let data = try await send(path)
         guard let array = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            throw GitError("Unerwartete Antwort vom Server.")
+            throw GitError(String(localized: "Unerwartete Antwort vom Server."))
         }
         return array.map(JSONObject.init)
     }
@@ -481,7 +481,7 @@ struct ForgeClient: Sendable {
     func object(_ path: String) async throws -> JSONObject {
         let data = try await send(path)
         guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw GitError("Unerwartete Antwort vom Server.")
+            throw GitError(String(localized: "Unerwartete Antwort vom Server."))
         }
         return JSONObject(dictionary)
     }
@@ -489,7 +489,7 @@ struct ForgeClient: Sendable {
     func sendObject(_ path: String, method: String, json: [String: Any]) async throws -> JSONObject {
         let data = try await send(path, method: method, json: json)
         guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw GitError("Unerwartete Antwort vom Server.")
+            throw GitError(String(localized: "Unerwartete Antwort vom Server."))
         }
         return JSONObject(dictionary)
     }
@@ -499,7 +499,7 @@ struct ForgeClient: Sendable {
         // Auf Enterprise-Servern liegt GraphQL neben der REST-Schnittstelle, nicht darunter.
         if path == "graphql", base.hasSuffix("/api/v3") { base = String(base.dropLast(3)) }
         guard let url = URL(string: base.hasSuffix("/") ? base + path : base + "/" + path) else {
-            throw GitError("Ungültige Adresse.")
+            throw GitError(String(localized: "Ungültige Adresse."))
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -572,20 +572,20 @@ struct ForgeError: LocalizedError {
         switch status {
         case 401:
             return isAuthenticated
-                ? "Die Anmeldung bei \(kind.label) ist abgelaufen oder ungültig. Bitte unter Einstellungen → Konten neu verbinden."
-                : "Dafür musst du bei \(kind.label) angemeldet sein (Einstellungen → Konten)."
+                ? String(localized: "Die Anmeldung bei \(kind.label) ist abgelaufen oder ungültig. Bitte unter Einstellungen → Konten neu verbinden.")
+                : String(localized: "Dafür musst du bei \(kind.label) angemeldet sein (Einstellungen → Konten).")
         case 403:
-            return "Keine Berechtigung für diese Aktion." + (serverMessage.map { " (\($0))" } ?? "")
+            return String(localized: "Keine Berechtigung für diese Aktion.") + (serverMessage.map { " (\($0))" } ?? "")
         case 404:
             return isAuthenticated
-                ? "Nicht gefunden. Hat dein Zugang die nötigen Rechte (z. B. Scope „repo“ bzw. „api“)?"
-                : "Nicht gefunden. Für private Repositories wird ein Zugang benötigt (Einstellungen → Konten)."
+                ? String(localized: "Nicht gefunden. Hat dein Zugang die nötigen Rechte (z. B. Scope „repo“ bzw. „api“)?")
+                : String(localized: "Nicht gefunden. Für private Repositories wird ein Zugang benötigt (Einstellungen → Konten).")
         case 405, 409, 422:
-            return "Das ging nicht: " + (serverMessage ?? "Der Server hat die Aktion abgelehnt.")
+            return String(localized: "Das ging nicht: ") + (serverMessage ?? String(localized: "Der Server hat die Aktion abgelehnt."))
         case 0:
-            return "Keine Verbindung zum Server."
+            return String(localized: "Keine Verbindung zum Server.")
         default:
-            return "Fehler \(status)" + (serverMessage.map { ": \($0)" } ?? "")
+            return String(localized: "Fehler \(status)") + (serverMessage.map { ": \($0)" } ?? "")
         }
     }
 }

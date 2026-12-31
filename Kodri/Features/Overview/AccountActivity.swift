@@ -44,7 +44,7 @@ struct AccountActivityView: View {
                     LabeledContent("Heute", value: "\(counts[counts.today])")
                     LabeledContent("Letzte 7 Tage", value: "\(counts.sum(days: 7))")
                     LabeledContent("Letzte 30 Tage", value: "\(counts.sum(days: 30))")
-                    LabeledContent("Serie", value: counts.streak == 1 ? "1 Tag" : "\(counts.streak) Tage")
+                    LabeledContent("Serie", value: counts.streak == 1 ? String(localized: "1 Tag") : String(localized: "\(counts.streak) Tage"))
                 } footer: {
                     if feed.isLocal(accountID) { Text("Nur Commits auf diesem Gerät.") }
                 }

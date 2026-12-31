@@ -19,7 +19,7 @@ enum FileProviderBridge {
     static func register() {
         guard RepositoryLocator.usesSharedContainer else { return }
         NSFileProviderManager.add(domain) { error in
-            if let error { print("File Provider konnte nicht registriert werden: \(error)") }
+            if let error { print(String(localized: "File Provider konnte nicht registriert werden: \(error)")) }
         }
     }
 

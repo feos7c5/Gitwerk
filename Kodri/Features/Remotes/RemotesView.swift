@@ -155,7 +155,7 @@ struct RemotesView: View {
     }
 
     private var branchesText: String {
-        "\(model.localBranches.count) lokal, \(model.remoteBranches.count) remote"
+        String(localized: "\(model.localBranches.count) lokal, \(model.remoteBranches.count) remote")
     }
 
     private var repositorySection: some View {
@@ -188,7 +188,7 @@ struct RemotesView: View {
             }
     }
 
-    private var remoteAlertTitle: String { isAdding ? "Remote hinzufügen" : "Remote bearbeiten" }
+    private var remoteAlertTitle: String { isAdding ? String(localized: "Remote hinzufügen") : String(localized: "Remote bearbeiten") }
 
     private var remoteAlertShown: Binding<Bool> {
         Binding(

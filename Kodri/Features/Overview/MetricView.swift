@@ -55,12 +55,12 @@ struct MetricView: View {
 
     private var emptyTitle: String {
         switch metric {
-        case .issues: "Keine offenen Issues"
-        case .pulls: "Keine offenen Pull Requests"
-        case .builds: "Keine Builds gefunden"
-        case .commits: "Keine Commits in den letzten 7 Tagen"
-        case .changes: "Keine offenen Änderungen"
-        case .sync: "Alles synchron"
+        case .issues: String(localized: "Keine offenen Issues")
+        case .pulls: String(localized: "Keine offenen Pull Requests")
+        case .builds: String(localized: "Keine Builds gefunden")
+        case .commits: String(localized: "Keine Commits in den letzten 7 Tagen")
+        case .changes: String(localized: "Keine offenen Änderungen")
+        case .sync: String(localized: "Alles synchron")
         }
     }
 
@@ -100,7 +100,7 @@ struct MetricView: View {
             Section("Labels") {
                 ForEach(labels, id: \.name) { label in
                     NavigationLink(value: Destination.issues(nil, label: label.name)) {
-                        BreakdownRow(title: label.name.isEmpty ? "Ohne Label" : label.name, systemImage: label.name.isEmpty ? "tag.slash" : "tag",
+                        BreakdownRow(title: label.name.isEmpty ? String(localized: "Ohne Label") : label.name, systemImage: label.name.isEmpty ? "tag.slash" : "tag",
                                      count: label.count, maximum: labels.map(\.count).max() ?? 1)
                     }
                 }
@@ -158,10 +158,10 @@ struct MetricView: View {
 
     @ViewBuilder
     private var builds: some View {
-        buildSection("Fehlgeschlagen") { $0 == .failure }
-        buildSection("Läuft") { !$0.isFinished }
-        buildSection("Erfolgreich") { $0 == .success }
-        buildSection("Weitere") { $0.isFinished && $0 != .failure && $0 != .success }
+        buildSection(String(localized: "Fehlgeschlagen")) { $0 == .failure }
+        buildSection(String(localized: "Läuft")) { !$0.isFinished }
+        buildSection(String(localized: "Erfolgreich")) { $0 == .success }
+        buildSection(String(localized: "Weitere")) { $0.isFinished && $0 != .failure && $0 != .success }
     }
 
     @ViewBuilder
@@ -187,7 +187,7 @@ struct MetricView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(repository.name)
-                Text(failed.isEmpty ? "\(status?.finishedCount ?? 0) von \(status?.checks.count ?? 0) Prüfungen fertig" : failed.joined(separator: ", "))
+                Text(failed.isEmpty ? String(localized: "\(status?.finishedCount ?? 0) von \(status?.checks.count ?? 0) Prüfungen fertig") : failed.joined(separator: ", "))
                     .font(.rowDetail).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -213,7 +213,7 @@ struct MetricView: View {
                          selection: $selectedDay)
             }
             let projects = shares { selectedDay == nil || $0 == selectedDay }
-            Section(selectedDay.map(WeekBars.title) ?? "Letzte 7 Tage") {
+            Section(selectedDay.map(WeekBars.title) ?? String(localized: "Letzte 7 Tage")) {
                 if projects.isEmpty { Text("Keine Commits").foregroundStyle(.secondary) }
                 ForEach(projects) { share in
                     NavigationLink(value: Destination.commits(share.repository.url, day: selectedDay)) {

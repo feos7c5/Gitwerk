@@ -18,7 +18,7 @@ struct SyncTargetInfo {
                 title = "iCloud Drive"
                 symbol = "icloud.fill"
             } else {
-                title = "Ordner"
+                title = String(localized: "Ordner")
                 symbol = "folder.fill"
             }
             detail = place
@@ -26,7 +26,7 @@ struct SyncTargetInfo {
         }
         if let ssh = SSHURL(remoteURL) {
             title = ssh.host
-            detail = "Eigener Server (SSH)"
+            detail = String(localized: "Eigener Server (SSH)")
             symbol = "server.rack"
             return
         }
@@ -56,17 +56,17 @@ enum SyncTargetKind: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .service: "Git-Dienst im Internet"
-        case .ssh: "Eigener Server (SSH)"
-        case .folder: "Ordner"
+        case .service: String(localized: "Git-Dienst im Internet")
+        case .ssh: String(localized: "Eigener Server (SSH)")
+        case .folder: String(localized: "Ordner")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .service: "GitHub, GitLab, Codeberg, Bitbucket, Gitea …"
-        case .ssh: "NAS, Raspberry Pi, VPS – alles mit SSH-Zugang"
-        case .folder: "iCloud Drive, USB-Stick, Netzlaufwerk, Dropbox …"
+        case .service: String(localized: "GitHub, GitLab, Codeberg, Bitbucket, Gitea …")
+        case .ssh: String(localized: "NAS, Raspberry Pi, VPS – alles mit SSH-Zugang")
+        case .folder: String(localized: "iCloud Drive, USB-Stick, Netzlaufwerk, Dropbox …")
         }
     }
 
@@ -152,7 +152,7 @@ struct SyncTargetsView: View {
                 }
             }
             Button { Task { await model.setMirror(remote.name, enabled: !isMirror) } } label: {
-                Label(isMirror ? "Nicht mehr mitsichern" : "Bei Push mitsichern",
+                Label(isMirror ? String(localized: "Nicht mehr mitsichern") : String(localized: "Bei Push mitsichern"),
                       systemImage: isMirror ? "shield.slash" : "checkmark.shield")
             }
             .disabled(isPrimary)
@@ -189,8 +189,8 @@ struct SyncTargetsView: View {
         Section {
             Button { showShare = true } label: {
                 KindRowContent(symbol: "dot.radiowaves.left.and.right",
-                               title: "Gerät in der Nähe",
-                               subtitle: "AirDrop oder direkt an iPhone, iPad, Mac – ohne Internet")
+                               title: String(localized: "Gerät in der Nähe"),
+                               subtitle: String(localized: "AirDrop oder direkt an iPhone, iPad, Mac – ohne Internet"))
             }
         }
     }
@@ -309,7 +309,7 @@ struct AddSyncTargetView: View {
             } header: {
                 Text("Verwendung")
             } footer: {
-                Text(makePrimary ? "Fetch, Pull und Push laufen künftig hierüber." : "Wird bei jedem Push mitgesichert.")
+                Text(makePrimary ? String(localized: "Fetch, Pull und Push laufen künftig hierüber.") : String(localized: "Wird bei jedem Push mitgesichert."))
             }
         }
         .navigationTitle(kind.title)
@@ -360,7 +360,7 @@ struct AddSyncTargetView: View {
         case .folder:
             Section {
                 Button { showFolderPicker = true } label: {
-                    Label(folder?.lastPathComponent ?? "Ordner wählen",
+                    Label(folder?.lastPathComponent ?? String(localized: "Ordner wählen"),
                           systemImage: folder == nil ? "folder.badge.plus" : "folder.fill")
                 }
             } header: {

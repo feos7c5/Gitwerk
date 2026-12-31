@@ -58,7 +58,7 @@ struct PullRequestReviewView: View {
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showSubmit) {
-            SubmitReviewView(session: session) { session.notice = Banner(message: "Review abgeschickt", isError: false) }
+            SubmitReviewView(session: session) { session.notice = Banner(message: String(localized: "Review abgeschickt"), isError: false) }
         }
         .sheet(item: $composing) { composition in
             ReviewComposer(session: session, composition: composition)
@@ -66,7 +66,7 @@ struct PullRequestReviewView: View {
     }
 
     private var progress: String {
-        session.files.isEmpty ? "Review" : "\(session.viewedCount) von \(session.files.count) angesehen"
+        session.files.isEmpty ? "Review" : String(localized: "\(session.viewedCount) von \(session.files.count) angesehen")
     }
 
     @ToolbarContentBuilder

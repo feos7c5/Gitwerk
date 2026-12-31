@@ -18,8 +18,8 @@ struct WebPreviewView: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .fit: "Passend"
-            case .phone: "Handy"
+            case .fit: String(localized: "Passend")
+            case .phone: String(localized: "Handy")
             case .tablet: "Tablet"
             }
         }

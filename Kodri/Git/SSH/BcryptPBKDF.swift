@@ -120,7 +120,7 @@ enum BcryptPBKDF {
 
     static func deriveKey(password: [UInt8], salt: [UInt8], rounds: Int, keyLength: Int) throws -> [UInt8] {
         guard rounds >= 1, !password.isEmpty, !salt.isEmpty, keyLength <= 1024 else {
-            throw GitError("Ungültige Parameter für die Schlüsselableitung.")
+            throw GitError(String(localized: "Ungültige Parameter für die Schlüsselableitung."))
         }
         let blockSize = 32
         let blocks = (keyLength + blockSize - 1) / blockSize

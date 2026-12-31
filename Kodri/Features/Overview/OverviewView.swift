@@ -126,7 +126,7 @@ struct OverviewView: View {
 
     private func tile(_ metric: Metric) -> some View {
         let isMissing = metric.needsAccount && feed.entries.isEmpty
-        let figure = isMissing ? Figure(value: "–", detail: "Kein Konto", isQuiet: true) : self.figure(metric)
+        let figure = isMissing ? Figure(value: "–", detail: String(localized: "Kein Konto"), isQuiet: true) : self.figure(metric)
         return Button {
             if isMissing { showConnect = true } else { path.append(Destination.metric(metric)) }
         } label: {
@@ -158,40 +158,40 @@ struct OverviewView: View {
         .accessibilityLabel("\(metric.title): \(figure.value), \(figure.detail)")
     }
 
-    private func projects(_ count: Int) -> String { count == 1 ? "in 1 Projekt" : "in \(count) Projekten" }
+    private func projects(_ count: Int) -> String { count == 1 ? String(localized: "in 1 Projekt") : String(localized: "in \(count) Projekten") }
 
     private func figure(_ metric: Metric) -> Figure {
         switch metric {
         case .issues:
             let all = feed.issues(in: repositories)
-            if all.isEmpty { return Figure(value: "0", detail: "Nichts offen", isQuiet: true) }
+            if all.isEmpty { return Figure(value: "0", detail: String(localized: "Nichts offen"), isQuiet: true) }
             return Figure(value: "\(all.count)", detail: projects(Set(all.map(\.repository.url)).count))
         case .pulls:
             let all = feed.pulls(in: repositories)
-            if all.isEmpty { return Figure(value: "0", detail: "Nichts offen", isQuiet: true) }
+            if all.isEmpty { return Figure(value: "0", detail: String(localized: "Nichts offen"), isQuiet: true) }
             let waiting = all.filter { PullGroup($0) == .waiting }.count
             return Figure(value: "\(all.count)", detail: waiting == 0 ? projects(Set(all.map(\.repository.url)).count)
-                          : waiting == 1 ? "1 wartet auf dich" : "\(waiting) warten auf dich")
+                          : waiting == 1 ? String(localized: "1 wartet auf dich") : String(localized: "\(waiting) warten auf dich"))
         case .builds:
             let states = repositories.compactMap { feed.entry(for: $0)?.buildState }
             let failed = states.filter { $0 == .failure }.count
             let running = states.filter { !$0.isFinished }.count
-            if states.isEmpty { return Figure(value: "0", detail: "Keine gefunden", isQuiet: true) }
-            if failed > 0 { return Figure(value: "\(failed) rot", detail: "von \(states.count)", color: Theme.deleted) }
-            if running > 0 { return Figure(value: "\(running)", detail: running == 1 ? "läuft gerade" : "laufen gerade", color: Theme.modified) }
-            return Figure(value: "\(states.count)", detail: "Alles in Ordnung", color: Theme.added)
+            if states.isEmpty { return Figure(value: "0", detail: String(localized: "Keine gefunden"), isQuiet: true) }
+            if failed > 0 { return Figure(value: String(localized: "\(failed) rot"), detail: String(localized: "von \(states.count)"), color: Theme.deleted) }
+            if running > 0 { return Figure(value: "\(running)", detail: running == 1 ? String(localized: "läuft gerade") : String(localized: "laufen gerade"), color: Theme.modified) }
+            return Figure(value: "\(states.count)", detail: String(localized: "Alles in Ordnung"), color: Theme.added)
         case .commits:
             let week = ProjectFeed.week
             let count = repositories.reduce(0) { sum, repository in sum + week.reduce(0) { $0 + feed.commitCount(repository, on: $1) } }
-            return Figure(value: "\(count)", detail: "in 7 Tagen", isQuiet: count == 0)
+            return Figure(value: "\(count)", detail: String(localized: "in 7 Tagen"), isQuiet: count == 0)
         case .changes:
             let changed = repositories.filter { $0.changeCount > 0 }
-            if changed.isEmpty { return Figure(value: "0", detail: "Alles committet", isQuiet: true) }
+            if changed.isEmpty { return Figure(value: "0", detail: String(localized: "Alles committet"), isQuiet: true) }
             return Figure(value: "\(changed.reduce(0) { $0 + $1.changeCount })", detail: projects(changed.count))
         case .sync:
             let ahead = repositories.reduce(0) { $0 + $1.head.ahead }
             let behind = repositories.reduce(0) { $0 + $1.head.behind }
-            if ahead == 0 && behind == 0 { return Figure(value: "0", detail: "Alles synchron", isQuiet: true) }
+            if ahead == 0 && behind == 0 { return Figure(value: "0", detail: String(localized: "Alles synchron"), isQuiet: true) }
             let value = [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap { $0 }.joined(separator: " ")
             return Figure(value: value, detail: projects(repositories.filter { $0.head.ahead > 0 || $0.head.behind > 0 }.count))
         }

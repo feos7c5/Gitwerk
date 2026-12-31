@@ -67,3 +67,10 @@ enum CommitSigning {
     static func activeKey() -> String? { nil }
     static func armoredSignature(for content: Data, key: String) throws -> String { "" }
 }
+
+#if !canImport(Darwin)
+extension String {
+    /// Translations only exist on Apple platforms; tests see the source text.
+    init(localized key: String) { self = key }
+}
+#endif

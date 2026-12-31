@@ -77,7 +77,7 @@ struct SSHKeysView: View {
 
     private static func generateTitle(_ type: SSHKeyType) -> String {
         if type == .rsa { return "RSA 4096 Bit" }
-        if type == .ed25519 { return "\(type.label) (empfohlen)" }
+        if type == .ed25519 { return String(localized: "\(type.label) (empfohlen)") }
         return type.label
     }
 
@@ -173,7 +173,7 @@ struct SSHKeysView: View {
             needsPassphrase = false
             runImport()
         } else {
-            errorMessage = "Datei konnte nicht gelesen werden."
+            errorMessage = String(localized: "Datei konnte nicht gelesen werden.")
         }
     }
 
@@ -242,7 +242,7 @@ struct SSHKeysView: View {
                     reload()
                 case .failure(let error as SSHKeyError) where error == .passphraseRequired:
                     needsPassphrase = true
-                    errorMessage = "Bitte die Passphrase eingeben."
+                    errorMessage = String(localized: "Bitte die Passphrase eingeben.")
                     showImport = true
                 case .failure(let error):
                     errorMessage = error.localizedDescription
@@ -273,7 +273,7 @@ struct SSHKeyDetailView: View {
     var onChange: (SSHKeyRecord) -> Void
     @State private var copied = false
 
-    private var copyTitle: String { copied ? "Kopiert" : "Kopieren" }
+    private var copyTitle: String { copied ? String(localized: "Kopiert") : String(localized: "Kopieren") }
 
     var body: some View {
         List {

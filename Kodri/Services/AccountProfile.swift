@@ -11,11 +11,11 @@ enum AccountProvider: String, CaseIterable, Identifiable, Hashable {
         case .gitlab: "GitLab"
         case .bitbucket: "Bitbucket"
         case .codeberg: "Codeberg"
-        case .custom: "Eigener Server"
+        case .custom: String(localized: "Eigener Server")
         }
     }
 
-    var subtitle: String? { self == .custom ? "Forgejo oder Gitea" : nil }
+    var subtitle: String? { self == .custom ? String(localized: "Forgejo oder Gitea") : nil }
 
     /// Kurzzeichen für das runde Symbol (keine Markenlogos).
     var initial: String {
@@ -45,7 +45,7 @@ enum AccountProvider: String, CaseIterable, Identifiable, Hashable {
     var ownServerTitle: String? {
         switch self {
         case .github: "Enterprise Server"
-        case .gitlab, .custom: "Eigener Server"
+        case .gitlab, .custom: String(localized: "Eigener Server")
         case .bitbucket, .codeberg: nil
         }
     }
@@ -84,7 +84,7 @@ struct AccountProfile: Sendable {
 
     /// Fragt das Profil beim Dienst ab. Bei mehreren möglichen Diensten gewinnt der erste, der antwortet.
     static func load(kinds: [OAuthKind], host: String, token: String) async throws -> AccountProfile {
-        var failure: Error = GitError("Die Anmeldung wurde nicht akzeptiert.")
+        var failure: Error = GitError(String(localized: "Die Anmeldung wurde nicht akzeptiert."))
         for kind in kinds {
             do {
                 return try await load(kind: kind, host: host, token: token)
@@ -104,7 +104,7 @@ struct AccountProfile: Sendable {
         let login = kind == .bitbucket
             ? json.optionalString("username") ?? Bitbucket.name(json)
             : json.optionalString("login") ?? json.string("username")
-        guard !login.isEmpty else { throw GitError("Die Anmeldung wurde nicht akzeptiert.") }
+        guard !login.isEmpty else { throw GitError(String(localized: "Die Anmeldung wurde nicht akzeptiert.")) }
         let name = [json.string("name"), json.string("full_name"), json.string("display_name")].first { !$0.isEmpty }
 
         let email: String?

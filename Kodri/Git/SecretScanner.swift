@@ -22,20 +22,20 @@ enum SecretScanner {
 
     private static let rules: [Rule] = {
         let definitions: [(String, String)] = [
-            ("AWS-Zugangsschlüssel", #"\b(AKIA|ASIA)[0-9A-Z]{16}\b"#),
+            (String(localized: "AWS-Zugangsschlüssel"), #"\b(AKIA|ASIA)[0-9A-Z]{16}\b"#),
             ("GitHub-Token", #"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b"#),
             ("GitHub-Token", #"\bgithub_pat_[A-Za-z0-9_]{50,}\b"#),
             ("GitLab-Token", #"\bglpat-[A-Za-z0-9_\-]{20,}\b"#),
             ("Slack-Token", #"\bxox[abprs]-[A-Za-z0-9-]{10,}\b"#),
             ("Slack-Webhook", #"https://hooks\.slack\.com/services/[A-Za-z0-9/]+"#),
-            ("Stripe-Schlüssel", #"\b(sk|rk)_live_[A-Za-z0-9]{20,}\b"#),
-            ("Google-API-Schlüssel", #"\bAIza[0-9A-Za-z_\-]{35}\b"#),
-            ("OpenAI-Schlüssel", #"\bsk-(proj-)?[A-Za-z0-9_\-]{32,}\b"#),
-            ("Anthropic-Schlüssel", #"\bsk-ant-[A-Za-z0-9_\-]{32,}\b"#),
-            ("Privater Schlüssel", #"-----BEGIN ((RSA|EC|DSA|OPENSSH|PGP|ENCRYPTED) )?PRIVATE KEY( BLOCK)?-----"#),
+            (String(localized: "Stripe-Schlüssel"), #"\b(sk|rk)_live_[A-Za-z0-9]{20,}\b"#),
+            (String(localized: "Google-API-Schlüssel"), #"\bAIza[0-9A-Za-z_\-]{35}\b"#),
+            (String(localized: "OpenAI-Schlüssel"), #"\bsk-(proj-)?[A-Za-z0-9_\-]{32,}\b"#),
+            (String(localized: "Anthropic-Schlüssel"), #"\bsk-ant-[A-Za-z0-9_\-]{32,}\b"#),
+            (String(localized: "Privater Schlüssel"), #"-----BEGIN ((RSA|EC|DSA|OPENSSH|PGP|ENCRYPTED) )?PRIVATE KEY( BLOCK)?-----"#),
             ("JSON Web Token", #"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"#),
-            ("Passwort in URL", #"[a-zA-Z][a-zA-Z0-9+.\-]*://[^/\s:@]+:[^/\s:@]{4,}@[^\s]+"#),
-            ("Passwort", #"(?i)\b(password|passwd|passwort|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*["']?[^\s"'#]{8,}"#),
+            (String(localized: "Passwort in URL"), #"[a-zA-Z][a-zA-Z0-9+.\-]*://[^/\s:@]+:[^/\s:@]{4,}@[^\s]+"#),
+            (String(localized: "Passwort"), #"(?i)\b(password|passwd|passwort|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*["']?[^\s"'#]{8,}"#),
         ]
         return definitions.compactMap { kind, pattern -> Rule? in
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
@@ -64,7 +64,7 @@ enum SecretScanner {
             if let match = rule.regex.firstMatch(in: line, range: range),
                let matchRange = Range(match.range, in: line) {
                 let found = String(line[matchRange])
-                if rule.kind == "Passwort" || rule.kind == "Passwort in URL", looksLikePlaceholder(found) { continue }
+                if rule.kind == String(localized: "Passwort") || rule.kind == String(localized: "Passwort in URL"), looksLikePlaceholder(found) { continue }
                 return rule.kind
             }
         }
@@ -121,10 +121,10 @@ extension GitRepository {
     func outgoingCommitIDs(limit: Int = 50) throws -> [String] {
         if isHeadUnborn { return [] }
         var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), "Verlauf")
+        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
         guard let walker = walkerOut else { return [] }
         defer { git_revwalk_free(walker) }
-        try gitCheck(git_revwalk_push_head(walker), "Verlauf")
+        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
         _ = git_revwalk_hide_glob(walker, "refs/remotes/*")
         var result: [String] = []
         var oid = git_oid()

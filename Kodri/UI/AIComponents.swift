@@ -36,7 +36,7 @@ struct AIActionButton: View {
 
     private func run() {
         guard AIAssistant.isAvailable else {
-            result = AIResult(text: AIAssistant.unavailableReason ?? "KI nicht verfügbar.", isError: true)
+            result = AIResult(text: AIAssistant.unavailableReason ?? String(localized: "KI nicht verfügbar."), isError: true)
             return
         }
         isWorking = true
@@ -62,7 +62,7 @@ struct AIResultSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Label(isError ? "Nicht möglich" : "Auf deinem Gerät erstellt – nichts hat dein iPhone verlassen.",
+                    Label(isError ? String(localized: "Nicht möglich") : String(localized: "Auf deinem Gerät erstellt – nichts hat dein iPhone verlassen."),
                           systemImage: isError ? "exclamationmark.triangle" : "lock.shield")
                         .font(.rowDetail)
                         .foregroundStyle(.secondary)

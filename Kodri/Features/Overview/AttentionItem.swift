@@ -49,20 +49,20 @@ struct AttentionItem: Identifiable {
                 items.append(AttentionItem(id: "\(path)|\(kind)|\(state)", kind: kind, repository: repository, title: title, detail: detail, target: target))
             }
             if let label = head.state.label {
-                add(.conflict, head.state.rawValue, label, "Erst abschließen oder abbrechen", .section(.changes))
+                add(.conflict, head.state.rawValue, label, String(localized: "Erst abschließen oder abbrechen"), .section(.changes))
             }
             guard let entry = feed.entry(for: repository) else { continue }
             if entry.buildState == .failure {
                 let failed = entry.builds?.checks.filter { $0.status == .failure } ?? []
-                add(.buildFailed, failed.map(\.id).joined(separator: ","), "Build fehlgeschlagen", failed.map(\.name).joined(separator: ", "), .builds)
+                add(.buildFailed, failed.map(\.id).joined(separator: ","), String(localized: "Build fehlgeschlagen"), failed.map(\.name).joined(separator: ", "), .builds)
             }
             let me = entry.me.lowercased()
             guard !me.isEmpty else { continue }
             for pull in entry.pulls where pull.reviewers.contains(where: { $0.lowercased() == me }) {
-                add(.review, "\(pull.number)-\(pull.headSHA ?? "")", pull.title, "Dein Review ist gefragt · \(pull.author)", .pull(pull))
+                add(.review, "\(pull.number)-\(pull.headSHA ?? "")", pull.title, String(localized: "Dein Review ist gefragt · \(pull.author)"), .pull(pull))
             }
             for issue in entry.issues where issue.assignees.contains(where: { $0.lowercased() == me }) {
-                add(.assigned, "\(issue.number)", issue.title, "Dir zugewiesen · #\(issue.number)", .issue(issue))
+                add(.assigned, "\(issue.number)", issue.title, String(localized: "Dir zugewiesen · #\(issue.number)"), .issue(issue))
             }
         }
         return items.sorted {

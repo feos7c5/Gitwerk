@@ -12,7 +12,7 @@ struct IncomingView: View {
             if let preview, !preview.isEmpty {
                 Section { status(preview) }
                 if !preview.conflicts.isEmpty { fileSection("Konflikte", preview.conflicts, preview) }
-                if !preview.overlaps.isEmpty { fileSection("Von dir gerade geändert", preview.overlaps, preview) }
+                if !preview.overlaps.isEmpty { fileSection(String(localized: "Von dir gerade geändert"), preview.overlaps, preview) }
                 Section("Commits von \(preview.source)") {
                     ForEach(preview.commits) { commit in
                         NavigationLink(value: RepositoryRoute.commit(commit)) {
@@ -41,7 +41,7 @@ struct IncomingView: View {
         .toolbar {
             if let preview, !preview.isEmpty {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    AIActionButton(title: "Was ist neu?", compact: true) {
+                    AIActionButton(title: String(localized: "Was ist neu?"), compact: true) {
                         try await AIAssistant.summarizeIncoming(commits: preview.commits, diffs: preview.files)
                     }
                     Button("Pull", systemImage: "arrow.down") {
@@ -70,8 +70,8 @@ struct IncomingView: View {
         let safe = !preview.needsWarning
         return Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(safe ? "Passt ohne Konflikte" : "Hier wird es eng")
-                Text(safe ? "Du kannst gefahrlos pullen." : "Der Pull überschneidet sich mit deiner Arbeit.")
+                Text(safe ? String(localized: "Passt ohne Konflikte") : String(localized: "Hier wird es eng"))
+                Text(safe ? String(localized: "Du kannst gefahrlos pullen.") : String(localized: "Der Pull überschneidet sich mit deiner Arbeit."))
                     .font(.rowDetail).foregroundStyle(.secondary)
             }
         } icon: {
@@ -144,18 +144,18 @@ private struct MergeWarningModifier: ViewModifier {
 
     private var title: String {
         guard let preview = model.mergeWarning?.preview else { return "Konflikte" }
-        if preview.conflicts.isEmpty { return "Offene Änderungen im Weg" }
-        return preview.conflicts.count == 1 ? "Konflikt in 1 Datei" : "Konflikte in \(preview.conflicts.count) Dateien"
+        if preview.conflicts.isEmpty { return String(localized: "Offene Änderungen im Weg") }
+        return preview.conflicts.count == 1 ? String(localized: "Konflikt in 1 Datei") : String(localized: "Konflikte in \(preview.conflicts.count) Dateien")
     }
 
     private func message(_ preview: MergePreview) -> String {
         func list(_ paths: [String]) -> String {
             let names = paths.prefix(4).map { ($0 as NSString).lastPathComponent }.joined(separator: "\n")
-            return paths.count > 4 ? names + "\nund \(paths.count - 4) weitere" : names
+            return paths.count > 4 ? names + String(localized: "\nund \(paths.count - 4) weitere") : names
         }
         if !preview.conflicts.isEmpty {
-            return list(preview.conflicts) + "\n\nBisher wurde nichts verändert. Wenn du fortfährst, löst du die Konflikte unter „Änderungen“."
+            return list(preview.conflicts) + String(localized: "\n\nBisher wurde nichts verändert. Wenn du fortfährst, löst du die Konflikte unter „Änderungen“.")
         }
-        return list(preview.overlaps) + "\n\nDiese Dateien hast du geändert, aber noch nicht committet. Committe oder stashe sie zuerst."
+        return list(preview.overlaps) + String(localized: "\n\nDiese Dateien hast du geändert, aber noch nicht committet. Committe oder stashe sie zuerst.")
     }
 }

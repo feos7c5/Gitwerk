@@ -74,7 +74,7 @@ struct ReleaseView: View {
             if isTaken {
                 Text("Diese Version gibt es schon.").foregroundStyle(Theme.deleted)
             } else if !isLoading {
-                Text(commits.count == 1 ? "1 Commit seit der letzten Version." : "\(commits.count) Commits seit der letzten Version.")
+                Text(commits.count == 1 ? String(localized: "1 Commit seit der letzten Version.") : String(localized: "\(commits.count) Commits seit der letzten Version."))
             }
         }
         Section("Was ist neu") {
@@ -90,9 +90,9 @@ struct ReleaseView: View {
     }
 
     private var explanation: String {
-        if model.remotes.isEmpty { return "Nur der Tag wird angelegt." }
-        if client == nil, model.team.forge?.kind.hasReleases ?? true { return "Commits und Tag werden gepusht. Für eine Release-Seite verbinde ein Konto." }
-        return "Commits und Tag werden gepusht."
+        if model.remotes.isEmpty { return String(localized: "Nur der Tag wird angelegt.") }
+        if client == nil, model.team.forge?.kind.hasReleases ?? true { return String(localized: "Commits und Tag werden gepusht. Für eine Release-Seite verbinde ein Konto.") }
+        return String(localized: "Commits und Tag werden gepusht.")
     }
 
     private func prepare() async {
@@ -109,17 +109,17 @@ struct ReleaseView: View {
         defer { isPublishing = false }
         if !model.remotes.isEmpty {
             if settings.scanSecrets, !(await model.outgoingSecrets()).isEmpty {
-                error = "In den Commits steckt vielleicht ein Passwort oder Schlüssel. Prüfe das zuerst mit einem normalen Push."
+                error = String(localized: "In den Commits steckt vielleicht ein Passwort oder Schlüssel. Prüfe das zuerst mit einem normalen Push.")
                 return
             }
             if settings.confirmPush {
-                guard await DeviceAuth.authenticate(reason: "Release bestätigen") else { return }
+                guard await DeviceAuth.authenticate(reason: String(localized: "Release bestätigen")) else { return }
             }
         }
         let name = tag
         guard await model.publishTag(name: name, message: notes.isEmpty ? name : notes, identity: settings.identity) else {
             if model.tags.contains(where: { $0.name == name }) { publishedTag = name }
-            error = model.banner?.message ?? "Der Tag konnte nicht übertragen werden."
+            error = model.banner?.message ?? String(localized: "Der Tag konnte nicht übertragen werden.")
             return
         }
         publishedTag = name
@@ -130,7 +130,7 @@ struct ReleaseView: View {
         do {
             release = try await client.createRelease(tag: name, title: name, notes: notes, isPrerelease: isPrerelease)
         } catch {
-            self.error = "Der Tag ist gepusht, die Release-Seite fehlt noch: \(error.localizedDescription)"
+            self.error = String(localized: "Der Tag ist gepusht, die Release-Seite fehlt noch: \(error.localizedDescription)")
         }
     }
 }

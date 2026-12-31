@@ -157,9 +157,8 @@ extension Date {
     /// „vor 2 Std.“
     var widgetRelative: String {
         let seconds = Date.now.timeIntervalSince(self)
-        if seconds < 60 { return "gerade eben" }
+        if seconds < 60 { return String(localized: "gerade eben") }
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "de")
         formatter.unitsStyle = .short
         return formatter.localizedString(for: self, relativeTo: .now)
     }
@@ -170,6 +169,6 @@ extension Int {
     var compact: String {
         if self < 1000 { return "\(self)" }
         let thousands = Double(self) / 1000
-        return thousands < 10 ? String(format: "%.1fk", thousands).replacingOccurrences(of: ".", with: ",") : "\(Int(thousands))k"
+        return thousands < 10 ? thousands.formatted(.number.precision(.fractionLength(1))) + "k" : "\(Int(thousands))k"
     }
 }

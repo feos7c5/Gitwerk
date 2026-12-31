@@ -122,9 +122,9 @@ enum ForgeItemState: String, Codable, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .open: "Offen"
-        case .closed: "Geschlossen"
-        case .merged: "Gemergt"
+        case .open: String(localized: "Offen")
+        case .closed: String(localized: "Geschlossen")
+        case .merged: String(localized: "Gemergt")
         }
     }
 
@@ -143,9 +143,9 @@ enum ForgeStateFilter: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .open: "Offen"
-        case .closed: "Geschlossen"
-        case .all: "Alle"
+        case .open: String(localized: "Offen")
+        case .closed: String(localized: "Geschlossen")
+        case .all: String(localized: "Alle")
         }
     }
 }
@@ -199,12 +199,12 @@ enum CheckStatus: String, Hashable, Sendable, Codable {
 
     var label: String {
         switch self {
-        case .pending: "Wartet"
-        case .running: "Läuft"
-        case .success: "Erfolgreich"
-        case .failure: "Fehlgeschlagen"
-        case .cancelled: "Abgebrochen"
-        case .skipped: "Übersprungen"
+        case .pending: String(localized: "Wartet")
+        case .running: String(localized: "Läuft")
+        case .success: String(localized: "Erfolgreich")
+        case .failure: String(localized: "Fehlgeschlagen")
+        case .cancelled: String(localized: "Abgebrochen")
+        case .skipped: String(localized: "Übersprungen")
         case .neutral: "Neutral"
         }
     }
@@ -263,9 +263,9 @@ enum MergeMethod: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .merge: "Merge-Commit erstellen"
-        case .squash: "Zusammenfassen (Squash)"
-        case .rebase: "Rebase und Fast-Forward"
+        case .merge: String(localized: "Merge-Commit erstellen")
+        case .squash: String(localized: "Zusammenfassen (Squash)")
+        case .rebase: String(localized: "Rebase und Fast-Forward")
         }
     }
 }
@@ -276,9 +276,9 @@ enum ReviewVerdict: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .comment: "Nur kommentieren"
-        case .approve: "Genehmigen"
-        case .requestChanges: "Änderungen anfordern"
+        case .comment: String(localized: "Nur kommentieren")
+        case .approve: String(localized: "Genehmigen")
+        case .requestChanges: String(localized: "Änderungen anfordern")
         }
     }
 

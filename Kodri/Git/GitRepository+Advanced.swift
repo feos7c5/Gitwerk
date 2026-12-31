@@ -6,11 +6,11 @@ extension GitRepository {
 
     func withSignature<R>(_ identity: GitIdentity, _ body: (UnsafeMutablePointer<git_signature>) throws -> R) throws -> R {
         guard identity.isValid else {
-            throw GitError("Bitte Name und E-Mail in den Einstellungen hinterlegen.")
+            throw GitError(String(localized: "Bitte Name und E-Mail in den Einstellungen hinterlegen."))
         }
         var signatureOut: UnsafeMutablePointer<git_signature>?
-        try gitCheck(git_signature_now(&signatureOut, identity.name, identity.email), "Signatur")
-        guard let signature = signatureOut else { throw GitError("Signatur konnte nicht erstellt werden.") }
+        try gitCheck(git_signature_now(&signatureOut, identity.name, identity.email), String(localized: "Signatur"))
+        guard let signature = signatureOut else { throw GitError(String(localized: "Signatur konnte nicht erstellt werden.")) }
         defer { git_signature_free(signature) }
         return try body(signature)
     }
@@ -28,16 +28,16 @@ extension GitRepository {
     /// Setzt die Commits des aktuellen Branches auf `upstreamReference` neu auf.
     func rebase(onto upstreamReference: String, identity: GitIdentity) throws -> RebaseOutcome {
         if state != .none {
-            throw GitError("Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen.")
+            throw GitError(String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
         }
-        if isHeadUnborn { throw GitError(.unbornBranch, "Der Branch hat noch keine Commits.") }
+        if isHeadUnborn { throw GitError(.unbornBranch, String(localized: "Der Branch hat noch keine Commits.")) }
 
         var upstreamRef: OpaquePointer?
         try gitCheck(git_reference_lookup(&upstreamRef, pointer, upstreamReference), "Branch")
         defer { git_reference_free(upstreamRef) }
 
         var upstream: OpaquePointer?
-        try gitCheck(git_annotated_commit_from_ref(&upstream, pointer, upstreamRef), "Rebase vorbereiten")
+        try gitCheck(git_annotated_commit_from_ref(&upstream, pointer, upstreamRef), String(localized: "Rebase vorbereiten"))
         defer { git_annotated_commit_free(upstream) }
 
         // Bereits enthalten?
@@ -51,8 +51,8 @@ extension GitRepository {
 
         var options = try rebaseOptions()
         var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_init(&rebaseOut, pointer, nil, upstream, nil, &options), "Rebase starten")
-        guard let rebase = rebaseOut else { throw GitError("Rebase konnte nicht gestartet werden.") }
+        try gitCheck(git_rebase_init(&rebaseOut, pointer, nil, upstream, nil, &options), String(localized: "Rebase starten"))
+        guard let rebase = rebaseOut else { throw GitError(String(localized: "Rebase konnte nicht gestartet werden.")) }
         defer { git_rebase_free(rebase) }
         return try runRebase(rebase, identity: identity, commitCurrent: false)
     }
@@ -61,8 +61,8 @@ extension GitRepository {
     func rebaseContinue(identity: GitIdentity) throws -> RebaseOutcome {
         var options = try rebaseOptions()
         var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), "Rebase öffnen")
-        guard let rebase = rebaseOut else { throw GitError("Kein laufender Rebase gefunden.") }
+        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
+        guard let rebase = rebaseOut else { throw GitError(String(localized: "Kein laufender Rebase gefunden.")) }
         defer { git_rebase_free(rebase) }
         return try runRebase(rebase, identity: identity, commitCurrent: true)
     }
@@ -71,16 +71,16 @@ extension GitRepository {
     func rebaseSkip(identity: GitIdentity) throws -> RebaseOutcome {
         var options = try rebaseOptions()
         var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), "Rebase öffnen")
-        guard let rebase = rebaseOut else { throw GitError("Kein laufender Rebase gefunden.") }
+        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
+        guard let rebase = rebaseOut else { throw GitError(String(localized: "Kein laufender Rebase gefunden.")) }
         defer { git_rebase_free(rebase) }
         // Änderungen des aktuellen Schritts verwerfen.
         if let head = try headCommit() {
             defer { git_commit_free(head) }
             var checkout = git_checkout_options()
-            try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Überspringen")
+            try gitCheck(git_checkout_options_init(&checkout, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Überspringen"))
             checkout.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue)
-            try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &checkout), "Überspringen")
+            try gitCheck(git_reset(pointer, head, GIT_RESET_HARD, &checkout), String(localized: "Überspringen"))
         }
         return try runRebase(rebase, identity: identity, commitCurrent: false)
     }
@@ -88,10 +88,10 @@ extension GitRepository {
     func rebaseAbort() throws {
         var options = try rebaseOptions()
         var rebaseOut: OpaquePointer?
-        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), "Rebase öffnen")
+        try gitCheck(git_rebase_open(&rebaseOut, pointer, &options), String(localized: "Rebase öffnen"))
         guard let rebase = rebaseOut else { return }
         defer { git_rebase_free(rebase) }
-        try gitCheck(git_rebase_abort(rebase), "Rebase abbrechen")
+        try gitCheck(git_rebase_abort(rebase), String(localized: "Rebase abbrechen"))
     }
 
     func rebaseProgress() -> RebaseProgress? {
@@ -153,7 +153,7 @@ extension GitRepository {
                 }
             }
 
-            try gitCheck(git_rebase_finish(rebase, signature), "Rebase abschließen")
+            try gitCheck(git_rebase_finish(rebase, signature), String(localized: "Rebase abschließen"))
             return .completed(applied)
         }
     }
@@ -167,7 +167,7 @@ extension GitRepository {
     /// Übernimmt einen Commit auf den aktuellen Branch. Gibt false zurück, wenn Konflikte bestehen.
     func cherryPick(_ sha: String, identity: GitIdentity) throws -> Bool {
         if state != .none {
-            throw GitError("Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen.")
+            throw GitError(String(localized: "Es läuft bereits ein Vorgang (\(state.label ?? "")). Bitte zuerst abschließen."))
         }
         let commit = try lookupCommit(sha)
         defer { git_commit_free(commit) }
@@ -211,7 +211,7 @@ extension GitRepository {
     /// Fasst alle Commits von `sha` (einschließlich) bis HEAD zusammen: Soft-Reset auf den Parent von `sha`.
     /// Gibt die kombinierte Nachricht zurück, damit sie im Commit-Dialog vorbelegt werden kann.
     func prepareSquash(from sha: String) throws -> String {
-        guard let head = try headCommit() else { throw GitError(.unbornBranch, "Keine Commits vorhanden.") }
+        guard let head = try headCommit() else { throw GitError(.unbornBranch, String(localized: "Keine Commits vorhanden.")) }
         defer { git_commit_free(head) }
         let target = try lookupCommit(sha)
         defer { git_commit_free(target) }
@@ -219,20 +219,20 @@ extension GitRepository {
         let headID = git_commit_id(head)
         let targetID = git_commit_id(target)
         if git_oid_equal(headID, targetID) != 1 && git_graph_descendant_of(pointer, headID, targetID) != 1 {
-            throw GitError("Der Commit liegt nicht im Verlauf des aktuellen Branches.")
+            throw GitError(String(localized: "Der Commit liegt nicht im Verlauf des aktuellen Branches."))
         }
         guard git_commit_parentcount(target) > 0 else {
-            throw GitError("Der erste Commit eines Repositories kann nicht zusammengefasst werden.")
+            throw GitError(String(localized: "Der erste Commit eines Repositories kann nicht zusammengefasst werden."))
         }
 
         // Nachrichten einsammeln (neueste zuerst), bis einschließlich Ziel.
         var messages: [String] = []
         var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), "Verlauf")
-        guard let walker = walkerOut else { throw GitError("Verlauf nicht lesbar.") }
+        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
+        guard let walker = walkerOut else { throw GitError(String(localized: "Verlauf nicht lesbar.")) }
         defer { git_revwalk_free(walker) }
         git_revwalk_simplify_first_parent(walker)
-        try gitCheck(git_revwalk_push_head(walker), "Verlauf")
+        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
         var oid = git_oid()
         while git_revwalk_next(&oid, walker) == 0 {
             var commitOut: OpaquePointer?
@@ -247,7 +247,7 @@ extension GitRepository {
         var parent: OpaquePointer?
         try gitCheck(git_commit_parent(&parent, target, 0), "Parent")
         defer { git_commit_free(parent) }
-        try gitCheck(git_reset(pointer, parent, GIT_RESET_SOFT, nil), "Zusammenfassen")
+        try gitCheck(git_reset(pointer, parent, GIT_RESET_SOFT, nil), String(localized: "Zusammenfassen"))
 
         return messages.reversed().joined(separator: "\n\n")
     }
@@ -295,11 +295,11 @@ extension GitRepository {
     func fileHistory(path: String, limit: Int = 200) throws -> [CommitInfo] {
         if isHeadUnborn { return [] }
         var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), "Verlauf")
+        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
         guard let walker = walkerOut else { return [] }
         defer { git_revwalk_free(walker) }
-        try gitCheck(git_revwalk_sorting(walker, UInt32(GIT_SORT_TIME.rawValue)), "Verlauf")
-        try gitCheck(git_revwalk_push_head(walker), "Verlauf")
+        try gitCheck(git_revwalk_sorting(walker, UInt32(GIT_SORT_TIME.rawValue)), String(localized: "Verlauf"))
+        try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
 
         func entryID(_ commit: OpaquePointer) -> git_oid? {
             var tree: OpaquePointer?
@@ -352,7 +352,7 @@ extension GitRepository {
         guard git_tree_entry_bypath(&entry, tree, path) == 0, let entry else { return nil }
         defer { git_tree_entry_free(entry) }
         var blob: OpaquePointer?
-        try gitCheck(git_blob_lookup(&blob, pointer, git_tree_entry_id(entry)), "Datei")
+        try gitCheck(git_blob_lookup(&blob, pointer, git_tree_entry_id(entry)), String(localized: "Datei"))
         defer { git_blob_free(blob) }
         guard let raw = git_blob_rawcontent(blob) else { return Data() }
         return Data(bytes: raw, count: Int(git_blob_rawsize(blob)))
@@ -361,7 +361,7 @@ extension GitRepository {
     /// Stellt eine Datei im Stand eines Commits im Arbeitsverzeichnis wieder her.
     func restoreFile(path: String, from sha: String) throws {
         guard let data = try fileContent(path: path, at: sha) else {
-            throw GitError(.notFound, "Die Datei existiert in diesem Commit nicht.")
+            throw GitError(.notFound, String(localized: "Die Datei existiert in diesem Commit nicht."))
         }
         let url = workingDirectory.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -372,13 +372,13 @@ extension GitRepository {
 
     func apply(patch: String, toIndex: Bool) throws {
         var diffOut: OpaquePointer?
-        try gitCheck(git_diff_from_buffer(&diffOut, patch, patch.utf8.count), "Patch lesen")
-        guard let diff = diffOut else { throw GitError("Patch ist leer.") }
+        try gitCheck(git_diff_from_buffer(&diffOut, patch, patch.utf8.count), String(localized: "Patch lesen"))
+        guard let diff = diffOut else { throw GitError(String(localized: "Patch ist leer.")) }
         defer { git_diff_free(diff) }
         var options = git_apply_options()
         try gitCheck(git_apply_options_init(&options, UInt32(GIT_APPLY_OPTIONS_VERSION)), "Patch")
         let location = toIndex ? GIT_APPLY_LOCATION_INDEX : GIT_APPLY_LOCATION_WORKDIR
-        try gitCheck(git_apply(pointer, diff, location, &options), "Patch anwenden")
+        try gitCheck(git_apply(pointer, diff, location, &options), String(localized: "Patch anwenden"))
     }
 
     // MARK: - Konflikte
@@ -455,12 +455,12 @@ extension GitRepository {
         let targets = submodules().filter { name == nil || $0.name == name }
         for info in targets {
             var submoduleOut: OpaquePointer?
-            try gitCheck(git_submodule_lookup(&submoduleOut, pointer, info.name), "Submodul \(info.name)")
+            try gitCheck(git_submodule_lookup(&submoduleOut, pointer, info.name), String(localized: "Submodul \(info.name)"))
             guard let submodule = submoduleOut else { continue }
             defer { git_submodule_free(submodule) }
 
             var options = git_submodule_update_options()
-            try gitCheck(git_submodule_update_options_init(&options, UInt32(GIT_SUBMODULE_UPDATE_OPTIONS_VERSION)), "Submodul")
+            try gitCheck(git_submodule_update_options_init(&options, UInt32(GIT_SUBMODULE_UPDATE_OPTIONS_VERSION)), String(localized: "Submodul"))
             options.checkout_opts.checkout_strategy = UInt32(GIT_CHECKOUT_SAFE.rawValue)
             options.allow_fetch = 1
             configureRemoteCallbacks(&options.fetch_opts.callbacks, session: session)
@@ -469,7 +469,7 @@ extension GitRepository {
             let result = withExtendedLifetime(session) {
                 git_submodule_update(submodule, 1, &options)
             }
-            if result < 0 { throw session.error(for: result, context: "Submodul \(info.name)") }
+            if result < 0 { throw session.error(for: result, context: String(localized: "Submodul \(info.name)")) }
 
             if recursive {
                 let nested = workingDirectory.appendingPathComponent(info.path)
@@ -485,7 +485,7 @@ extension GitRepository {
             var submoduleOut: OpaquePointer?
             guard git_submodule_lookup(&submoduleOut, pointer, info.name) == 0, let submodule = submoduleOut else { continue }
             defer { git_submodule_free(submodule) }
-            try gitCheck(git_submodule_sync(submodule), "Submodul synchronisieren")
+            try gitCheck(git_submodule_sync(submodule), String(localized: "Submodul synchronisieren"))
         }
     }
 }

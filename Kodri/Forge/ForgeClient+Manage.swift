@@ -117,7 +117,7 @@ extension ForgeClient {
         case .bitbucket:
             try await send("\(bitbucketPull)/\(pull.number)/comments/\(thread.id)/resolve", method: resolved ? "POST" : "DELETE")
         case .github:
-            guard let id = thread.nodeID else { throw GitError("Diese Unterhaltung lässt sich nicht abschließen.") }
+            guard let id = thread.nodeID else { throw GitError(String(localized: "Diese Unterhaltung lässt sich nicht abschließen.")) }
             let name = resolved ? "resolveReviewThread" : "unresolveReviewThread"
             let answer = try await sendObject("graphql", method: "POST", json: [
                 "query": "mutation($id: ID!) { \(name)(input: { threadId: $id }) { thread { id } } }", "variables": ["id": id],
@@ -126,7 +126,7 @@ extension ForgeClient {
         case .gitlab:
             try await send("\(base)/merge_requests/\(pull.number)/discussions/\(thread.id)", method: "PUT", json: ["resolved": resolved])
         case .gitea:
-            throw GitError("Dieser Server kann das nicht.")
+            throw GitError(String(localized: "Dieser Server kann das nicht."))
         }
     }
 
@@ -134,13 +134,13 @@ extension ForgeClient {
 
     /// Schreibt den Vorschlag als Commit in den Branch des Pull Requests.
     func apply(_ suggestion: Suggestion, thread: ReviewThread, expected: String?, pull: ForgePullRequest) async throws {
-        guard let line = thread.line, !thread.isOld else { throw GitError("Die Stelle gibt es im aktuellen Stand nicht mehr.") }
+        guard let line = thread.line, !thread.isOld else { throw GitError(String(localized: "Die Stelle gibt es im aktuellen Stand nicht mehr.")) }
         let message = "Apply suggestion from code review"
         func encoded(_ text: String, slashes: Bool) -> String {
             text.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: slashes ? "-._~/" : "-._~"))) ?? text
         }
         func change(_ data: Data) throws -> String {
-            guard let text = String(data: data, encoding: .utf8) else { throw GitError("Die Datei ist kein Text.") }
+            guard let text = String(data: data, encoding: .utf8) else { throw GitError(String(localized: "Die Datei ist kein Text.")) }
             return try suggestion.apply(to: text, first: thread.startLine ?? line, last: line, expected: expected)
         }
         let branch = encoded(pull.sourceBranch, slashes: false)
@@ -155,7 +155,7 @@ extension ForgeClient {
         } else {
             let path = "\(base)/contents/\(encoded(thread.path, slashes: true))"
             let file = try await object("\(path)?ref=\(branch)")
-            guard let data = Data(base64Encoded: file.string("content"), options: .ignoreUnknownCharacters) else { throw GitError("Die Datei konnte nicht gelesen werden.") }
+            guard let data = Data(base64Encoded: file.string("content"), options: .ignoreUnknownCharacters) else { throw GitError(String(localized: "Die Datei konnte nicht gelesen werden.")) }
             let text = try change(data)
             try await send(path, method: "PUT", json: ["message": message, "content": Data(text.utf8).base64EncodedString(),
                                                        "sha": file.string("sha"), "branch": pull.sourceBranch])

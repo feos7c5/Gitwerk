@@ -46,7 +46,7 @@ struct CommitComposerView: View {
     }
 
     private var suggestTitle: String {
-        isSuggesting ? "Wird auf dem Gerät erstellt …" : "Nachricht vorschlagen lassen"
+        isSuggesting ? String(localized: "Wird auf dem Gerät erstellt …") : String(localized: "Nachricht vorschlagen lassen")
     }
 
     /// Beim ersten Commit fehlen Name/E-Mail noch – direkt hier eintragen statt in die Einstellungen zu schicken.
@@ -158,7 +158,7 @@ struct CommitComposerView: View {
 
     private func withToolbar(_ content: some View) -> some View {
         content
-            .navigationTitle(amend ? "Commit ändern" : "Commit")
+            .navigationTitle(amend ? String(localized: "Commit ändern") : "Commit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -192,7 +192,7 @@ struct CommitComposerView: View {
             summary = parts.first ?? ""
             details = parts.dropFirst().joined(separator: "\n\n")
         } else if summary.isEmpty && model.head.state == .merge {
-            summary = "Merge-Konflikte gelöst"
+            summary = String(localized: "Merge-Konflikte gelöst")
         }
         summaryFocused = true
     }
@@ -202,7 +202,7 @@ struct CommitComposerView: View {
         defer { isSuggesting = false }
         let diffs = await model.diffsForCommit(includeUnstaged: stageAll || model.staged.isEmpty)
         guard !diffs.isEmpty else {
-            model.show(message: "Keine Änderungen gefunden.")
+            model.show(message: String(localized: "Keine Änderungen gefunden."))
             return
         }
         do {

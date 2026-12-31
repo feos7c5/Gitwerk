@@ -80,9 +80,9 @@ extension GitRepository {
 
     private func conflicts(_ ours: OpaquePointer, _ theirs: OpaquePointer) throws -> [String] {
         var options = git_merge_options()
-        try gitCheck(git_merge_options_init(&options, UInt32(GIT_MERGE_OPTIONS_VERSION)), "Merge prüfen")
+        try gitCheck(git_merge_options_init(&options, UInt32(GIT_MERGE_OPTIONS_VERSION)), String(localized: "Merge prüfen"))
         var indexOut: OpaquePointer?
-        try gitCheck(git_merge_commits(&indexOut, pointer, ours, theirs, &options), "Merge prüfen")
+        try gitCheck(git_merge_commits(&indexOut, pointer, ours, theirs, &options), String(localized: "Merge prüfen"))
         guard let index = indexOut else { return [] }
         defer { git_index_free(index) }
         guard git_index_has_conflicts(index) == 1 else { return [] }
@@ -102,7 +102,7 @@ extension GitRepository {
     /// Commits aus `reference`, die HEAD noch nicht hat – neueste zuerst.
     func commits(of reference: String, limit: Int = 200) throws -> [CommitInfo] {
         try walk(limit: limit) { walker in
-            try gitCheck(git_revwalk_push_ref(walker, reference), "Verlauf")
+            try gitCheck(git_revwalk_push_ref(walker, reference), String(localized: "Verlauf"))
             if !isHeadUnborn { _ = git_revwalk_hide_head(walker) }
         }
     }
@@ -111,14 +111,14 @@ extension GitRepository {
     func commits(sinceTag tag: String?, limit: Int = 500) throws -> [CommitInfo] {
         guard !isHeadUnborn else { return [] }
         return try walk(limit: limit) { walker in
-            try gitCheck(git_revwalk_push_head(walker), "Verlauf")
+            try gitCheck(git_revwalk_push_head(walker), String(localized: "Verlauf"))
             if let tag { _ = git_revwalk_hide_ref(walker, "refs/tags/\(tag)") }
         }
     }
 
     private func walk(limit: Int, _ configure: (OpaquePointer) throws -> Void) throws -> [CommitInfo] {
         var walkerOut: OpaquePointer?
-        try gitCheck(git_revwalk_new(&walkerOut, pointer), "Verlauf")
+        try gitCheck(git_revwalk_new(&walkerOut, pointer), String(localized: "Verlauf"))
         guard let walker = walkerOut else { return [] }
         defer { git_revwalk_free(walker) }
         git_revwalk_sorting(walker, UInt32(GIT_SORT_TOPOLOGICAL.rawValue) | UInt32(GIT_SORT_TIME.rawValue))
@@ -156,7 +156,7 @@ extension GitRepository {
         guard !entries.isEmpty else { return false }
 
         var indexOut: OpaquePointer?
-        try gitCheck(git_index_new(&indexOut), "Sicherung")
+        try gitCheck(git_index_new(&indexOut), String(localized: "Sicherung"))
         guard let index = indexOut else { return false }
         defer { git_index_free(index) }
 
@@ -164,9 +164,9 @@ extension GitRepository {
         defer { if let head { git_commit_free(head) } }
         if let head {
             var headTree: OpaquePointer?
-            try gitCheck(git_commit_tree(&headTree, head), "Sicherung")
+            try gitCheck(git_commit_tree(&headTree, head), String(localized: "Sicherung"))
             defer { git_tree_free(headTree) }
-            try gitCheck(git_index_read_tree(index, headTree), "Sicherung")
+            try gitCheck(git_index_read_tree(index, headTree), String(localized: "Sicherung"))
         }
 
         let fm = FileManager.default
@@ -193,27 +193,27 @@ extension GitRepository {
         }
 
         var treeID = git_oid()
-        try gitCheck(git_index_write_tree_to(&treeID, index, pointer), "Sicherung")
+        try gitCheck(git_index_write_tree_to(&treeID, index, pointer), String(localized: "Sicherung"))
         // Nichts Neues seit der letzten Sicherung?
         if let last = snapshots().first, let commit = try? lookupCommit(last.sha) {
             defer { git_commit_free(commit) }
             if let known = git_commit_tree_id(commit), git_oid_cmp(known, &treeID) == 0 { return false }
         }
         var treeOut: OpaquePointer?
-        try gitCheck(git_tree_lookup(&treeOut, pointer, &treeID), "Sicherung")
+        try gitCheck(git_tree_lookup(&treeOut, pointer, &treeID), String(localized: "Sicherung"))
         defer { git_tree_free(treeOut) }
 
         var signature: UnsafeMutablePointer<git_signature>?
-        try gitCheck(git_signature_now(&signature, "Kodri", "sicherung@kodri.local"), "Sicherung")
+        try gitCheck(git_signature_now(&signature, "Kodri", "sicherung@kodri.local"), String(localized: "Sicherung"))
         defer { git_signature_free(signature) }
         var commitID = git_oid()
         var parents: [OpaquePointer?] = head.map { [$0] } ?? []
         let count = parents.count
-        try gitCheck(git_commit_create(&commitID, pointer, nil, signature, signature, "UTF-8", reason, treeOut, count, &parents), "Sicherung")
+        try gitCheck(git_commit_create(&commitID, pointer, nil, signature, signature, "UTF-8", reason, treeOut, count, &parents), String(localized: "Sicherung"))
 
         let name = Self.snapshotPrefix + String(Int(Date().timeIntervalSince1970 * 1000))
         var reference: OpaquePointer?
-        try gitCheck(git_reference_create(&reference, pointer, name, &commitID, 1, nil), "Sicherung")
+        try gitCheck(git_reference_create(&reference, pointer, name, &commitID, 1, nil), String(localized: "Sicherung"))
         git_reference_free(reference)
         for old in snapshots().dropFirst(Self.maxSnapshots) { deleteSnapshot(old) }
         return true
@@ -248,16 +248,16 @@ extension GitRepository {
     /// Holt Dateien aus einer Sicherung zurück. Der jetzige Stand wird vorher selbst gesichert.
     func restoreSnapshot(_ snapshot: SnapshotInfo, paths: [String]) throws {
         guard !paths.isEmpty else { return }
-        try createSnapshot(reason: "Vor dem Wiederherstellen")
+        try createSnapshot(reason: String(localized: "Vor dem Wiederherstellen"))
         let commit = try lookupCommit(snapshot.sha)
         defer { git_commit_free(commit) }
         var options = git_checkout_options()
-        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), "Wiederherstellen")
+        try gitCheck(git_checkout_options_init(&options, UInt32(GIT_CHECKOUT_OPTIONS_VERSION)), String(localized: "Wiederherstellen"))
         options.checkout_strategy = UInt32(GIT_CHECKOUT_FORCE.rawValue) | UInt32(GIT_CHECKOUT_DONT_UPDATE_INDEX.rawValue)
             | UInt32(GIT_CHECKOUT_DISABLE_PATHSPEC_MATCH.rawValue)
         try withGitStrArray(paths) { spec in
             options.paths = spec
-            try gitCheck(git_checkout_tree(pointer, commit, &options), "Wiederherstellen")
+            try gitCheck(git_checkout_tree(pointer, commit, &options), String(localized: "Wiederherstellen"))
         }
     }
 }

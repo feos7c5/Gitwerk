@@ -7,7 +7,7 @@ enum MarkdownHTML {
         let usesMermaid = body.contains("class=\"mermaid\"")
         return """
         <!doctype html>
-        <html lang="de"><head><meta charset="utf-8">
+        <html lang="\(Bundle.main.preferredLocalizations.first ?? "en")"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>\(escape(title))</title>
         <style>\(css)</style>

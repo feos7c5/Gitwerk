@@ -104,7 +104,7 @@ struct ConflictsView: View {
         switch segment {
         case .text(_, let lines):
             let count = lines.count
-            Text(count == 1 ? "1 Zeile ohne Konflikt" : "\(count) Zeilen ohne Konflikt")
+            Text(count == 1 ? String(localized: "1 Zeile ohne Konflikt") : String(localized: "\(count) Zeilen ohne Konflikt"))
                 .font(.rowMeta)
                 .foregroundStyle(.tertiary)
         case .conflict(let id, let ours, let base, let theirs, _, _):
@@ -168,9 +168,9 @@ struct ConflictsView: View {
         let count = resolvedFiles.count
         if count == 0 {
             let open = files.reduce(0) { $0 + openCount($1) }
-            return open == 1 ? "1 Stelle offen" : "\(open) Stellen offen"
+            return open == 1 ? String(localized: "1 Stelle offen") : String(localized: "\(open) Stellen offen")
         }
-        return count == 1 ? "1 Datei als gelöst markieren" : "\(count) Dateien als gelöst markieren"
+        return count == 1 ? String(localized: "1 Datei als gelöst markieren") : String(localized: "\(count) Dateien als gelöst markieren")
     }
 
     // MARK: Zustand
@@ -221,11 +221,11 @@ struct ConflictsView: View {
         switch file.content {
         case .text(let segments):
             let total = segments.compactMap(\.conflictID).count
-            if total == 0 { return "Bereit" }
+            if total == 0 { return String(localized: "Bereit") }
             let done = total - openCount(file)
-            return "\(done) von \(total) gelöst"
+            return String(localized: "\(done) von \(total) gelöst")
         case .whole:
-            return wholePicks[file.path] == nil ? "Fassung wählen" : "Gewählt"
+            return wholePicks[file.path] == nil ? String(localized: "Fassung wählen") : String(localized: "Gewählt")
         }
     }
 
@@ -336,7 +336,7 @@ struct ConflictFile: Identifiable {
         let fileURL = model.url.appendingPathComponent(path)
         let versions = await model.conflictVersions(path: path)
         let isImage = imageExtensions.contains((path as NSString).pathExtension.lowercased())
-        let mergingFrom = "Eingehend"
+        let mergingFrom = String(localized: "Eingehend")
 
         // Gelöscht auf einer Seite, Bild oder Binärdatei: als Ganzes wählen.
         if let versions, versions.isConflicted,
@@ -394,7 +394,7 @@ private struct ConflictPairView: View {
         VStack(alignment: .leading, spacing: 10) {
             cards
             if let suggestion {
-                card(.suggestion, title: "Vorschlag", lines: suggestion, color: Theme.added)
+                card(.suggestion, title: String(localized: "Vorschlag"), lines: suggestion, color: Theme.added)
             }
             footer
         }
@@ -437,9 +437,9 @@ private struct ConflictPairView: View {
 
     private var hint: String {
         switch picked {
-        case []: "Tippe auf die Fassung, die bleiben soll – oder auf beide."
-        case [.ours, .theirs], [.theirs, .ours]: "Beide bleiben, in dieser Reihenfolge."
-        default: "Übernommen."
+        case []: String(localized: "Tippe auf die Fassung, die bleiben soll – oder auf beide.")
+        case [.ours, .theirs], [.theirs, .ours]: String(localized: "Beide bleiben, in dieser Reihenfolge.")
+        default: String(localized: "Übernommen.")
         }
     }
 
@@ -486,7 +486,7 @@ private struct ConflictPairView: View {
             .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title): \(isPicked ? "übernommen" : "nicht übernommen")")
+        .accessibilityLabel("\(title): \(isPicked ? String(localized: "übernommen") : String(localized: "nicht übernommen"))")
     }
 }
 
@@ -558,7 +558,7 @@ private struct WholeFilePicker: View {
     }
 
     private func detail(_ data: Data?) -> String {
-        guard let data else { return "Gelöscht – Datei entfernen" }
+        guard let data else { return String(localized: "Gelöscht – Datei entfernen") }
         let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
         if isImage, let image = UIImage(data: data) {
             return "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale)) · \(size)"

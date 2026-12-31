@@ -33,7 +33,7 @@ struct ReviewComposer: View {
                     .scrollContentBackground(.hidden)
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text(isReply ? "Antwort" : "Kommentar")
+                            Text(isReply ? String(localized: "Antwort") : String(localized: "Kommentar"))
                                 .foregroundStyle(.tertiary)
                                 .padding(.top, 8)
                                 .padding(.leading, 5)
@@ -59,7 +59,7 @@ struct ReviewComposer: View {
                     if isSending {
                         ProgressView()
                     } else {
-                        Button(isReply ? "Senden" : "Merken") { Task { await finish() } }.disabled(trimmed.isEmpty)
+                        Button(isReply ? String(localized: "Senden") : String(localized: "Merken")) { Task { await finish() } }.disabled(trimmed.isEmpty)
                     }
                 }
             }
@@ -131,7 +131,7 @@ struct SubmitReviewView: View {
                     if session.isOwn { Text("Deinen eigenen Pull Request kannst du nur kommentieren.") }
                 }
                 Section {
-                    TextField(verdict == .requestChanges ? "Was soll geändert werden?" : "Zusammenfassung (optional)",
+                    TextField(verdict == .requestChanges ? String(localized: "Was soll geändert werden?") : String(localized: "Zusammenfassung (optional)"),
                               text: $summary, axis: .vertical)
                         .lineLimit(3...10)
                 }
@@ -172,7 +172,7 @@ struct SubmitReviewView: View {
             onDone()
         } catch {
             // Entwürfe bleiben gespeichert, man kann es später noch einmal versuchen.
-            self.error = error.localizedDescription + " Deine Kommentare bleiben gespeichert."
+            self.error = error.localizedDescription + String(localized: " Deine Kommentare bleiben gespeichert.")
         }
     }
 }

@@ -153,7 +153,7 @@ struct FileEditorView: View {
                 Button {
                     withAnimation { showPreview.toggle() }
                 } label: {
-                    Label(showPreview ? "Bearbeiten" : "Vorschau", systemImage: showPreview ? "pencil" : "eye")
+                    Label(showPreview ? String(localized: "Bearbeiten") : String(localized: "Vorschau"), systemImage: showPreview ? "pencil" : "eye")
                 }
             }
             moreMenu
@@ -288,7 +288,7 @@ struct FileEditorView: View {
         diffMode = staged ? .staged : .unstaged
         diffToShow = await model.diff(for: current, staged: staged)
         if diffToShow == nil {
-            model.show(message: "Keine Unterschiede.")
+            model.show(message: String(localized: "Keine Unterschiede."))
         }
     }
 }

@@ -130,7 +130,7 @@ final class RepositoryStore {
         if repositories.isEmpty { await refresh() }
         let targets = repositories.filter { $0.remoteURL != nil }
         guard !targets.isEmpty else { return }
-        let live = LiveActivityHandle(operation: "Fetch", repository: "Alle Repositories",
+        let live = LiveActivityHandle(operation: "Fetch", repository: String(localized: "Alle Repositories"),
                                       symbol: LiveActivityHandle.symbol(for: "Fetch"))
         var failures: [String] = []
         for (index, target) in targets.enumerated() {
@@ -146,8 +146,8 @@ final class RepositoryStore {
                 failures.append(target.name)
             }
         }
-        live.finish(message: failures.isEmpty ? "\(targets.count) Repositories aktualisiert."
-                                               : "Fehler bei: " + failures.joined(separator: ", "),
+        live.finish(message: failures.isEmpty ? String(localized: "\(targets.count) Repositories aktualisiert.")
+                                               : String(localized: "Fehler bei: ") + failures.joined(separator: ", "),
                     isError: !failures.isEmpty)
         await refresh()
     }
@@ -204,11 +204,11 @@ final class RepositoryStore {
         let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "/", with: "-")
         guard !cleaned.isEmpty, cleaned != ".", cleaned != ".." else {
-            throw GitError("Bitte einen gültigen Namen eingeben.")
+            throw GitError(String(localized: "Bitte einen gültigen Namen eingeben."))
         }
         let url = rootURL.appendingPathComponent(cleaned, isDirectory: true)
         if FileManager.default.fileExists(atPath: url.path) {
-            throw GitError("Ein Ordner „\(cleaned)“ existiert bereits.")
+            throw GitError(String(localized: "Ein Ordner „\(cleaned)“ existiert bereits."))
         }
         return url
     }
@@ -221,13 +221,13 @@ final class RepositoryStore {
         case .folder(let parent):
             let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
             guard !cleaned.isEmpty, cleaned != ".", cleaned != ".." else {
-                throw GitError("Bitte einen gültigen Namen eingeben.")
+                throw GitError(String(localized: "Bitte einen gültigen Namen eingeben."))
             }
             let url = parent.appendingPathComponent(cleaned, isDirectory: true)
             let started = parent.startAccessingSecurityScopedResource()
             defer { if started { parent.stopAccessingSecurityScopedResource() } }
             if FileManager.default.fileExists(atPath: url.path) {
-                throw GitError("In „\(parent.lastPathComponent)“ gibt es schon einen Ordner „\(cleaned)“.")
+                throw GitError(String(localized: "In „\(parent.lastPathComponent)“ gibt es schon einen Ordner „\(cleaned)“."))
             }
             return url
         }
@@ -239,7 +239,7 @@ final class RepositoryStore {
         let lower = trimmedURL.lowercased()
         guard lower.hasPrefix("https://") || lower.hasPrefix("http://") || SSHURL.isSSH(trimmedURL)
                 || LocalRemoteAccess.isLocal(trimmedURL) else {
-            throw GitError("Bitte eine HTTPS- oder SSH-Adresse angeben (z. B. https://codeberg.org/nutzer/projekt.git oder git@github.com:nutzer/projekt.git).")
+            throw GitError(String(localized: "Bitte eine HTTPS- oder SSH-Adresse angeben (z. B. https://codeberg.org/nutzer/projekt.git oder git@github.com:nutzer/projekt.git)."))
         }
         // git@-Adresse, aber ein Konto für den Server ist verbunden: über HTTPS mit dem Token laden.
         let sourceURL = SSHURL.preferredURL(for: trimmedURL, preferAccount: true)
@@ -249,8 +249,8 @@ final class RepositoryStore {
         defer { cloneJob = nil }
 
         let token = job.token
-        let live = LiveActivityHandle(operation: "Klonen", repository: destination.lastPathComponent,
-                                      symbol: LiveActivityHandle.symbol(for: "Klonen"))
+        let live = LiveActivityHandle(operation: String(localized: "Klonen"), repository: destination.lastPathComponent,
+                                      symbol: "square.and.arrow.down.fill")
         let session = RemoteSession(
             credentialProvider: { CredentialStore.credential(forRemoteURL: $0) },
             progressHandler: { stats in
@@ -279,7 +279,7 @@ final class RepositoryStore {
             live.finish(message: error.localizedDescription, isError: true)
             throw error
         }
-        live.finish(message: "\(destination.lastPathComponent) ist bereit.", isError: false)
+        live.finish(message: String(localized: "\(destination.lastPathComponent) ist bereit."), isError: false)
         await refresh()
         return destination
     }
@@ -325,7 +325,7 @@ final class RepositoryStore {
                     try GitRepository.create(at: folder, initialBranch: branch.isEmpty ? "main" : branch)
                 }
                 guard GitRepository.isRepository(folder) else {
-                    throw GitError("In „\(folder.lastPathComponent)“ wurde kein Git-Projekt gefunden.")
+                    throw GitError(String(localized: "In „\(folder.lastPathComponent)“ wurde kein Git-Projekt gefunden."))
                 }
                 try LinkedRepositories.add(folder)
             }
@@ -358,7 +358,7 @@ final class RepositoryStore {
 
     func rename(_ summary: RepositorySummary, to newName: String) async throws {
         guard !summary.isLinked else {
-            throw GitError("Projekte in eigenen Ordnern bitte in der Dateien-App bzw. im Finder umbenennen.")
+            throw GitError(String(localized: "Projekte in eigenen Ordnern bitte in der Dateien-App bzw. im Finder umbenennen."))
         }
         let destination = try uniqueURL(for: newName)
         try FileManager.default.moveItem(at: summary.url, to: destination)

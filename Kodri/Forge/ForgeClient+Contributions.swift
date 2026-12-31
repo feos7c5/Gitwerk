@@ -28,7 +28,7 @@ extension ForgeClient {
             let query = "query { viewer { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }"
             let answer = try await sendObject("graphql", method: "POST", json: ["query": query])
             let weeks = answer.object("data").object("viewer").object("contributionsCollection").object("contributionCalendar").array("weeks")
-            guard !weeks.isEmpty else { throw GitError("Unerwartete Antwort vom Server.") }
+            guard !weeks.isEmpty else { throw GitError(String(localized: "Unerwartete Antwort vom Server.")) }
             for entry in weeks.flatMap({ $0.array("contributionDays") }) {
                 let parts = entry.string("date").split(separator: "-").compactMap { Int($0) }
                 guard parts.count == 3,
@@ -38,7 +38,7 @@ extension ForgeClient {
             }
         case .bitbucket:
             // Bitbucket nennt keine Beiträge; gezählt werden die Commits auf dem Gerät.
-            throw GitError("Nicht unterstützt.")
+            throw GitError(String(localized: "Nicht unterstützt."))
         case .gitea:
             let name = try await currentUser()
             for entry in try await list("users/\(name)/heatmap") {

@@ -125,33 +125,33 @@ enum CIWatcher {
                         var detail: String = overall.label
                         if !running.isEmpty {
                             let runningText: String = running.prefix(2).joined(separator: ", ")
-                            detail = "\(status.finishedCount)/\(total) fertig · " + runningText
+                            detail = String(localized: "\(status.finishedCount)/\(total) fertig · ") + runningText
                         }
                         let progress: Double = Double(status.finishedCount) / Double(total)
                         live.update(detail: detail, progress: progress)
                         if overall.isFinished {
                             let failed: [String] = status.checks.filter { $0.status == .failure }.map(\.name)
-                            var finalMessage: String = "Alle \(total) Prüfungen erfolgreich"
+                            var finalMessage: String = String(localized: "Alle \(total) Prüfungen erfolgreich")
                             if !failed.isEmpty {
                                 let failedText: String = failed.prefix(3).joined(separator: ", ")
-                                finalMessage = "Fehlgeschlagen: " + failedText
+                                finalMessage = String(localized: "Fehlgeschlagen: ") + failedText
                             }
                             live.finish(message: finalMessage, isError: overall == .failure)
-                            Notifier.post(title: overall == .failure ? "Build fehlgeschlagen" : "Build erfolgreich", subtitle: repositoryName,
+                            Notifier.post(title: overall == .failure ? String(localized: "Build fehlgeschlagen") : String(localized: "Build erfolgreich"), subtitle: repositoryName,
                                           body: finalMessage, info: ["link": ProjectNotifications.link(repositoryName, tab: "ci")],
                                           identifier: "\(repositoryName)-build")
                             tasks[sha] = nil
                             return
                         }
                     } else {
-                        live.update(detail: "Warte auf Start der Pipeline …", progress: nil)
+                        live.update(detail: String(localized: "Warte auf Start der Pipeline …"), progress: nil)
                     }
                 } catch {
                     lastError = error.localizedDescription
                 }
                 try? await Task.sleep(for: .seconds(15))
             }
-            live.finish(message: lastError ?? "Beobachtung beendet", isError: lastError != nil)
+            live.finish(message: lastError ?? String(localized: "Beobachtung beendet"), isError: lastError != nil)
             tasks[sha] = nil
         }
     }

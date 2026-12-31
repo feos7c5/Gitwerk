@@ -140,11 +140,11 @@ struct TimeTravelView: View {
                     .font(.rowDetail.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer()
-                stepButton("Vorherige Version", symbol: "backward.fill", isDisabled: index == 0) { position = Double(index - 1) }
-                stepButton(isPlaying ? "Pause" : "Abspielen", symbol: isPlaying ? "pause.fill" : "play.fill") {
+                stepButton(String(localized: "Vorherige Version"), symbol: "backward.fill", isDisabled: index == 0) { position = Double(index - 1) }
+                stepButton(isPlaying ? String(localized: "Pause") : String(localized: "Abspielen"), symbol: isPlaying ? "pause.fill" : "play.fill") {
                     isPlaying.toggle()
                 }
-                stepButton("Nächste Version", symbol: "forward.fill", isDisabled: isNewest) { position = Double(index + 1) }
+                stepButton(String(localized: "Nächste Version"), symbol: "forward.fill", isDisabled: isNewest) { position = Double(index + 1) }
             }
         }
         .padding(.horizontal)

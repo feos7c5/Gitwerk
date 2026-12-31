@@ -6,9 +6,9 @@ enum RepositorySection: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .files: "Dateien"
-        case .changes: "Änderungen"
-        case .history: "Verlauf"
+        case .files: String(localized: "Dateien")
+        case .changes: String(localized: "Änderungen")
+        case .history: String(localized: "Verlauf")
         case .branches: "Branches"
         case .team: "Team"
         }
@@ -251,8 +251,8 @@ struct RepositoryView: View {
     }
 
     private func accountRequestMessage(_ request: RepositoryModel.AccountRequest) -> String {
-        let host = request.host ?? "diesen Server"
-        return "Für \(host) ist kein gültiges Konto verbunden."
+        let host = request.host ?? String(localized: "diesen Server")
+        return String(localized: "Für \(host) ist kein gültiges Konto verbunden.")
     }
 
     private var secretWarningBinding: Binding<RepositoryModel.SecretWarning?> {
@@ -392,13 +392,13 @@ struct RepositoryView: View {
     /// Überschrift im Menü: wohin synchronisiert wird und wann zuletzt geprüft wurde.
     private var syncHeader: String {
         guard let name = model.syncTarget, let remote = model.remotes.first(where: { $0.name == name }) else {
-            return "Synchronisieren"
+            return String(localized: "Synchronisieren")
         }
         let title = SyncTargetInfo(remoteURL: remote.url).title
         let path = model.url.appendingPathComponent(".git/FETCH_HEAD").path
         let attributes = try? FileManager.default.attributesOfItem(atPath: path)
         guard let date = attributes?[.modificationDate] as? Date else { return title }
-        return "\(title) · geprüft \(date.relativeDescription)"
+        return String(localized: "\(title) · geprüft \(date.relativeDescription)")
     }
 
     @ToolbarContentBuilder

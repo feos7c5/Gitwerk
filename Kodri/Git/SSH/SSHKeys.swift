@@ -135,7 +135,7 @@ struct SSHKeyRecord: Codable, Sendable, Equatable, Identifiable {
         case .rsa:
             return NIOSSHPrivateKey(custom: try KodriRSAPrivateKey(pkcs1: rawPrivateKey))
         case .secureEnclave:
-            return NIOSSHPrivateKey(secureEnclaveP256Key: try secureEnclaveKey(reason: "Anmeldung beim Git-Server"))
+            return NIOSSHPrivateKey(secureEnclaveP256Key: try secureEnclaveKey(reason: String(localized: "Anmeldung beim Git-Server")))
         }
     }
 
@@ -250,7 +250,7 @@ enum SSHKeyStore {
             guard SecureEnclave.isAvailable,
                   let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
                                                                [.privateKeyUsage, .userPresence], &error) else {
-                throw GitError("Der Sicherheitschip ist auf diesem Gerät nicht verfügbar.")
+                throw GitError(String(localized: "Der Sicherheitschip ist auf diesem Gerät nicht verfügbar."))
             }
             raw = try SecureEnclave.P256.Signing.PrivateKey(compactRepresentable: false, accessControl: access).dataRepresentation
         case .rsa:
@@ -261,7 +261,7 @@ enum SSHKeyStore {
             var error: Unmanaged<CFError>?
             guard let key = SecKeyCreateRandomKey(attributes as CFDictionary, &error),
                   let data = SecKeyCopyExternalRepresentation(key, &error) as Data? else {
-                throw GitError("RSA-Schlüssel konnte nicht erzeugt werden.")
+                throw GitError(String(localized: "RSA-Schlüssel konnte nicht erzeugt werden."))
             }
             raw = data
         }
@@ -287,7 +287,7 @@ struct SSHBinaryReader {
     init(_ data: Data) { self.data = Data(data) }
 
     mutating func readBytes(_ count: Int) throws -> Data {
-        guard count >= 0, offset + count <= data.count else { throw GitError("Schlüssel ist unvollständig.") }
+        guard count >= 0, offset + count <= data.count else { throw GitError(String(localized: "Schlüssel ist unvollständig.")) }
         let start = data.startIndex + offset
         offset += count
         return data.subdata(in: start..<(start + count))

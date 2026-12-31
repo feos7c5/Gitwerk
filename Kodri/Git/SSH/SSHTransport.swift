@@ -18,19 +18,19 @@ enum SSHTransportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noKey:
-            "Für diese git@-Adresse fehlt ein SSH-Schlüssel. Einfacher: Konto unter Einstellungen → Konten verbinden – dann lädt Kodri über HTTPS. Alternativ einen SSH-Schlüssel erzeugen und beim Server hinterlegen."
+            String(localized: "Für diese git@-Adresse fehlt ein SSH-Schlüssel. Einfacher: Konto unter Einstellungen → Konten verbinden – dann lädt Kodri über HTTPS. Alternativ einen SSH-Schlüssel erzeugen und beim Server hinterlegen.")
         case .authenticationFailed(let host):
-            "SSH-Anmeldung bei \(host) abgelehnt. Ist der öffentliche Schlüssel beim Server hinterlegt?"
+            String(localized: "SSH-Anmeldung bei \(host) abgelehnt. Ist der öffentliche Schlüssel beim Server hinterlegt?")
         case .hostKeyMismatch(let host):
-            "Der Host-Schlüssel von \(host) hat sich geändert. Falls das erwartet ist, den Eintrag unter Einstellungen → Konten → SSH-Schlüssel → Bekannte Hosts löschen."
+            String(localized: "Der Host-Schlüssel von \(host) hat sich geändert. Falls das erwartet ist, den Eintrag unter Einstellungen → Konten → SSH-Schlüssel → Bekannte Hosts löschen.")
         case .timeout:
-            "Zeitüberschreitung bei der SSH-Verbindung."
+            String(localized: "Zeitüberschreitung bei der SSH-Verbindung.")
         case .remote(let message):
-            message.isEmpty ? "Der Server hat die Anfrage abgelehnt." : message.trimmingCharacters(in: .whitespacesAndNewlines)
+            message.isEmpty ? String(localized: "Der Server hat die Anfrage abgelehnt.") : message.trimmingCharacters(in: .whitespacesAndNewlines)
         case .connection(let message):
-            "SSH-Verbindung fehlgeschlagen: \(message)"
+            String(localized: "SSH-Verbindung fehlgeschlagen: \(message)")
         case .invalidURL(let url):
-            "Ungültige SSH-Adresse: \(url)"
+            String(localized: "Ungültige SSH-Adresse: \(url)")
         }
     }
 }
@@ -242,7 +242,7 @@ final class SSHGitConnection: @unchecked Sendable {
                     let ssh = try channel.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
                     ssh.createChannel(promise) { childChannel, channelType in
                         guard channelType == .session else {
-                            return childChannel.eventLoop.makeFailedFuture(SSHTransportError.connection("Unerwarteter Kanaltyp"))
+                            return childChannel.eventLoop.makeFailedFuture(SSHTransportError.connection(String(localized: "Unerwarteter Kanaltyp")))
                         }
                         return childChannel.eventLoop.makeCompletedFuture {
                             try childChannel.pipeline.syncOperations.addHandler(GitExecHandler(buffer: buffer))
@@ -271,7 +271,7 @@ final class SSHGitConnection: @unchecked Sendable {
     }
 
     func write(_ bytes: UnsafeRawBufferPointer) throws {
-        guard let child else { throw SSHTransportError.connection("Kanal ist geschlossen") }
+        guard let child else { throw SSHTransportError.connection(String(localized: "Kanal ist geschlossen")) }
         var outgoing = child.allocator.buffer(capacity: bytes.count)
         outgoing.writeBytes(bytes)
         try child.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(outgoing))).wait()
@@ -381,9 +381,9 @@ private let subtransportAction: @convention(c) (
             stream.initialize(to: value)
             session.stream = stream
         case GIT_SERVICE_UPLOADPACK, GIT_SERVICE_RECEIVEPACK:
-            guard session.stream != nil else { throw SSHTransportError.connection("Kein offener Datenstrom") }
+            guard session.stream != nil else { throw SSHTransportError.connection(String(localized: "Kein offener Datenstrom")) }
         default:
-            throw SSHTransportError.connection("Unbekannte Aktion")
+            throw SSHTransportError.connection(String(localized: "Unbekannte Aktion"))
         }
         out.pointee = session.stream
         return 0
@@ -417,7 +417,7 @@ private let streamRead: @convention(c) (
     guard let stream, let buffer, let bytesRead, let subtransport = stream.pointee.subtransport else { return -1 }
     let session = SSHTransport.session(from: subtransport)
     guard let connection = session.connection else {
-        SSHTransport.setError(SSHTransportError.connection("Verbindung geschlossen"))
+        SSHTransport.setError(SSHTransportError.connection(String(localized: "Verbindung geschlossen")))
         return -1
     }
     do {
@@ -435,7 +435,7 @@ private let streamWrite: @convention(c) (
     guard let stream, let buffer, let subtransport = stream.pointee.subtransport else { return -1 }
     let session = SSHTransport.session(from: subtransport)
     guard let connection = session.connection else {
-        SSHTransport.setError(SSHTransportError.connection("Verbindung geschlossen"))
+        SSHTransport.setError(SSHTransportError.connection(String(localized: "Verbindung geschlossen")))
         return -1
     }
     do {

@@ -146,7 +146,7 @@ struct TeamView: View {
             .sheet(isPresented: $showStartBuild) {
                 if let client = team.client {
                     StartBuildView(client: client, projectName: model.name, preferredBranch: model.head.branchName) {
-                        model.show(message: "Build gestartet")
+                        model.show(message: String(localized: "Build gestartet"))
                     }
                 }
             }
@@ -202,7 +202,7 @@ struct TeamView: View {
     }
 
     private func emptyPullsText(_ forge: ForgeRepo) -> String {
-        team.pullFilter == .open ? "Keine offenen \(forge.kind.pullRequestName)s." : "Nichts gefunden."
+        team.pullFilter == .open ? String(localized: "Keine offenen \(forge.kind.pullRequestName)s.") : String(localized: "Nichts gefunden.")
     }
 
     // MARK: Issues
@@ -268,7 +268,7 @@ struct TeamView: View {
                 Section {
                     CIWatchButton(forge: forge, sha: head.id, repositoryName: model.name, isFinished: ci.overall?.isFinished ?? true)
                     if ci.overall == .failure {
-                        AIActionButton(title: "Mögliche Ursache erklären (KI)") {
+                        AIActionButton(title: String(localized: "Mögliche Ursache erklären (KI)")) {
                             let failed = ci.checks.filter { $0.status == .failure }.map(\.name)
                             let diffs = await model.diff(forCommit: head.id)
                             return try await AIAssistant.explainFailure(checkNames: failed, diffs: diffs)
@@ -430,7 +430,7 @@ struct CIWatchButton: View {
                 watching = true
             }
         } label: {
-            Label(watching ? "Live-Verfolgung beenden" : "Live verfolgen",
+            Label(watching ? String(localized: "Live-Verfolgung beenden") : String(localized: "Live verfolgen"),
                   systemImage: watching ? "stop.circle" : "platter.filled.top.iphone")
         }
         .disabled(isFinished && !watching)

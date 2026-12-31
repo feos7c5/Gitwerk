@@ -63,7 +63,7 @@ struct PullRequestDetailView: View {
     private var filesHeader: String {
         let adds = files.reduce(0) { $0 + $1.additions }
         let dels = files.reduce(0) { $0 + $1.deletions }
-        return "\(files.count) Dateien · +\(adds) −\(dels)"
+        return String(localized: "\(files.count) Dateien · +\(adds) −\(dels)")
     }
 
     private var filesSection: some View {
@@ -97,7 +97,7 @@ struct PullRequestDetailView: View {
                         .foregroundStyle(review.verdict == .approve ? Theme.added : review.verdict == .requestChanges ? Theme.deleted : Color.secondary)
                     Text(review.author)
                     Spacer()
-                    Text(review.verdict == .approve ? "Genehmigt" : review.verdict == .requestChanges ? "Änderungen nötig" : "Kommentiert")
+                    Text(review.verdict == .approve ? String(localized: "Genehmigt") : review.verdict == .requestChanges ? String(localized: "Änderungen nötig") : String(localized: "Kommentiert"))
                         .font(.rowDetail)
                         .foregroundStyle(.secondary)
                 }
@@ -139,7 +139,7 @@ struct PullRequestDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    AIActionButton(title: "Zusammenfassen", compact: true) {
+                    AIActionButton(title: String(localized: "Zusammenfassen"), compact: true) {
                         try await AIAssistant.summarizePullRequest(title: pull.title, body: pull.body, diffs: files)
                     }
                     .disabled(files.isEmpty)
@@ -297,21 +297,21 @@ struct PullRequestDetailView: View {
 
     private func sendComment() async {
         let text = newComment.trimmingCharacters(in: .whitespacesAndNewlines)
-        await perform("Kommentar gesendet.") { try await $0.comment(onPullRequest: pull.number, body: text) }
+        await perform(String(localized: "Kommentar gesendet.")) { try await $0.comment(onPullRequest: pull.number, body: text) }
         if error == nil { newComment = "" }
     }
 
     private func merge(_ method: MergeMethod) async {
         if settings.confirmPush {
-            guard await DeviceAuth.authenticate(reason: "Mergen bestätigen") else { return }
+            guard await DeviceAuth.authenticate(reason: String(localized: "Mergen bestätigen")) else { return }
         }
-        await perform("Gemergt") {
+        await perform(String(localized: "Gemergt")) {
             try await $0.merge(pull.number, method: method)
         }
     }
 
     private func setOpen(_ open: Bool) async {
-        await perform(open ? "Wieder geöffnet." : "Geschlossen.") { try await $0.setPullRequest(pull.number, open: open) }
+        await perform(open ? String(localized: "Wieder geöffnet.") : String(localized: "Geschlossen.")) { try await $0.setPullRequest(pull.number, open: open) }
     }
 
     private func checkoutLocally() async {
@@ -322,7 +322,7 @@ struct PullRequestDetailView: View {
         } else if let branch = model.remoteBranches.first(where: { $0.name == "\(remote)/\(pull.sourceBranch)" }) {
             await model.checkout(branch)
         } else {
-            error = "Branch „\(pull.sourceBranch)“ wurde auf dem Server nicht gefunden."
+            error = String(localized: "Branch „\(pull.sourceBranch)“ wurde auf dem Server nicht gefunden.")
         }
     }
 }

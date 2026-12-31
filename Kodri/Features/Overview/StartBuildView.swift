@@ -85,7 +85,7 @@ struct StartBuildView: View {
             }
         default:
             LabeledContent(title) {
-                TextField(input.isRequired ? "Nötig" : "Optional", text: value)
+                TextField(input.isRequired ? String(localized: "Nötig") : "Optional", text: value)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -142,7 +142,7 @@ struct BuildFilesView: View {
     var body: some View {
         List {
             section("Releases", files.filter(\.isRelease))
-            section("Aus Builds", files.filter { !$0.isRelease })
+            section(String(localized: "Aus Builds"), files.filter { !$0.isRelease })
         }
         .overlay {
             if isLoading {

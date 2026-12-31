@@ -14,42 +14,42 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         switch self {
         case .repository: "Repository"
         case .commit: "Commit"
-        case .stage: "Stagen"
+        case .stage: String(localized: "Stagen")
         case .branch: "Branch"
         case .remote: "Remote"
         case .push: "Push"
         case .pull: "Pull"
         case .fetch: "Fetch"
         case .merge: "Merge"
-        case .conflict: "Konflikt"
+        case .conflict: String(localized: "Konflikt")
         case .stash: "Stash"
         case .tag: "Tag"
         case .rebase: "Rebase"
-        case .interactiveRebase: "Verlauf bearbeiten (interaktiver Rebase)"
+        case .interactiveRebase: String(localized: "Verlauf bearbeiten (interaktiver Rebase)")
         case .cherryPick: "Cherry-Pick"
         case .revert: "Revert"
         case .reset: "Reset"
         case .blame: "Blame"
         case .token: "Token & OAuth"
-        case .ssh: "SSH-Schlüssel"
-        case .submodule: "Submodul"
+        case .ssh: String(localized: "SSH-Schlüssel")
+        case .submodule: String(localized: "Submodul")
         case .lfs: "Git LFS"
         case .forcePush: "Force-Push"
         case .pullRequest: "Pull Request / Merge Request"
         case .issue: "Issue"
-        case .ci: "CI (automatische Prüfungen)"
-        case .reflog: "Rückgängig-Verlauf"
+        case .ci: String(localized: "CI (automatische Prüfungen)")
+        case .reflog: String(localized: "Rückgängig-Verlauf")
         case .graph: "Commit-Graph"
-        case .timeTravel: "Zeitreise"
-        case .signing: "Signierte Commits"
-        case .secrets: "Geheimnis-Scanner"
-        case .ai: "KI auf dem Gerät"
-        case .offlineSync: "Offline teilen"
-        case .backgroundFetch: "Mitteilungen"
-        case .preview: "Website-Vorschau"
-        case .syncTarget: "Sync-Ziel"
-        case .snapshot: "Sicherungen"
-        case .integration: "Widgets & Kurzbefehle"
+        case .timeTravel: String(localized: "Zeitreise")
+        case .signing: String(localized: "Signierte Commits")
+        case .secrets: String(localized: "Geheimnis-Scanner")
+        case .ai: String(localized: "KI auf dem Gerät")
+        case .offlineSync: String(localized: "Offline teilen")
+        case .backgroundFetch: String(localized: "Mitteilungen")
+        case .preview: String(localized: "Website-Vorschau")
+        case .syncTarget: String(localized: "Sync-Ziel")
+        case .snapshot: String(localized: "Sicherungen")
+        case .integration: String(localized: "Widgets & Kurzbefehle")
         }
     }
 
@@ -99,44 +99,44 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     /// Ein bis zwei einfache Sätze.
     var short: String {
         switch self {
-        case .repository: "Ein Projektordner, in dem Git sich jede gespeicherte Version merkt."
-        case .commit: "Ein Speicherpunkt: Er hält fest, wie deine Dateien in diesem Moment aussehen – mit einer kurzen Beschreibung."
-        case .stage: "Auswählen, welche Änderungen in den nächsten Commit kommen. Wie Sachen in einen Karton legen, bevor man ihn zuklebt."
-        case .branch: "Eine eigene Arbeitslinie. Du kannst Neues ausprobieren, ohne die Hauptversion anzufassen."
-        case .remote: "Die Kopie deines Repositorys auf einem Server, z. B. bei GitHub, GitLab oder Codeberg."
-        case .push: "Deine neuen Commits zum Server hochladen, damit andere sie sehen."
-        case .pull: "Neue Commits vom Server holen und in deine Version einbauen."
-        case .fetch: "Nur nachsehen, was es auf dem Server Neues gibt – ohne etwas an deinen Dateien zu ändern."
-        case .merge: "Zwei Arbeitslinien zusammenführen, z. B. einen fertigen Branch in die Hauptversion."
-        case .conflict: "Zwei Änderungen betreffen dieselbe Stelle. Git weiß nicht, welche gelten soll – du entscheidest."
-        case .stash: "Änderungen kurz beiseitelegen, um später damit weiterzumachen."
-        case .tag: "Ein fester Name für einen bestimmten Commit, z. B. „v1.0“ für eine Veröffentlichung."
-        case .rebase: "Deine Commits auf den neuesten Stand eines anderen Branches setzen – als hättest du dort angefangen."
-        case .interactiveRebase: "Den Verlauf aufräumen: Commits umsortieren, Beschreibungen ändern, zusammenfassen oder entfernen."
-        case .cherryPick: "Einen einzelnen Commit aus einem anderen Branch übernehmen."
-        case .revert: "Einen Commit rückgängig machen, indem ein neuer Commit mit den Gegenänderungen entsteht."
-        case .reset: "Den Branch auf einen früheren Commit zurücksetzen."
-        case .blame: "Zeigt für jede Zeile, wer sie zuletzt geändert hat und wann."
-        case .token: "Am einfachsten meldest du dich im Browser an und tippst auf „Autorisieren“. Alternativ geht ein Zugangsschlüssel vom Anbieter."
-        case .ssh: "Ein digitaler Schlüssel statt Passwort. Den öffentlichen Teil hinterlegst du einmal beim Server."
-        case .submodule: "Ein Repository innerhalb eines anderen Repositorys, z. B. eine eingebundene Bibliothek."
-        case .lfs: "Große Dateien wie Videos oder Grafiken werden separat gespeichert, damit das Repository klein bleibt."
-        case .forcePush: "Überschreibt den Stand auf dem Server mit deinem. Nur nötig, wenn du den Verlauf geändert hast."
-        case .pullRequest: "Ein Vorschlag, Änderungen aus einem Branch in einen anderen zu übernehmen. Andere können ihn ansehen, kommentieren und freigeben."
-        case .issue: "Eine Aufgabe, ein Fehlerbericht oder eine Idee rund um das Projekt."
-        case .ci: "Der Server prüft jeden Commit automatisch – zum Beispiel, ob alles baut und die Tests durchlaufen."
-        case .reflog: "Kodri merkt sich jede Aktion. Du kannst zu jedem früheren Stand zurückspringen."
-        case .graph: "Zeigt alle Branches als Linien – und wie sie sich trennen und wieder zusammenkommen."
-        case .timeTravel: "Mit einem Schieberegler durch alle Versionen einer Datei blättern."
-        case .signing: "Ein digitales Siegel beweist, dass ein Commit wirklich von dir stammt."
-        case .secrets: "Warnt dich, bevor Passwörter oder Zugangsschlüssel aus Versehen auf den Server gelangen."
-        case .ai: "Apple Intelligence schreibt Commit-Nachrichten, erklärt Änderungen und hilft bei Konflikten – direkt auf dem Gerät."
-        case .offlineSync: "Repositories ohne Internet weitergeben: per AirDrop oder direkt an ein Gerät in der Nähe."
-        case .backgroundFetch: "Kodri schaut regelmäßig nach, ob es auf dem Server etwas Neues gibt, und sagt dir Bescheid."
-        case .preview: "Websites und Markdown-Dateien direkt in der App ansehen."
-        case .syncTarget: "Der Ort, mit dem ein Projekt abgeglichen wird: ein Dienst wie GitHub, ein eigener Server oder ein Ordner."
-        case .snapshot: "Kodri hebt offene Änderungen auf, bevor etwas schiefgehen kann."
-        case .integration: "Kodri auf dem Home-Bildschirm, im Kontrollzentrum, in Kurzbefehlen und in der Dateien-App."
+        case .repository: String(localized: "Ein Projektordner, in dem Git sich jede gespeicherte Version merkt.")
+        case .commit: String(localized: "Ein Speicherpunkt: Er hält fest, wie deine Dateien in diesem Moment aussehen – mit einer kurzen Beschreibung.")
+        case .stage: String(localized: "Auswählen, welche Änderungen in den nächsten Commit kommen. Wie Sachen in einen Karton legen, bevor man ihn zuklebt.")
+        case .branch: String(localized: "Eine eigene Arbeitslinie. Du kannst Neues ausprobieren, ohne die Hauptversion anzufassen.")
+        case .remote: String(localized: "Die Kopie deines Repositorys auf einem Server, z. B. bei GitHub, GitLab oder Codeberg.")
+        case .push: String(localized: "Deine neuen Commits zum Server hochladen, damit andere sie sehen.")
+        case .pull: String(localized: "Neue Commits vom Server holen und in deine Version einbauen.")
+        case .fetch: String(localized: "Nur nachsehen, was es auf dem Server Neues gibt – ohne etwas an deinen Dateien zu ändern.")
+        case .merge: String(localized: "Zwei Arbeitslinien zusammenführen, z. B. einen fertigen Branch in die Hauptversion.")
+        case .conflict: String(localized: "Zwei Änderungen betreffen dieselbe Stelle. Git weiß nicht, welche gelten soll – du entscheidest.")
+        case .stash: String(localized: "Änderungen kurz beiseitelegen, um später damit weiterzumachen.")
+        case .tag: String(localized: "Ein fester Name für einen bestimmten Commit, z. B. „v1.0“ für eine Veröffentlichung.")
+        case .rebase: String(localized: "Deine Commits auf den neuesten Stand eines anderen Branches setzen – als hättest du dort angefangen.")
+        case .interactiveRebase: String(localized: "Den Verlauf aufräumen: Commits umsortieren, Beschreibungen ändern, zusammenfassen oder entfernen.")
+        case .cherryPick: String(localized: "Einen einzelnen Commit aus einem anderen Branch übernehmen.")
+        case .revert: String(localized: "Einen Commit rückgängig machen, indem ein neuer Commit mit den Gegenänderungen entsteht.")
+        case .reset: String(localized: "Den Branch auf einen früheren Commit zurücksetzen.")
+        case .blame: String(localized: "Zeigt für jede Zeile, wer sie zuletzt geändert hat und wann.")
+        case .token: String(localized: "Am einfachsten meldest du dich im Browser an und tippst auf „Autorisieren“. Alternativ geht ein Zugangsschlüssel vom Anbieter.")
+        case .ssh: String(localized: "Ein digitaler Schlüssel statt Passwort. Den öffentlichen Teil hinterlegst du einmal beim Server.")
+        case .submodule: String(localized: "Ein Repository innerhalb eines anderen Repositorys, z. B. eine eingebundene Bibliothek.")
+        case .lfs: String(localized: "Große Dateien wie Videos oder Grafiken werden separat gespeichert, damit das Repository klein bleibt.")
+        case .forcePush: String(localized: "Überschreibt den Stand auf dem Server mit deinem. Nur nötig, wenn du den Verlauf geändert hast.")
+        case .pullRequest: String(localized: "Ein Vorschlag, Änderungen aus einem Branch in einen anderen zu übernehmen. Andere können ihn ansehen, kommentieren und freigeben.")
+        case .issue: String(localized: "Eine Aufgabe, ein Fehlerbericht oder eine Idee rund um das Projekt.")
+        case .ci: String(localized: "Der Server prüft jeden Commit automatisch – zum Beispiel, ob alles baut und die Tests durchlaufen.")
+        case .reflog: String(localized: "Kodri merkt sich jede Aktion. Du kannst zu jedem früheren Stand zurückspringen.")
+        case .graph: String(localized: "Zeigt alle Branches als Linien – und wie sie sich trennen und wieder zusammenkommen.")
+        case .timeTravel: String(localized: "Mit einem Schieberegler durch alle Versionen einer Datei blättern.")
+        case .signing: String(localized: "Ein digitales Siegel beweist, dass ein Commit wirklich von dir stammt.")
+        case .secrets: String(localized: "Warnt dich, bevor Passwörter oder Zugangsschlüssel aus Versehen auf den Server gelangen.")
+        case .ai: String(localized: "Apple Intelligence schreibt Commit-Nachrichten, erklärt Änderungen und hilft bei Konflikten – direkt auf dem Gerät.")
+        case .offlineSync: String(localized: "Repositories ohne Internet weitergeben: per AirDrop oder direkt an ein Gerät in der Nähe.")
+        case .backgroundFetch: String(localized: "Kodri schaut regelmäßig nach, ob es auf dem Server etwas Neues gibt, und sagt dir Bescheid.")
+        case .preview: String(localized: "Websites und Markdown-Dateien direkt in der App ansehen.")
+        case .syncTarget: String(localized: "Der Ort, mit dem ein Projekt abgeglichen wird: ein Dienst wie GitHub, ein eigener Server oder ein Ordner.")
+        case .snapshot: String(localized: "Kodri hebt offene Änderungen auf, bevor etwas schiefgehen kann.")
+        case .integration: String(localized: "Kodri auf dem Home-Bildschirm, im Kontrollzentrum, in Kurzbefehlen und in der Dateien-App.")
         }
     }
 
@@ -144,81 +144,81 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     var details: String {
         switch self {
         case .repository:
-            "Du kannst ein Repository vom Server klonen oder ein neues anlegen. In Kodri heißt es einfach Projekt. Die Dateien findest du auch in der Dateien-App unter „Kodri“."
+            String(localized: "Du kannst ein Repository vom Server klonen oder ein neues anlegen. In Kodri heißt es einfach Projekt. Die Dateien findest du auch in der Dateien-App unter „Kodri“.")
         case .commit:
-            "Gute Beschreibungen sind kurz und sagen, was sich geändert hat, z. B. „Tippfehler auf der Startseite behoben“. Commits bleiben auf deinem Gerät, bis ein Push sie hochlädt."
+            String(localized: "Gute Beschreibungen sind kurz und sagen, was sich geändert hat, z. B. „Tippfehler auf der Startseite behoben“. Commits bleiben auf deinem Gerät, bis ein Push sie hochlädt.")
         case .stage:
-            "Unter „Änderungen“ eine Datei nach rechts wischen. Einzelne Zeilen gehen auch: Datei öffnen → „Zeilen wählen“. Oder beim Commit „Alle Änderungen stagen“ einschalten."
+            String(localized: "Unter „Änderungen“ eine Datei nach rechts wischen. Einzelne Zeilen gehen auch: Datei öffnen → „Zeilen wählen“. Oder beim Commit „Alle Änderungen stagen“ einschalten.")
         case .branch:
-            "Die Hauptlinie heißt meist „main“. Für neue Ideen legst du einen Branch an und führst ihn später per Merge zurück. Wechseln kannst du oben über den Projektnamen."
+            String(localized: "Die Hauptlinie heißt meist „main“. Für neue Ideen legst du einen Branch an und führst ihn später per Merge zurück. Wechseln kannst du oben über den Projektnamen.")
         case .remote:
-            "Meist heißt der Server „origin“. In Kodri verwaltest du ihn als Sync-Ziel."
+            String(localized: "Meist heißt der Server „origin“. In Kodri verwaltest du ihn als Sync-Ziel.")
         case .push:
-            "Der Pfeil nach oben erscheint oben rechts, sobald Commits warten. Hat inzwischen jemand anderes etwas hochgeladen, kommt zuerst ein Pull."
+            String(localized: "Der Pfeil nach oben erscheint oben rechts, sobald Commits warten. Hat inzwischen jemand anderes etwas hochgeladen, kommt zuerst ein Pull.")
         case .pull:
-            "Der Pfeil nach unten erscheint oben rechts, sobald es Neues gibt. Ob per Merge oder Rebase, legst du in den Einstellungen fest."
+            String(localized: "Der Pfeil nach unten erscheint oben rechts, sobald es Neues gibt. Ob per Merge oder Rebase, legst du in den Einstellungen fest.")
         case .fetch:
-            "Ungefährlich: Es aktualisiert nur die Anzeige. Mit dem Widget oder im Kontrollzentrum geht es für alle Projekte auf einmal."
+            String(localized: "Ungefährlich: Es aktualisiert nur die Anzeige. Mit dem Widget oder im Kontrollzentrum geht es für alle Projekte auf einmal.")
         case .merge:
-            "Unter „Branches“ einen Branch lange drücken und mergen. Gibt es dabei Konflikte, hilft dir Kodri beim Lösen."
+            String(localized: "Unter „Branches“ einen Branch lange drücken und mergen. Gibt es dabei Konflikte, hilft dir Kodri beim Lösen.")
         case .conflict:
-            "Es geht nichts verloren. Unter „Änderungen“ → „Konflikte lösen“ wählst du für jede Stelle eine Fassung oder beide."
+            String(localized: "Es geht nichts verloren. Unter „Änderungen“ → „Konflikte lösen“ wählst du für jede Stelle eine Fassung oder beide.")
         case .stash:
-            "Praktisch, wenn du schnell den Branch wechseln willst: „Änderungen“ → Aktionen → „Änderungen stashen“. Später dort wieder anwenden."
+            String(localized: "Praktisch, wenn du schnell den Branch wechseln willst: „Änderungen“ → Aktionen → „Änderungen stashen“. Später dort wieder anwenden.")
         case .tag:
-            "Tags findest du unter „Branches“. Ein Push überträgt sie nicht automatisch, ein neues Release schon."
+            String(localized: "Tags findest du unter „Branches“. Ein Push überträgt sie nicht automatisch, ein neues Release schon.")
         case .rebase:
-            "Das ergibt einen geraden Verlauf ohne Merge-Commit. Schon hochgeladene Commits brauchen danach einen Force-Push."
+            String(localized: "Das ergibt einen geraden Verlauf ohne Merge-Commit. Schon hochgeladene Commits brauchen danach einen Force-Push.")
         case .interactiveRebase:
-            "Im Verlauf einen Commit lange drücken → „Ab hier bearbeiten“. Links wählst du, was mit jedem Commit passiert, die Reihenfolge änderst du durch Ziehen. „Rebase rückgängig“ im Verlauf stellt alles wieder her."
+            String(localized: "Im Verlauf einen Commit lange drücken → „Ab hier bearbeiten“. Links wählst du, was mit jedem Commit passiert, die Reihenfolge änderst du durch Ziehen. „Rebase rückgängig“ im Verlauf stellt alles wieder her.")
         case .cherryPick:
-            "Im Verlauf einen Commit lange drücken → „Cherry-Pick“."
+            String(localized: "Im Verlauf einen Commit lange drücken → „Cherry-Pick“.")
         case .revert:
-            "Sicherer als Reset, weil der Verlauf erhalten bleibt. Richtig für alles, was schon hochgeladen ist."
+            String(localized: "Sicherer als Reset, weil der Verlauf erhalten bleibt. Richtig für alles, was schon hochgeladen ist.")
         case .reset:
-            "„Soft“ und „Mixed“ behalten deine Änderungen, „Hard“ verwirft sie. Im Zweifel lieber Revert."
+            String(localized: "„Soft“ und „Mixed“ behalten deine Änderungen, „Hard“ verwirft sie. Im Zweifel lieber Revert.")
         case .blame:
-            "Datei öffnen → „…“ → „Blame“. Ein Tipp auf eine Zeile zeigt den Commit dazu."
+            String(localized: "Datei öffnen → „…“ → „Blame“. Ein Tipp auf eine Zeile zeigt den Commit dazu.")
         case .token:
-            "Bei „Zugangsschlüssel“ öffnet Kodri die passende Seite beim Anbieter. Du fügst den Schlüssel nur noch ein. Er liegt sicher im Schlüsselbund. Bitbucket braucht ein „API token with scopes“."
+            String(localized: "Bei „Zugangsschlüssel“ öffnet Kodri die passende Seite beim Anbieter. Du fügst den Schlüssel nur noch ein. Er liegt sicher im Schlüsselbund. Bitbucket braucht ein „API token with scopes“.")
         case .ssh:
-            "Nur nötig für Adressen wie git@github.com:name/projekt.git. Schlüssel erzeugen, den öffentlichen Teil kopieren und beim Anbieter unter „SSH Keys“ einfügen. Importieren geht auch: Ed25519, ECDSA und RSA, mit oder ohne Passphrase."
+            String(localized: "Nur nötig für Adressen wie git@github.com:name/projekt.git. Schlüssel erzeugen, den öffentlichen Teil kopieren und beim Anbieter unter „SSH Keys“ einfügen. Importieren geht auch: Ed25519, ECDSA und RSA, mit oder ohne Passphrase.")
         case .submodule:
-            "Kodri lädt Submodule beim Klonen mit. Aktualisieren kannst du sie unter „Remotes & Submodule“."
+            String(localized: "Kodri lädt Submodule beim Klonen mit. Aktualisieren kannst du sie unter „Remotes & Submodule“.")
         case .lfs:
-            "Unter „Remotes & Submodule“ legst du fest, welche Dateitypen so gespeichert werden, z. B. *.psd. Laden und Hochladen passiert dann automatisch."
+            String(localized: "Unter „Remotes & Submodule“ legst du fest, welche Dateitypen so gespeichert werden, z. B. *.psd. Laden und Hochladen passiert dann automatisch.")
         case .forcePush:
-            "Wer schon mit den alten Commits arbeitet, bekommt Probleme. Nutze Force-Push nur auf eigenen Branches."
+            String(localized: "Wer schon mit den alten Commits arbeitet, bekommt Probleme. Nutze Force-Push nur auf eigenen Branches.")
         case .pullRequest:
-            "Unter „Team“ kannst du ihn ansehen, kommentieren, genehmigen und mergen. GitLab nennt ihn Merge Request."
+            String(localized: "Unter „Team“ kannst du ihn ansehen, kommentieren, genehmigen und mergen. GitLab nennt ihn Merge Request.")
         case .issue:
-            "Unter „Team“ → „Issues“ liest, schreibst und schließt du sie. Bitbucket bietet keine Issues mehr an."
+            String(localized: "Unter „Team“ → „Issues“ liest, schreibst und schließt du sie. Bitbucket bietet keine Issues mehr an.")
         case .ci:
-            "Unter „Team“ → „CI“ siehst du alle Prüfungen, startest Builds und lädst ihre Dateien. „Live verfolgen“ zeigt den Fortschritt auf dem Sperrbildschirm."
+            String(localized: "Unter „Team“ → „CI“ siehst du alle Prüfungen, startest Builds und lädst ihre Dateien. „Live verfolgen“ zeigt den Fortschritt auf dem Sperrbildschirm.")
         case .reflog:
-            "Hilft nach einem missglückten Merge, Rebase oder Reset: „…“ → „Rückgängig-Verlauf“. Offene Änderungen werden vorher als Stash gesichert."
+            String(localized: "Hilft nach einem missglückten Merge, Rebase oder Reset: „…“ → „Rückgängig-Verlauf“. Offene Änderungen werden vorher als Stash gesichert.")
         case .graph:
-            "Im Verlauf oben auf „Graph“ tippen. Einen Branch auf einen anderen ziehen startet Merge oder Rebase, einen Commit auf den obersten Eintrag ziehen den Cherry-Pick."
+            String(localized: "Im Verlauf oben auf „Graph“ tippen. Einen Branch auf einen anderen ziehen startet Merge oder Rebase, einen Commit auf den obersten Eintrag ziehen den Cherry-Pick.")
         case .timeTravel:
-            "Datei öffnen → „…“ → „Zeitreise“. Jede Version lässt sich wiederherstellen."
+            String(localized: "Datei öffnen → „…“ → „Zeitreise“. Jede Version lässt sich wiederherstellen.")
         case .signing:
-            "Trage den öffentlichen SSH-Schlüssel beim Anbieter zusätzlich als Signaturschlüssel ein, dann steht bei deinen Commits „Verified“."
+            String(localized: "Trage den öffentlichen SSH-Schlüssel beim Anbieter zusätzlich als Signaturschlüssel ein, dann steht bei deinen Commits „Verified“.")
         case .secrets:
-            "Kodri sucht vor jedem Commit und Push nach Zugangsschlüsseln, privaten Schlüsseln und Passwörtern. Das ist von Anfang an eingeschaltet."
+            String(localized: "Kodri sucht vor jedem Commit und Push nach Zugangsschlüsseln, privaten Schlüsseln und Passwörtern. Das ist von Anfang an eingeschaltet.")
         case .ai:
-            "Deine Daten verlassen das Gerät nicht. Du brauchst ein Gerät mit Apple Intelligence. Vorschläge immer kurz prüfen."
+            String(localized: "Deine Daten verlassen das Gerät nicht. Du brauchst ein Gerät mit Apple Intelligence. Vorschläge immer kurz prüfen.")
         case .offlineSync:
-            "„…“ → Projekt → „Offline teilen“. Gibt es das Projekt auf dem anderen Gerät schon, führt Kodri beide Stände zusammen."
+            String(localized: "„…“ → Projekt → „Offline teilen“. Gibt es das Projekt auf dem anderen Gerät schon, führt Kodri beide Stände zusammen.")
         case .backgroundFetch:
-            "Über Reviews, Kommentare, Builds, Issues und neue Commits. Wann Kodri nachsehen darf, entscheidet iOS, eine Meldung kann also später kommen. Auf der Apple Watch erscheint sie von selbst."
+            String(localized: "Über Reviews, Kommentare, Builds, Issues und neue Commits. Wann Kodri nachsehen darf, entscheidet iOS, eine Meldung kann also später kommen. Auf der Apple Watch erscheint sie von selbst.")
         case .preview:
-            "HTML- oder Markdown-Datei öffnen → „…“ → „Live-Vorschau“. Sie aktualisiert sich beim Speichern."
+            String(localized: "HTML- oder Markdown-Datei öffnen → „…“ → „Live-Vorschau“. Sie aktualisiert sich beim Speichern.")
         case .syncTarget:
-            "Der Sync-Knopf oben rechts nutzt das Haupt-Ziel. Weitere Ziele sichert Kodri bei jedem Push mit, zum Beispiel ein Ordner auf dem NAS, in iCloud Drive oder auf einem USB-Stick."
+            String(localized: "Der Sync-Knopf oben rechts nutzt das Haupt-Ziel. Weitere Ziele sichert Kodri bei jedem Push mit, zum Beispiel ein Ordner auf dem NAS, in iCloud Drive oder auf einem USB-Stick.")
         case .snapshot:
-            "Vor jedem riskanten Schritt und beim Verlassen der App. Die letzten 40 bleiben erhalten, nur auf diesem Gerät. Zu finden unter „…“ → „Sicherungen“."
+            String(localized: "Vor jedem riskanten Schritt und beim Verlassen der App. Die letzten 40 bleiben erhalten, nur auf diesem Gerät. Zu finden unter „…“ → „Sicherungen“.")
         case .integration:
-            "Widgets gibt es für Projekte, Aktivität und Pull Requests. Kurzbefehle können fetchen, pullen, pushen, committen und Dateien lesen oder schreiben. In der Dateien-App ist Kodri ein eigener Speicherort."
+            String(localized: "Widgets gibt es für Projekte, Aktivität und Pull Requests. Kurzbefehle können fetchen, pullen, pushen, committen und Dateien lesen oder schreiben. In der Dateien-App ist Kodri ein eigener Speicherort.")
         }
     }
 
@@ -402,71 +402,71 @@ struct HelpGuide: Identifiable {
 
     /// Neu berechnet, damit die Texte immer zur eingestellten Sprache passen.
     static var all: [HelpGuide] { [
-        HelpGuide(id: "clone", title: "Ein Projekt vom Server holen", symbol: "arrow.down.circle", searchWords: "klonen clone download laden", steps: [
-            HelpStep("Für private Projekte einmal dein Konto verbinden.", .accounts, check: .account),
-            HelpStep("Die Adresse des Projekts einfügen. Bei GitHub steht sie hinter dem grünen Knopf „Code“.", .clone),
-            HelpStep("„Klonen“ tippen. Danach liegt das Projekt auf deinem Gerät.", check: .project),
+        HelpGuide(id: "clone", title: String(localized: "Ein Projekt vom Server holen"), symbol: "arrow.down.circle", searchWords: "klonen clone download laden", steps: [
+            HelpStep(String(localized: "Für private Projekte einmal dein Konto verbinden."), .accounts, check: .account),
+            HelpStep(String(localized: "Die Adresse des Projekts einfügen. Bei GitHub steht sie hinter dem grünen Knopf „Code“."), .clone),
+            HelpStep(String(localized: "„Klonen“ tippen. Danach liegt das Projekt auf deinem Gerät."), check: .project),
         ], related: ["save", "account"]),
-        HelpGuide(id: "save", title: "Änderungen speichern und hochladen", symbol: "arrow.up.circle", searchWords: "commit push upload save", steps: [
-            HelpStep("Dateien bearbeiten. Kodri speichert von selbst.", .project(.files)),
-            HelpStep("Unter „Änderungen“ ansehen, was sich geändert hat.", .project(.changes)),
-            HelpStep("Einen Commit anlegen und kurz beschreiben, was neu ist.", .commit),
-            HelpStep("„Danach pushen“ einschalten, dann landet alles gleich auf dem Server."),
+        HelpGuide(id: "save", title: String(localized: "Änderungen speichern und hochladen"), symbol: "arrow.up.circle", searchWords: "commit push upload save", steps: [
+            HelpStep(String(localized: "Dateien bearbeiten. Kodri speichert von selbst."), .project(.files)),
+            HelpStep(String(localized: "Unter „Änderungen“ ansehen, was sich geändert hat."), .project(.changes)),
+            HelpStep(String(localized: "Einen Commit anlegen und kurz beschreiben, was neu ist."), .commit),
+            HelpStep(String(localized: "„Danach pushen“ einschalten, dann landet alles gleich auf dem Server.")),
         ], related: ["undo", "branch"]),
-        HelpGuide(id: "account", title: "Ein Konto verbinden", symbol: "person.badge.key",
+        HelpGuide(id: "account", title: String(localized: "Ein Konto verbinden"), symbol: "person.badge.key",
                   searchWords: "github gitlab bitbucket codeberg enterprise gitea forgejo anmelden login token", steps: [
-            HelpStep("Den Anbieter antippen.", .accounts),
-            HelpStep("Im Browser anmelden oder einen Zugangsschlüssel erstellen und einfügen.", .accounts, check: .account),
-            HelpStep("Name und E-Mail für deine Commits prüfen. Kodri füllt sie automatisch aus.", .accounts, check: .identity),
+            HelpStep(String(localized: "Den Anbieter antippen."), .accounts),
+            HelpStep(String(localized: "Im Browser anmelden oder einen Zugangsschlüssel erstellen und einfügen."), .accounts, check: .account),
+            HelpStep(String(localized: "Name und E-Mail für deine Commits prüfen. Kodri füllt sie automatisch aus."), .accounts, check: .identity),
         ], related: ["clone", "secure"]),
-        HelpGuide(id: "branch", title: "Etwas Neues ausprobieren", symbol: "arrow.triangle.branch", searchWords: "branch zweig experiment try", steps: [
-            HelpStep("Unter „Branches“ mit „+“ einen Branch anlegen, z. B. „neue-startseite“.", .project(.branches)),
-            HelpStep("Arbeiten und committen wie gewohnt.", .commit),
-            HelpStep("Fertig? Zurück zu „main“ wechseln, den neuen Branch lange drücken und mergen.", .project(.branches)),
+        HelpGuide(id: "branch", title: String(localized: "Etwas Neues ausprobieren"), symbol: "arrow.triangle.branch", searchWords: "branch zweig experiment try", steps: [
+            HelpStep(String(localized: "Unter „Branches“ mit „+“ einen Branch anlegen, z. B. „neue-startseite“."), .project(.branches)),
+            HelpStep(String(localized: "Arbeiten und committen wie gewohnt."), .commit),
+            HelpStep(String(localized: "Fertig? Zurück zu „main“ wechseln, den neuen Branch lange drücken und mergen."), .project(.branches)),
         ], related: ["pullrequest", "conflict"]),
-        HelpGuide(id: "conflict", title: "Einen Konflikt lösen", symbol: "exclamationmark.triangle", searchWords: "merge fehler problem", steps: [
-            HelpStep("Unter „Änderungen“ auf „Konflikt lösen“ tippen.", .project(.changes)),
-            HelpStep("Für jede Stelle eine Fassung wählen oder beide."),
-            HelpStep("Die Dateien als gelöst markieren."),
-            HelpStep("Einen Commit anlegen. Bei einem Rebase stattdessen „Fortsetzen“ oder „Weiter“ tippen.", .project(.changes)),
+        HelpGuide(id: "conflict", title: String(localized: "Einen Konflikt lösen"), symbol: "exclamationmark.triangle", searchWords: "merge fehler problem", steps: [
+            HelpStep(String(localized: "Unter „Änderungen“ auf „Konflikt lösen“ tippen."), .project(.changes)),
+            HelpStep(String(localized: "Für jede Stelle eine Fassung wählen oder beide.")),
+            HelpStep(String(localized: "Die Dateien als gelöst markieren.")),
+            HelpStep(String(localized: "Einen Commit anlegen. Bei einem Rebase stattdessen „Fortsetzen“ oder „Weiter“ tippen."), .project(.changes)),
         ], related: ["undo", "cleanup"]),
-        HelpGuide(id: "undo", title: "Einen Fehler rückgängig machen", symbol: "arrow.uturn.backward", searchWords: "undo zurück restore wiederherstellen verloren", steps: [
-            HelpStep("Noch kein Commit? Unter „Änderungen“ die Datei nach links wischen → „Verwerfen“.", .project(.changes)),
-            HelpStep("Schon ein Commit? Im Verlauf lange drücken → „Revert“.", .project(.history)),
-            HelpStep("Eine alte Version einer Datei? Datei öffnen → „…“ → „Zeitreise“.", .project(.files)),
-            HelpStep("Alles durcheinander? Im Projekt „…“ → „Rückgängig-Verlauf“ oder „Sicherungen“.", .project(.history)),
+        HelpGuide(id: "undo", title: String(localized: "Einen Fehler rückgängig machen"), symbol: "arrow.uturn.backward", searchWords: "undo zurück restore wiederherstellen verloren", steps: [
+            HelpStep(String(localized: "Noch kein Commit? Unter „Änderungen“ die Datei nach links wischen → „Verwerfen“."), .project(.changes)),
+            HelpStep(String(localized: "Schon ein Commit? Im Verlauf lange drücken → „Revert“."), .project(.history)),
+            HelpStep(String(localized: "Eine alte Version einer Datei? Datei öffnen → „…“ → „Zeitreise“."), .project(.files)),
+            HelpStep(String(localized: "Alles durcheinander? Im Projekt „…“ → „Rückgängig-Verlauf“ oder „Sicherungen“."), .project(.history)),
         ], related: ["conflict", "cleanup"]),
-        HelpGuide(id: "cleanup", title: "Den Verlauf aufräumen", symbol: "list.bullet.indent", searchWords: "rebase squash zusammenfassen umsortieren", steps: [
-            HelpStep("Im Verlauf den ältesten Commit lange drücken, den du ändern willst → „Ab hier bearbeiten“.", .project(.history)),
-            HelpStep("Links antippen, was mit jedem Commit passieren soll. Die Reihenfolge änderst du durch Ziehen."),
-            HelpStep("„Ausführen“ tippen. Gefällt es dir nicht, stellt „Rebase rückgängig“ im Verlauf alles wieder her."),
+        HelpGuide(id: "cleanup", title: String(localized: "Den Verlauf aufräumen"), symbol: "list.bullet.indent", searchWords: "rebase squash zusammenfassen umsortieren", steps: [
+            HelpStep(String(localized: "Im Verlauf den ältesten Commit lange drücken, den du ändern willst → „Ab hier bearbeiten“."), .project(.history)),
+            HelpStep(String(localized: "Links antippen, was mit jedem Commit passieren soll. Die Reihenfolge änderst du durch Ziehen.")),
+            HelpStep(String(localized: "„Ausführen“ tippen. Gefällt es dir nicht, stellt „Rebase rückgängig“ im Verlauf alles wieder her.")),
         ], related: ["undo", "conflict"]),
-        HelpGuide(id: "pullrequest", title: "Einen Pull Request erstellen", symbol: "arrow.triangle.pull", searchWords: "merge request review team", steps: [
-            HelpStep("Ein Konto verbinden.", .accounts, check: .account),
-            HelpStep("Einen Branch anlegen und dort committen.", .project(.branches)),
-            HelpStep("Unter „Team“ einen neuen Pull Request erstellen. Den Branch lädt Kodri vorher hoch.", .project(.team)),
-            HelpStep("Sind alle Prüfungen grün, den Pull Request öffnen und mergen.", .project(.team)),
+        HelpGuide(id: "pullrequest", title: String(localized: "Einen Pull Request erstellen"), symbol: "arrow.triangle.pull", searchWords: "merge request review team", steps: [
+            HelpStep(String(localized: "Ein Konto verbinden."), .accounts, check: .account),
+            HelpStep(String(localized: "Einen Branch anlegen und dort committen."), .project(.branches)),
+            HelpStep(String(localized: "Unter „Team“ einen neuen Pull Request erstellen. Den Branch lädt Kodri vorher hoch."), .project(.team)),
+            HelpStep(String(localized: "Sind alle Prüfungen grün, den Pull Request öffnen und mergen."), .project(.team)),
         ], related: ["branch", "build"]),
-        HelpGuide(id: "build", title: "Einen Build starten und laden", symbol: "play.circle", searchWords: "ci workflow pipeline actions ipa download", steps: [
-            HelpStep("Unter „Team“ → „CI“ auf „Build starten“ tippen.", .project(.team)),
-            HelpStep("Fortschritt auf dem Sperrbildschirm verfolgen. Kodri meldet sich, wenn der Build fertig ist.", .notifications),
-            HelpStep("Mit „Dateien laden“ das Ergebnis auf dein Gerät holen.", .project(.team)),
+        HelpGuide(id: "build", title: String(localized: "Einen Build starten und laden"), symbol: "play.circle", searchWords: "ci workflow pipeline actions ipa download", steps: [
+            HelpStep(String(localized: "Unter „Team“ → „CI“ auf „Build starten“ tippen."), .project(.team)),
+            HelpStep(String(localized: "Fortschritt auf dem Sperrbildschirm verfolgen. Kodri meldet sich, wenn der Build fertig ist."), .notifications),
+            HelpStep(String(localized: "Mit „Dateien laden“ das Ergebnis auf dein Gerät holen."), .project(.team)),
         ], related: ["pullrequest"]),
-        HelpGuide(id: "backup", title: "Ein Projekt zusätzlich sichern", symbol: "checkmark.shield", searchWords: "backup nas icloud sync ziel usb", steps: [
-            HelpStep("Im Projekt ein zweites Sync-Ziel hinzufügen, z. B. einen Ordner in iCloud Drive oder auf dem NAS.", .syncTargets),
-            HelpStep("„Bei jedem Push mitsichern“ eingeschaltet lassen."),
-            HelpStep("Fertig. Jeder Push landet ab jetzt auch dort."),
+        HelpGuide(id: "backup", title: String(localized: "Ein Projekt zusätzlich sichern"), symbol: "checkmark.shield", searchWords: "backup nas icloud sync ziel usb", steps: [
+            HelpStep(String(localized: "Im Projekt ein zweites Sync-Ziel hinzufügen, z. B. einen Ordner in iCloud Drive oder auf dem NAS."), .syncTargets),
+            HelpStep(String(localized: "„Bei jedem Push mitsichern“ eingeschaltet lassen.")),
+            HelpStep(String(localized: "Fertig. Jeder Push landet ab jetzt auch dort.")),
         ], related: ["share", "save"]),
-        HelpGuide(id: "share", title: "Ohne Internet weitergeben", symbol: "airplayaudio", searchWords: "airdrop offline nearby teilen", steps: [
-            HelpStep("Auf dem anderen Gerät: Projekte → „+“ → „Aus der Nähe empfangen“.", .receive),
-            HelpStep("Hier das Projekt offline teilen und das andere Gerät antippen.", .share),
-            HelpStep("Dort „Annehmen“ tippen."),
+        HelpGuide(id: "share", title: String(localized: "Ohne Internet weitergeben"), symbol: "airplayaudio", searchWords: "airdrop offline nearby teilen", steps: [
+            HelpStep(String(localized: "Auf dem anderen Gerät: Projekte → „+“ → „Aus der Nähe empfangen“."), .receive),
+            HelpStep(String(localized: "Hier das Projekt offline teilen und das andere Gerät antippen."), .share),
+            HelpStep(String(localized: "Dort „Annehmen“ tippen.")),
         ], related: ["backup"]),
-        HelpGuide(id: "secure", title: "Sicherheit einrichten", symbol: "lock.shield", searchWords: "face id signieren schlüssel secure enclave", steps: [
-            HelpStep("Einen SSH-Schlüssel im Sicherheitschip erzeugen und beim Anbieter eintragen.", .sshKeys, check: .sshKey),
-            HelpStep("Commits signieren.", .security, check: .signing),
-            HelpStep("Push mit Face ID bestätigen.", .security, check: .confirmPush),
-            HelpStep("Vor Commit und Push nach Passwörtern suchen.", .security, check: .scanner),
+        HelpGuide(id: "secure", title: String(localized: "Sicherheit einrichten"), symbol: "lock.shield", searchWords: "face id signieren schlüssel secure enclave", steps: [
+            HelpStep(String(localized: "Einen SSH-Schlüssel im Sicherheitschip erzeugen und beim Anbieter eintragen."), .sshKeys, check: .sshKey),
+            HelpStep(String(localized: "Commits signieren."), .security, check: .signing),
+            HelpStep(String(localized: "Push mit Face ID bestätigen."), .security, check: .confirmPush),
+            HelpStep(String(localized: "Vor Commit und Push nach Passwörtern suchen."), .security, check: .scanner),
         ], related: ["account"]),
     ] }
 }

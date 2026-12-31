@@ -35,7 +35,7 @@ struct CommitDetailView: View {
     private var filesHeader: String {
         let adds = files.reduce(0) { $0 + $1.additions }
         let dels = files.reduce(0) { $0 + $1.deletions }
-        return "\(files.count) Dateien · +\(adds) −\(dels)"
+        return String(localized: "\(files.count) Dateien · +\(adds) −\(dels)")
     }
 
     private var authorText: String { "\(commit.authorName) <\(commit.authorEmail)>" }
@@ -62,7 +62,7 @@ struct CommitDetailView: View {
             LabeledContent("SHA") {
                 Button {
                     UIPasteboard.general.string = commit.id
-                    model.show(message: "SHA kopiert.")
+                    model.show(message: String(localized: "SHA kopiert."))
                 } label: {
                     SHAChip(sha: commit.id)
                 }
@@ -114,7 +114,7 @@ struct CommitDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    AIActionButton(title: "Einfach erklärt", compact: true) {
+                    AIActionButton(title: String(localized: "Einfach erklärt"), compact: true) {
                         try await AIAssistant.explain(diffs: files, title: commit.summary)
                     }
                 }

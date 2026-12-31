@@ -1,0 +1,57 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "NSFaceIDUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodri nutzt Face ID, um Pushes, Merges und signierte Commits zu bestätigen und Schlüssel im Sicherheitschip zu schützen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodri uses Face ID to confirm pushes, merges and signed commits and to protect keys in the security chip."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodri sucht Geräte in der Nähe, um Repositories direkt und ohne Internet auszutauschen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodri looks for devices nearby to exchange repositories directly, without internet."
+          }
+        }
+      }
+    },
+    "Repository Archive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository-Archiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository Archive"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

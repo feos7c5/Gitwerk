@@ -42,7 +42,7 @@ struct ConnectAccountView: View {
     private var browserAvailable: Bool { !effectiveClientID.isEmpty && !normalizedHost.isEmpty }
 
     private var displayName: String {
-        target.isOwnServer ? (normalizedHost.isEmpty ? "deinem Server" : normalizedHost) : provider.title
+        target.isOwnServer ? (normalizedHost.isEmpty ? String(localized: "deinem Server") : normalizedHost) : provider.title
     }
 
     var body: some View {
@@ -174,7 +174,7 @@ struct ConnectAccountView: View {
             }
             .disabled(normalizedHost.isEmpty)
         } header: {
-            Text(browserAvailable ? "Oder mit Zugangsschlüssel" : "Zugangsschlüssel")
+            Text(browserAvailable ? String(localized: "Oder mit Zugangsschlüssel") : String(localized: "Zugangsschlüssel"))
         } footer: {
             if let hint = OAuthDefaults.tokenHint(for: kind) { Text(hint) }
         }
@@ -262,9 +262,9 @@ struct ConnectAccountView: View {
             profile.fillIdentityIfEmpty(settings)
             onDone()
         } catch is URLError {
-            errorMessage = "\(host) ist nicht erreichbar."
+            errorMessage = String(localized: "\(host) ist nicht erreichbar.")
         } catch {
-            errorMessage = "Der Schlüssel wurde nicht akzeptiert."
+            errorMessage = String(localized: "Der Schlüssel wurde nicht akzeptiert.")
         }
     }
 }

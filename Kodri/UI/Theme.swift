@@ -49,12 +49,12 @@ enum AccentTheme: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .ocean: "Ozean"
-        case .violet: "Violett"
-        case .emerald: "Smaragd"
-        case .coral: "Koralle"
+        case .ocean: String(localized: "Ozean")
+        case .violet: String(localized: "Violett")
+        case .emerald: String(localized: "Smaragd")
+        case .coral: String(localized: "Koralle")
         case .magenta: "Magenta"
-        case .graphite: "Graphit"
+        case .graphite: String(localized: "Graphit")
         }
     }
 

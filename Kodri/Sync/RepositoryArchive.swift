@@ -33,7 +33,7 @@ enum RepositoryArchive {
         }
         guard let first = topLevel.first(where: { GitRepository.isRepository(staging.appendingPathComponent($0)) }) else {
             try? fm.removeItem(at: staging)
-            throw GitError("Im Archiv wurde kein Git-Repository gefunden.")
+            throw GitError(String(localized: "Im Archiv wurde kein Git-Repository gefunden."))
         }
         return staging.appendingPathComponent(first, isDirectory: true)
     }
@@ -70,7 +70,7 @@ extension RepositoryStore {
                     try repo.addRemote(name: remoteName, url: mirror.path)
                 }
                 try repo.fetch(remoteName: remoteName, session: RemoteSession(credentialProvider: { _ in nil }))
-                return "„\(name)“ gab es schon: Die empfangenen Branches liegen jetzt unter „\(remoteName)/…“ und können gemergt werden."
+                return String(localized: "„\(name)“ gab es schon: Die empfangenen Branches liegen jetzt unter „\(remoteName)/…“ und können gemergt werden.")
             }
 
             var destination = existing
@@ -80,7 +80,7 @@ extension RepositoryStore {
                 counter += 1
             }
             try fm.moveItem(at: unpacked, to: destination)
-            return "„\(destination.lastPathComponent)“ wurde mit kompletter Historie importiert."
+            return String(localized: "„\(destination.lastPathComponent)“ wurde mit kompletter Historie importiert.")
         }.value
         await refresh()
         return message

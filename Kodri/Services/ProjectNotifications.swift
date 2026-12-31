@@ -33,7 +33,7 @@ enum ProjectNotifications {
     // MARK: Zustellen
 
     static func registerActions() {
-        let rerun = UNNotificationAction(identifier: rerunAction, title: "Neu starten", options: [.authenticationRequired],
+        let rerun = UNNotificationAction(identifier: rerunAction, title: String(localized: "Neu starten"), options: [.authenticationRequired],
                                          icon: UNNotificationActionIcon(systemImageName: "arrow.clockwise"))
         let failed = UNNotificationCategory(identifier: failedBuildCategory, actions: [rerun], intentIdentifiers: [])
         UNUserNotificationCenter.current().setNotificationCategories([failed])
@@ -82,10 +82,10 @@ enum ProjectNotifications {
         guard let remote = info["remote"] as? String, let job = info["job"] as? String, let forge = ForgeRepo.parse(remoteURL: remote) else { return }
         do {
             try await ForgeClient(repo: forge).rerun(job: job)
-            Notifier.post(title: "Build neu gestartet", subtitle: forge.name, body: "Du bekommst Bescheid, sobald er fertig ist.",
+            Notifier.post(title: String(localized: "Build neu gestartet"), subtitle: forge.name, body: String(localized: "Du bekommst Bescheid, sobald er fertig ist."),
                           info: ["link": info["link"] as? String ?? ""], identifier: "rerun-\(forge.name)")
         } catch {
-            Notifier.post(title: "Neustart fehlgeschlagen", subtitle: forge.name, body: error.localizedDescription, identifier: "rerun-\(forge.name)")
+            Notifier.post(title: String(localized: "Neustart fehlgeschlagen"), subtitle: forge.name, body: error.localizedDescription, identifier: "rerun-\(forge.name)")
         }
     }
 }

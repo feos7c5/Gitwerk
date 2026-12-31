@@ -50,7 +50,7 @@ extension GitRepository {
         var remoteRef: OpaquePointer?
         if git_reference_lookup(&remoteRef, pointer, "refs/remotes/\(remote)/\(branch)") == 0 {
             git_reference_free(remoteRef)
-            try gitCheck(git_branch_set_upstream(local, "\(remote)/\(branch)"), "Upstream setzen")
+            try gitCheck(git_branch_set_upstream(local, "\(remote)/\(branch)"), String(localized: "Upstream setzen"))
         } else {
             _ = git_branch_set_upstream(local, nil)
         }
@@ -71,7 +71,7 @@ extension GitRepository {
         let target = folder.appendingPathComponent("\(projectName).git", isDirectory: true)
         if isBare(target) { return target }
         if fm.fileExists(atPath: target.path) {
-            throw GitError("Im Ordner gibt es schon „\(target.lastPathComponent)“, aber das ist kein Git-Repository.")
+            throw GitError(String(localized: "Im Ordner gibt es schon „\(target.lastPathComponent)“, aber das ist kein Git-Repository."))
         }
         var repo: OpaquePointer?
         var options = git_repository_init_options()
@@ -80,7 +80,7 @@ extension GitRepository {
         // Ohne Angabe wäre es „master“ – ein Klon davon bliebe bei Projekten mit „main“ leer.
         try branch.withCString { name in
             options.initial_head = name
-            try gitCheck(git_repository_init_ext(&repo, target.path, &options), "Ziel-Repository anlegen")
+            try gitCheck(git_repository_init_ext(&repo, target.path, &options), String(localized: "Ziel-Repository anlegen"))
         }
         git_repository_free(repo)
         return target

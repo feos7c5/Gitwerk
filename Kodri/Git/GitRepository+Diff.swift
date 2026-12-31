@@ -173,7 +173,7 @@ extension GitRepository {
                         content = String(decoding: buffer, as: UTF8.self)
                     }
                     if content.hasSuffix("\n") { content.removeLast() }
-                    if kind == .noNewline { content = "Kein Zeilenumbruch am Dateiende" }
+                    if kind == .noNewline { content = String(localized: "Kein Zeilenumbruch am Dateiende") }
 
                     lines.append(DiffLine(id: lineCounter, kind: kind,
                                           oldLineNumber: raw.old_lineno >= 0 ? Int(raw.old_lineno) : nil,

@@ -98,7 +98,7 @@ final class NearbySync: NSObject {
                 if let error {
                     sync.phase = .failed(error.localizedDescription)
                 } else {
-                    sync.phase = .done("„\(name)“ wurde gesendet.")
+                    sync.phase = .done(String(localized: "„\(name)“ wurde gesendet."))
                 }
                 try? FileManager.default.removeItem(at: archive)
             }
@@ -132,7 +132,7 @@ final class NearbySync: NSObject {
 
     private func importReceived(_ url: URL, from peer: MCPeerID) {
         guard let store else {
-            phase = .failed("Empfang nicht möglich.")
+            phase = .failed(String(localized: "Empfang nicht möglich."))
             return
         }
         // Das System löscht die Datei nach dem Callback – vorher sichern.
@@ -175,7 +175,7 @@ extension NearbySync: MCNearbyServiceBrowserDelegate {
 
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: Error) {
         Task { @MainActor in
-            self.phase = .failed("Suche nicht möglich: \(error.localizedDescription). Ist „Lokales Netzwerk“ für Kodri erlaubt?")
+            self.phase = .failed(String(localized: "Suche nicht möglich: \(error.localizedDescription). Ist „Lokales Netzwerk“ für Kodri erlaubt?"))
         }
     }
 }
@@ -194,7 +194,7 @@ extension NearbySync: MCNearbyServiceAdvertiserDelegate {
 
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
         Task { @MainActor in
-            self.phase = .failed("Empfang nicht möglich: \(error.localizedDescription). Ist „Lokales Netzwerk“ für Kodri erlaubt?")
+            self.phase = .failed(String(localized: "Empfang nicht möglich: \(error.localizedDescription). Ist „Lokales Netzwerk“ für Kodri erlaubt?"))
         }
     }
 }
@@ -210,7 +210,7 @@ extension NearbySync: MCSessionDelegate {
                 }
             case .notConnected:
                 if case .connecting = self.phase {
-                    self.phase = .failed("\(peerID.displayName) hat nicht angenommen oder ist nicht mehr erreichbar.")
+                    self.phase = .failed(String(localized: "\(peerID.displayName) hat nicht angenommen oder ist nicht mehr erreichbar."))
                     self.pendingSend = nil
                 }
             default:
@@ -249,7 +249,7 @@ extension NearbySync: MCSessionDelegate {
             } else if let copy {
                 self.importReceived(copy, from: peerID)
             } else {
-                self.phase = .failed("Die Datei konnte nicht gespeichert werden.")
+                self.phase = .failed(String(localized: "Die Datei konnte nicht gespeichert werden."))
             }
         }
     }

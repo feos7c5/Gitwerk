@@ -107,8 +107,7 @@ struct BlameView: View {
     /// Aufeinanderfolgende Zeilen desselben Commits zu einem Block zusammenfassen.
     private static func hunks(from lines: [BlameLine]) -> [CodeAnnotations.BlameHunk] {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "dd.MM.yy"
+        formatter.dateStyle = .short
         var result: [CodeAnnotations.BlameHunk] = []
         var lastCommit = ""
         for line in lines {

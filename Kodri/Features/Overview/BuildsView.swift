@@ -35,7 +35,7 @@ struct BuildsView: View {
                 }
                 let others = status.checks.filter { $0.status != .failure }
                 if !others.isEmpty {
-                    Section(failed.isEmpty ? "Prüfungen" : "Weitere") { rows(others, client) }
+                    Section(failed.isEmpty ? String(localized: "Prüfungen") : String(localized: "Weitere")) { rows(others, client) }
                 }
             }
         }
@@ -45,7 +45,7 @@ struct BuildsView: View {
         .sheet(isPresented: $showStart) {
             if let client {
                 StartBuildView(client: client, projectName: repository?.name ?? client.repo.name, preferredBranch: repository?.head.branchName) {
-                    notice = Banner(message: "Build gestartet", isError: false)
+                    notice = Banner(message: String(localized: "Build gestartet"), isError: false)
                     Task {
                         try? await Task.sleep(for: .seconds(8))
                         await reload()
@@ -143,7 +143,7 @@ struct BuildLogView: View {
             } else if let error {
                 ContentUnavailableView("Kein Protokoll", systemImage: "doc.text", description: Text(error))
             } else if visible.isEmpty {
-                ContentUnavailableView(onlyErrors ? "Keine Fehlerzeilen" : "Protokoll ist leer", systemImage: "doc.text")
+                ContentUnavailableView(onlyErrors ? String(localized: "Keine Fehlerzeilen") : String(localized: "Protokoll ist leer"), systemImage: "doc.text")
             }
         }
         .navigationTitle(check.name)
@@ -155,7 +155,7 @@ struct BuildLogView: View {
                     Toggle("Nur Fehler", systemImage: "exclamationmark.triangle", isOn: $onlyErrors)
                     Button("Neu starten", systemImage: "arrow.clockwise") { Task { await rerun() } }
                         .disabled(!check.status.isFinished)
-                    ShareLink("Teilen", item: lines.map(\.text).joined(separator: "\n"))
+                    ShareLink(String(localized: "Teilen"), item: lines.map(\.text).joined(separator: "\n"))
                     if let url = check.url { Link(destination: url) { Label("Im Browser", systemImage: "safari") } }
                 }
             }
@@ -178,14 +178,14 @@ struct BuildLogView: View {
             lines = await Task.detached { Self.parse(text) }.value
             error = nil
         } catch {
-            self.error = check.status.isFinished ? error.localizedDescription : "Der Build läuft noch. Das Protokoll gibt es, sobald er fertig ist."
+            self.error = check.status.isFinished ? error.localizedDescription : String(localized: "Der Build läuft noch. Das Protokoll gibt es, sobald er fertig ist.")
         }
     }
 
     private func rerun() async {
         do {
             try await client.rerun(job: job)
-            notice = Banner(message: "Build neu gestartet.", isError: false)
+            notice = Banner(message: String(localized: "Build neu gestartet."), isError: false)
         } catch {
             notice = Banner(message: error.localizedDescription, isError: true)
         }

@@ -18,7 +18,7 @@ struct IssueListView: View {
     }
 
     private var title: String {
-        if let label { return label.isEmpty ? "Ohne Label" : label }
+        if let label { return label.isEmpty ? String(localized: "Ohne Label") : label }
         return repositoryURL?.lastPathComponent ?? "Issues"
     }
 }
@@ -68,7 +68,7 @@ struct CommitListView: View {
                 ContentUnavailableView("Keine Commits", systemImage: Metric.commits.systemImage)
             }
         }
-        .navigationTitle(day.map(WeekBars.title) ?? "Letzte 7 Tage")
+        .navigationTitle(day.map(WeekBars.title) ?? String(localized: "Letzte 7 Tage"))
         .navigationBarTitleDisplayMode(.inline)
         .openProjectButton(repositoryURL, section: .history, onOpen: onOpen)
         .task { await load() }

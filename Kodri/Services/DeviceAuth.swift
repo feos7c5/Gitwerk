@@ -11,7 +11,7 @@ enum DeviceAuth {
         case .faceID: return "Face ID"
         case .touchID: return "Touch ID"
         case .opticID: return "Optic ID"
-        default: return "Gerätecode"
+        default: return String(localized: "Gerätecode")
         }
     }
 

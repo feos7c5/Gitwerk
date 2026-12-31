@@ -110,11 +110,11 @@ struct RepositorySyncButton: View {
 
     private func title(for action: Action) -> String {
         switch action {
-        case .addTarget: return "Sync-Ziel festlegen"
-        case .publish: return "Branch veröffentlichen"
-        case .pull(let count): return count == 1 ? "1 Commit holen" : "\(count) Commits holen"
-        case .push(let count): return count == 1 ? "1 Commit hochladen" : "\(count) Commits hochladen"
-        case .fetch: return "Nach Neuem suchen"
+        case .addTarget: return String(localized: "Sync-Ziel festlegen")
+        case .publish: return String(localized: "Branch veröffentlichen")
+        case .pull(let count): return count == 1 ? String(localized: "1 Commit holen") : String(localized: "\(count) Commits holen")
+        case .push(let count): return count == 1 ? String(localized: "1 Commit hochladen") : String(localized: "\(count) Commits hochladen")
+        case .fetch: return String(localized: "Nach Neuem suchen")
         }
     }
 }

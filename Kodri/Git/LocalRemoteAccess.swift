@@ -84,6 +84,6 @@ enum LocalRemoteAccess {
     }
 
     private static func unreachable(_ name: String) -> GitError {
-        GitError(.notFound, "Der Ordner „\(name)“ ist gerade nicht erreichbar. Ist der USB-Stick angesteckt bzw. das Netzlaufwerk verbunden? Notfalls das Ziel unter „Sync-Ziele“ neu auswählen.")
+        GitError(.notFound, String(localized: "Der Ordner „\(name)“ ist gerade nicht erreichbar. Ist der USB-Stick angesteckt bzw. das Netzlaufwerk verbunden? Notfalls das Ziel unter „Sync-Ziele“ neu auswählen."))
     }
 }

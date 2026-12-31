@@ -109,7 +109,7 @@ struct ChangesView: View {
             if !model.conflicted.isEmpty {
                 Section {
                     NavigationLink(value: RepositoryRoute.conflict(model.conflicted.first?.path ?? "")) {
-                        Label(model.conflicted.count == 1 ? "Konflikt lösen" : "\(model.conflicted.count) Konflikte lösen",
+                        Label(model.conflicted.count == 1 ? String(localized: "Konflikt lösen") : String(localized: "\(model.conflicted.count) Konflikte lösen"),
                               systemImage: "arrow.triangle.merge")
                     }
                     ForEach(model.conflicted) { entry in
@@ -166,7 +166,7 @@ struct ChangesView: View {
                             }
                     }
                 } header: {
-                    sectionHeader("Gestaged", count: model.staged.count, action: "Alle unstagen") {
+                    sectionHeader(String(localized: "Gestaged"), count: model.staged.count, action: String(localized: "Alle unstagen")) {
                         Task { await model.unstageAll() }
                     }
                 }
@@ -196,7 +196,7 @@ struct ChangesView: View {
                             }
                     }
                 } header: {
-                    sectionHeader("Nicht gestaged", count: unstaged.count, action: "Alle stagen") {
+                    sectionHeader(String(localized: "Nicht gestaged"), count: unstaged.count, action: String(localized: "Alle stagen")) {
                         Task { await model.stageAll() }
                     }
                 }
@@ -314,8 +314,8 @@ struct ChangesView: View {
     }
 
     private var discardTitle: String {
-        if pendingDiscard.count == 1, let first = pendingDiscard.first { return "„\(first.fileName)“ verwerfen" }
-        return "\(pendingDiscard.count) Dateien verwerfen"
+        if pendingDiscard.count == 1, let first = pendingDiscard.first { return String(localized: "„\(first.fileName)“ verwerfen") }
+        return String(localized: "\(pendingDiscard.count) Dateien verwerfen")
     }
 
     private var commitButtonTitle: String {
@@ -328,9 +328,9 @@ struct ChangesView: View {
 
     private var rebaseTitle: String {
         if let progress = model.rebaseProgress, progress.total > 0 {
-            return "Rebase läuft – Commit \(progress.current) von \(progress.total)"
+            return String(localized: "Rebase läuft – Commit \(progress.current) von \(progress.total)")
         }
-        return "Rebase läuft"
+        return String(localized: "Rebase läuft")
     }
 
     private func sectionHeader(_ title: String, count: Int, action: String, perform: @escaping () -> Void) -> some View {
@@ -363,7 +363,7 @@ struct ChangesView: View {
                     if entry.isConflicted { mode = .readOnly } else { mode = staged ? .staged : .unstaged }
                     openDiff = (diff: diff, title: entry.fileName, mode: mode)
                 } else {
-                    model.show(message: "Keine Unterschiede.")
+                    model.show(message: String(localized: "Keine Unterschiede."))
                 }
             }
         } label: {

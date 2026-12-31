@@ -87,7 +87,7 @@ struct SyntaxLanguage {
         extraPatterns: [("#!?\\[[^\\]]*\\]", .systemPurple), ("\\w+!", .systemPink)])
 
     static let cLike = SyntaxLanguage(
-        name: "C-Familie",
+        name: String(localized: "C-Familie"),
         keywords: ["int", "char", "float", "double", "long", "short", "unsigned", "signed", "void", "bool", "auto",
                    "const", "static", "struct", "union", "enum", "typedef", "return", "if", "else", "for", "while", "do",
                    "switch", "case", "default", "break", "continue", "goto", "sizeof", "class", "public", "private",

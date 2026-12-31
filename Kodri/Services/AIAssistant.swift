@@ -16,18 +16,24 @@ enum AIAssistant {
         case .available:
             return nil
         case .unavailable(.deviceNotEligible):
-            return "Dieses Gerät unterstützt Apple Intelligence nicht."
+            return String(localized: "Dieses Gerät unterstützt Apple Intelligence nicht.")
         case .unavailable(.appleIntelligenceNotEnabled):
-            return "Bitte Apple Intelligence in den Einstellungen aktivieren."
+            return String(localized: "Bitte Apple Intelligence in den Einstellungen aktivieren.")
         case .unavailable(.modelNotReady):
-            return "Das KI-Modell wird noch geladen. Bitte später erneut versuchen."
+            return String(localized: "Das KI-Modell wird noch geladen. Bitte später erneut versuchen.")
         case .unavailable:
-            return "Die KI ist auf diesem Gerät gerade nicht verfügbar."
+            return String(localized: "Die KI ist auf diesem Gerät gerade nicht verfügbar.")
         }
     }
 
+    /// Sprache der App, damit das Modell auch so antwortet.
+    fileprivate static var language: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: "de").localizedString(forLanguageCode: code) ?? "Englisch"
+    }
+
     private static func ask(instructions: String, prompt: String) async throws -> String {
-        guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
+        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
         let session = LanguageModelSession(instructions: instructions)
         let response = try await session.respond(to: prompt)
         return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -43,7 +49,7 @@ enum AIAssistant {
     static func commitMessage(for diffs: [FileDiff]) async throws -> String {
         try await ask(
             instructions: """
-            Du schreibst Git-Commit-Nachrichten auf Deutsch. Erste Zeile: höchstens 60 Zeichen, Imperativ, \
+            Du schreibst Git-Commit-Nachrichten auf \(language). Erste Zeile: höchstens 60 Zeichen, Imperativ, \
             ohne Punkt am Ende (z. B. „Login-Fehler bei leerem Passwort beheben“). Falls hilfreich, nach einer \
             Leerzeile zwei bis drei kurze Stichpunkte mit „- “. Antworte nur mit der Nachricht.
             """,
@@ -54,7 +60,7 @@ enum AIAssistant {
     static func explain(diffs: [FileDiff], title: String?) async throws -> String {
         try await ask(
             instructions: """
-            Du erklärst Code-Änderungen auf Deutsch für Menschen ohne Programmierkenntnisse. \
+            Du erklärst Code-Änderungen auf \(language) für Menschen ohne Programmierkenntnisse. \
             Beginne mit einem Satz, was sich insgesamt ändert. Danach höchstens fünf kurze Stichpunkte. \
             Keine Fachbegriffe ohne Erklärung, kein Code.
             """,
@@ -90,7 +96,7 @@ enum AIAssistant {
     static func summarizePullRequest(title: String, body: String, diffs: [FileDiff]) async throws -> String {
         try await ask(
             instructions: """
-            Du fasst Pull Requests auf Deutsch zusammen: ein Satz zum Zweck, dann bis zu fünf Stichpunkte zu den \
+            Du fasst Pull Requests auf \(language) zusammen: ein Satz zum Zweck, dann bis zu fünf Stichpunkte zu den \
             wichtigsten Änderungen und – falls erkennbar – ein Stichpunkt „Achtung:“ zu möglichen Risiken.
             """,
             prompt: "Titel: \(title)\nBeschreibung: \(body)\n\nÄnderungen:\n" + clip(DiffText.render(diffs)))
@@ -102,11 +108,11 @@ extension AIAssistant {
     static func describePullRequest(commits: [CommitInfo], diffs: [FileDiff]) async throws -> String {
         let log = commits.prefix(30).map { "- " + $0.summary }.joined(separator: "\n")
         let session = LanguageModelSession(instructions: """
-            Du schreibst Pull-Request-Texte auf Deutsch. Erste Zeile: Titel, höchstens 70 Zeichen, ohne Punkt. \
+            Du schreibst Pull-Request-Texte auf \(language). Erste Zeile: Titel, höchstens 70 Zeichen, ohne Punkt. \
             Danach eine Leerzeile, dann ein Abschnitt „## Was ändert sich?“ mit Stichpunkten und – falls sinnvoll – \
             „## Wie testen?“ mit kurzen Schritten. Antworte nur mit dem Text.
             """)
-        guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
+        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
         var input = "Commits:\n" + log + "\n\nÄnderungen:\n" + DiffText.render(diffs)
         if input.count > 7000 { input = String(input.prefix(7000)) + "\n… (gekürzt)" }
         return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -114,9 +120,9 @@ extension AIAssistant {
 
     /// Fasst zusammen, was andere seit dem letzten Pull geändert haben.
     static func summarizeIncoming(commits: [CommitInfo], diffs: [FileDiff]) async throws -> String {
-        guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
+        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
         let session = LanguageModelSession(instructions: """
-            Du erklärst einem Entwickler auf Deutsch, was sich in seinem Projekt geändert hat. Ein Satz zum Überblick, dann \
+            Du erklärst einem Entwickler auf \(language), was sich in seinem Projekt geändert hat. Ein Satz zum Überblick, dann \
             höchstens fünf Stichpunkte mit dem Wichtigsten, bei jedem den Namen der Person. Keine Einleitung.
             """)
         let log = commits.prefix(40).map { "- \($0.authorName): \($0.summary)" }.joined(separator: "\n")
@@ -127,9 +133,9 @@ extension AIAssistant {
 
     /// Erklärt, warum ein CI-Job fehlgeschlagen sein könnte – anhand der Änderungen.
     static func explainFailure(checkNames: [String], diffs: [FileDiff]) async throws -> String {
-        guard isAvailable else { throw GitError(unavailableReason ?? "KI nicht verfügbar.") }
+        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
         let session = LanguageModelSession(instructions: """
-            Du hilfst auf Deutsch bei fehlgeschlagenen automatischen Prüfungen (CI). Nenne in einfacher Sprache die \
+            Du hilfst auf \(language) bei fehlgeschlagenen automatischen Prüfungen (CI). Nenne in einfacher Sprache die \
             wahrscheinlichsten Ursachen anhand der Änderungen und was man prüfen sollte. Höchstens fünf Stichpunkte.
             """)
         var input = "Fehlgeschlagene Prüfungen: " + checkNames.joined(separator: ", ") + "\n\nÄnderungen:\n" + DiffText.render(diffs)

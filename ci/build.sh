@@ -113,6 +113,13 @@ cat "$STATUS_DIR/STATUS.md" | tee -a "$GITHUB_STEP_SUMMARY"
   echo '```'
 } >> "$GITHUB_STEP_SUMMARY"
 
+# Every text needs an entry in the String Catalog.
+{
+  echo; echo "## Languages"
+  python3 ci/localization/check.py KodriShared/Localizable.xcstrings "$STATUS_DIR/localization.json" \
+    build-mac/Build/Intermediates.noindex "$HOME/Library/Developer/Xcode/DerivedData" 2>&1
+} | tee -a "$STATUS_DIR/STATUS.md"
+
 echo "IOS_STATUS=$IOS_STATUS" >> "$GITHUB_ENV"
 echo "MAC_STATUS=$MAC_STATUS" >> "$GITHUB_ENV"
 exit 0

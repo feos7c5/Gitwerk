@@ -62,14 +62,14 @@ struct BranchesView: View {
     }
 
     private var emptyBranchText: String {
-        if let name = model.head.branchName { return "\(name) (noch ohne Commits)" }
-        return "Keine Branches"
+        if let name = model.head.branchName { return String(localized: "\(name) (noch ohne Commits)") }
+        return String(localized: "Keine Branches")
     }
 
     private func deleteMessage(_ branch: BranchInfo) -> String {
         branch.upstream == nil
-            ? "Der Branch hat keinen Upstream – nicht gepushte Commits gehen verloren."
-            : "Der Remote-Branch bleibt erhalten."
+            ? String(localized: "Der Branch hat keinen Upstream – nicht gepushte Commits gehen verloren.")
+            : String(localized: "Der Remote-Branch bleibt erhalten.")
     }
 
     private func tagRow(_ tag: TagInfo) -> some View {

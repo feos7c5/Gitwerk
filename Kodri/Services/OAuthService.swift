@@ -100,7 +100,7 @@ enum OAuthService {
         guard let device = json["device_code"] as? String,
               let user = json["user_code"] as? String,
               let uri = (json["verification_uri"] as? String).flatMap(URL.init(string:)) else {
-            throw GitError((json["error_description"] as? String) ?? "GitHub hat keinen Gerätecode geliefert.")
+            throw GitError((json["error_description"] as? String) ?? String(localized: "GitHub hat keinen Gerätecode geliefert."))
         }
         return DeviceCode(deviceCode: device, userCode: user, verificationURL: uri,
                           interval: (json["interval"] as? Int) ?? 5, expiresIn: (json["expires_in"] as? Int) ?? 900)
@@ -124,12 +124,12 @@ enum OAuthService {
             switch json["error"] as? String {
             case "authorization_pending": continue
             case "slow_down": interval += 5
-            case "expired_token": throw GitError("Der Code ist abgelaufen. Bitte erneut versuchen.")
-            case "access_denied": throw GitError("Anmeldung abgebrochen.")
-            default: throw GitError((json["error_description"] as? String) ?? "GitHub-Anmeldung fehlgeschlagen.")
+            case "expired_token": throw GitError(String(localized: "Der Code ist abgelaufen. Bitte erneut versuchen."))
+            case "access_denied": throw GitError(String(localized: "Anmeldung abgebrochen."))
+            default: throw GitError((json["error_description"] as? String) ?? String(localized: "GitHub-Anmeldung fehlgeschlagen."))
             }
         }
-        throw GitError("Der Code ist abgelaufen. Bitte erneut versuchen.")
+        throw GitError(String(localized: "Der Code ist abgelaufen. Bitte erneut versuchen."))
     }
 
     /// GitHub verlangt beim Code-Tausch das Client-Secret der eingebauten OAuth-App (wie z. B. auch die GitHub CLI).
@@ -177,18 +177,18 @@ enum OAuthService {
             items.append(URLQueryItem(name: "scope", value: "repo read:user workflow"))
         }
         components.queryItems = items
-        guard let url = components.url else { throw GitError("Ungültiger Server.") }
+        guard let url = components.url else { throw GitError(String(localized: "Ungültiger Server.")) }
         return PKCERequest(url: url, verifier: verifier, state: state)
     }
 
     static func exchange(kind: OAuthKind, host: String, clientID: String, callback: URL, request: PKCERequest) async throws -> OAuthToken {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let error = items.first(where: { $0.name == "error" })?.value {
-            throw GitError("Anmeldung abgelehnt: \(error)")
+            throw GitError(String(localized: "Anmeldung abgelehnt: \(error)"))
         }
         guard items.first(where: { $0.name == "state" })?.value == request.state,
               let code = items.first(where: { $0.name == "code" })?.value else {
-            throw GitError("Ungültige Antwort des Servers.")
+            throw GitError(String(localized: "Ungültige Antwort des Servers."))
         }
         var fields: [String: String] = [
             "client_id": clientID,
@@ -203,7 +203,7 @@ enum OAuthService {
     }
 
     static func refreshSync(_ token: OAuthToken) throws -> OAuthToken {
-        guard let refresh = token.refreshToken else { throw GitError("Kein Refresh-Token.") }
+        guard let refresh = token.refreshToken else { throw GitError(String(localized: "Kein Refresh-Token.")) }
         var request = URLRequest(url: URL(string: tokenURL(kind: token.kind, host: token.host))!)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -241,7 +241,7 @@ enum OAuthService {
 
     private static func token(from json: [String: Any], kind: OAuthKind, host: String, clientID: String) throws -> OAuthToken {
         guard let access = json["access_token"] as? String else {
-            throw GitError((json["error_description"] as? String) ?? (json["error"] as? String) ?? "Kein Token erhalten.")
+            throw GitError((json["error_description"] as? String) ?? (json["error"] as? String) ?? String(localized: "Kein Token erhalten."))
         }
         let expires = (json["expires_in"] as? Int).map { Date().addingTimeInterval(TimeInterval($0)) }
         return OAuthToken(accessToken: access, refreshToken: json["refresh_token"] as? String, expiresAt: expires,
@@ -249,7 +249,7 @@ enum OAuthService {
     }
 
     private static func postForm(_ urlString: String, _ fields: [String: String]) async throws -> [String: Any] {
-        guard let url = URL(string: urlString) else { throw GitError("Ungültige Adresse.") }
+        guard let url = URL(string: urlString) else { throw GitError(String(localized: "Ungültige Adresse.")) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")

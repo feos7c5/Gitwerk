@@ -21,7 +21,7 @@ struct GitOperationLiveActivity: Widget {
 private extension ActivityViewContext<GitOperationAttributes> {
     var shownState: GitOperationAttributes.ContentState {
         guard isStale, !state.isFinished else { return state }
-        return GitOperationAttributes.ContentState(phase: "\(attributes.operation) unterbrochen", detail: "Öffne Kodri, um es neu zu starten.",
+        return GitOperationAttributes.ContentState(phase: String(localized: "\(attributes.operation) unterbrochen"), detail: String(localized: "Öffne Kodri, um es neu zu starten."),
                                                    progress: nil, isFinished: true, isError: true)
     }
 }

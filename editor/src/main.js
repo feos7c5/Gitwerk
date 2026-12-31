@@ -80,7 +80,7 @@ async function assistantSource(context) {
   try {
     answer = await ask("complete", { text: context.state.doc.toString(), position: context.pos, explicit: context.explicit });
   } catch (error) {
-    post({ type: "log", message: `Vorschläge: ${error}` });
+    post({ type: "log", message: `Completion: ${error}` });
   }
   if (!answer?.items?.length || context.aborted) return null;
   return {
@@ -299,6 +299,10 @@ const blameExtension = () => [
 
 // ---- Editor
 
+const germanPhrases = { "$ unchanged lines": "$ unveränderte Zeilen", "Find": "Suchen", "Replace": "Ersetzen",
+  "next": "weiter", "previous": "zurück", "all": "alle", "match case": "Groß/klein", "regexp": "Regex",
+  "by word": "ganzes Wort", "replace": "ersetzen", "replace all": "alle ersetzen", "close": "schließen" };
+
 const extensions = () => [
   blameSlot.of([]),
   lineNumbers(),
@@ -309,9 +313,7 @@ const extensions = () => [
   drawSelection(),
   dropCursor(),
   EditorState.allowMultipleSelections.of(true),
-  EditorState.phrases.of({ "$ unchanged lines": "$ unveränderte Zeilen", "Find": "Suchen", "Replace": "Ersetzen",
-    "next": "weiter", "previous": "zurück", "all": "alle", "match case": "Groß/klein", "regexp": "Regex",
-    "by word": "ganzes Wort", "replace": "ersetzen", "replace all": "alle ersetzen", "close": "schließen" }),
+  EditorState.phrases.of(navigator.language.startsWith("de") ? germanPhrases : {}),
   indentOnInput(),
   bracketMatching(),
   closeBrackets(),

@@ -20,18 +20,18 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .graphite: "Graphit"
-        case .forest: "Wald"
-        case .blue: "Blau"
-        case .violet: "Violett"
-        case .sunset: "Abendrot"
+        case .graphite: String(localized: "Graphit")
+        case .forest: String(localized: "Wald")
+        case .blue: String(localized: "Blau")
+        case .violet: String(localized: "Violett")
+        case .sunset: String(localized: "Abendrot")
         case .rose: "Rose"
-        case .ocean: "Ozean"
-        case .night: "Nacht"
-        case .ember: "Glut"
+        case .ocean: String(localized: "Ozean")
+        case .night: String(localized: "Nacht")
+        case .ember: String(localized: "Glut")
         case .neon: "Neon"
-        case .light: "Hell"
-        case .mint: "Minze"
+        case .light: String(localized: "Hell")
+        case .mint: String(localized: "Minze")
         }
     }
 

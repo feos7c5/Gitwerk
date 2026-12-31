@@ -112,7 +112,7 @@ struct ForgeOptionRow: View {
             HStack(spacing: 8) {
                 Label(title, systemImage: systemImage)
                 Spacer(minLength: 12)
-                Text(values.isEmpty ? "Keine" : values.joined(separator: ", "))
+                Text(values.isEmpty ? String(localized: "Keine") : values.joined(separator: ", "))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.trailing)

@@ -122,7 +122,7 @@ struct HelpGuideView: View {
             }
             .buttonStyle(.borderless)
             .disabled(isAutomatic)
-            .accessibilityLabel(isDone ? "Schritt \(index + 1), erledigt" : "Schritt \(index + 1)")
+            .accessibilityLabel(isDone ? String(localized: "Schritt \(index + 1), erledigt") : String(localized: "Schritt \(index + 1)"))
             VStack(alignment: .leading, spacing: 10) {
                 HelpText(step.text)
                     .foregroundStyle(isDone ? Color.secondary : Color.primary)

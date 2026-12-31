@@ -2,11 +2,11 @@ import Foundation
 
 /// Wandelt Antworten von Bitbucket Cloud in die gemeinsamen Modelle um.
 enum Bitbucket {
-    static var noIssues: GitError { GitError("Bitbucket bietet keine Issues mehr an.") }
+    static var noIssues: GitError { GitError(String(localized: "Bitbucket bietet keine Issues mehr an.")) }
 
     /// Benutzernamen gibt Bitbucket nicht mehr heraus; angezeigt wird der Spitzname.
     static func name(_ user: JSONObject) -> String {
-        user.optionalString("nickname") ?? user.optionalString("display_name") ?? "Unbekannt"
+        user.optionalString("nickname") ?? user.optionalString("display_name") ?? String(localized: "Unbekannt")
     }
 
     static func pull(_ json: JSONObject) -> ForgePullRequest {
@@ -91,7 +91,7 @@ enum Bitbucket {
 
     static func step(_ json: JSONObject, pipeline: JSONObject, repository: String) -> ForgeCheck {
         let title = json.string("name")
-        return ForgeCheck(id: "step-\(pipeline.string("uuid"))|\(json.string("uuid"))", name: title.isEmpty ? "Schritt" : title,
+        return ForgeCheck(id: "step-\(pipeline.string("uuid"))|\(json.string("uuid"))", name: title.isEmpty ? String(localized: "Schritt") : title,
                           status: status(json.object("state")),
                           url: URL(string: "https://bitbucket.org/\(repository)/pipelines/results/\(pipeline.int("build_number"))"),
                           startedAt: json.date("started_on"), finishedAt: json.date("completed_on"))

@@ -19,13 +19,13 @@ enum ChangeKind: String, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .added: "Hinzugefügt"
-        case .modified: "Geändert"
-        case .deleted: "Gelöscht"
-        case .renamed: "Umbenannt"
-        case .typeChange: "Typ geändert"
-        case .untracked: "Neu"
-        case .conflicted: "Konflikt"
+        case .added: String(localized: "Hinzugefügt")
+        case .modified: String(localized: "Geändert")
+        case .deleted: String(localized: "Gelöscht")
+        case .renamed: String(localized: "Umbenannt")
+        case .typeChange: String(localized: "Typ geändert")
+        case .untracked: String(localized: "Neu")
+        case .conflicted: String(localized: "Konflikt")
         }
     }
 }
@@ -86,11 +86,11 @@ enum RepositoryState: String, Hashable, Sendable {
     var label: String? {
         switch self {
         case .none: nil
-        case .merge: "Merge läuft"
-        case .revert: "Revert läuft"
-        case .cherryPick: "Cherry-Pick läuft"
-        case .rebase: "Rebase läuft"
-        case .other: "Vorgang läuft"
+        case .merge: String(localized: "Merge läuft")
+        case .revert: String(localized: "Revert läuft")
+        case .cherryPick: String(localized: "Cherry-Pick läuft")
+        case .rebase: String(localized: "Rebase läuft")
+        case .other: String(localized: "Vorgang läuft")
         }
     }
 }
@@ -249,10 +249,10 @@ enum MergeOutcome: Sendable, Equatable {
 
     var message: String {
         switch self {
-        case .upToDate: "Bereits aktuell."
-        case .fastForward: "Fast-Forward durchgeführt."
-        case .merged: "Merge-Commit erstellt."
-        case .conflicts: "Merge-Konflikte. Bitte unter „Änderungen“ lösen und committen."
+        case .upToDate: String(localized: "Bereits aktuell.")
+        case .fastForward: String(localized: "Fast-Forward durchgeführt.")
+        case .merged: String(localized: "Merge-Commit erstellt.")
+        case .conflicts: String(localized: "Merge-Konflikte. Bitte unter „Änderungen“ lösen und committen.")
         }
     }
 }
@@ -262,9 +262,9 @@ enum ResetMode: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .soft: "Soft – Änderungen bleiben gestaged"
-        case .mixed: "Mixed – Änderungen bleiben im Arbeitsverzeichnis"
-        case .hard: "Hard – alle Änderungen verwerfen"
+        case .soft: String(localized: "Soft – Änderungen bleiben gestaged")
+        case .mixed: String(localized: "Mixed – Änderungen bleiben im Arbeitsverzeichnis")
+        case .hard: String(localized: "Hard – alle Änderungen verwerfen")
         }
     }
 }

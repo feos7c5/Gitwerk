@@ -100,7 +100,7 @@ struct AccountsView: View {
         let isSynced = Keychain.isSynced
         return Section {
             HStack {
-                Label(isSynced == false ? "Nur auf diesem Gerät" : "iCloud-Schlüsselbund",
+                Label(isSynced == false ? String(localized: "Nur auf diesem Gerät") : String(localized: "iCloud-Schlüsselbund"),
                       systemImage: isSynced == false ? "iphone" : "icloud")
                 Spacer()
                 if let isSynced {

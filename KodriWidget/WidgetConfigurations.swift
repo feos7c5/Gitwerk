@@ -137,7 +137,7 @@ private struct ProjectDetails {
         guard case .ready(let snapshot) = WidgetSnapshot.load() else { return ProjectDetails(names: [], accounts: [], details: [:]) }
         let repositories = snapshot.repositories.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let details = repositories.map { repository -> (String, String) in
-            let changes = repository.changes == 0 ? nil : repository.changes == 1 ? "1 Änderung" : "\(repository.changes) Änderungen"
+            let changes = repository.changes == 0 ? nil : repository.changes == 1 ? String(localized: "1 Änderung") : String(localized: "\(repository.changes) Änderungen")
             return (repository.name, [repository.branch, changes].compactMap { $0 }.joined(separator: " · "))
         }
         return ProjectDetails(names: repositories.map(\.name), accounts: snapshot.accounts ?? [],
@@ -272,10 +272,10 @@ struct OverviewConfiguration: WidgetConfigurationIntent {
 
     var emptyMessage: WidgetMessage {
         filter == .chosen
-            ? WidgetMessage(symbol: "checklist", title: "Nichts ausgewählt", detail: "Halte das Widget gedrückt und wähle Projekte aus.")
+            ? WidgetMessage(symbol: "checklist", title: String(localized: "Nichts ausgewählt"), detail: String(localized: "Halte das Widget gedrückt und wähle Projekte aus."))
             : filter == .all
-            ? WidgetMessage(symbol: "square.stack.3d.up", title: "Keine Projekte", detail: "Zu diesem Account gibt es hier kein Projekt.")
-            : WidgetMessage(symbol: "checkmark.circle", title: "Alles erledigt", detail: "Kein Projekt hat offene Arbeit.")
+            ? WidgetMessage(symbol: "square.stack.3d.up", title: String(localized: "Keine Projekte"), detail: String(localized: "Zu diesem Account gibt es hier kein Projekt."))
+            : WidgetMessage(symbol: "checkmark.circle", title: String(localized: "Alles erledigt"), detail: String(localized: "Kein Projekt hat offene Arbeit."))
     }
 }
 

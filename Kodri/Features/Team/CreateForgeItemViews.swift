@@ -67,7 +67,7 @@ struct CreatePullRequestView: View {
                 Task { await suggest() }
             } label: {
                 HStack {
-                    Label(isSuggesting ? "Wird auf dem Gerät erstellt …" : "Text vorschlagen lassen", systemImage: "sparkles")
+                    Label(isSuggesting ? String(localized: "Wird auf dem Gerät erstellt …") : String(localized: "Text vorschlagen lassen"), systemImage: "sparkles")
                     if isSuggesting { Spacer(); ProgressView() }
                 }
             }
@@ -146,14 +146,14 @@ struct CreatePullRequestView: View {
         if needsPush && pushFirst {
             await model.push()
             if model.head.upstream == nil {
-                error = "Der Branch konnte nicht gepusht werden."
+                error = String(localized: "Der Branch konnte nicht gepusht werden.")
                 return
             }
         }
         do {
             let pull = try await client.createPullRequest(title: title.trimmingCharacters(in: .whitespaces), body: details,
                                                          source: source, target: target, draft: draft)
-            model.show(message: "\(kind.pullRequestName) \(kind.numberPrefix)\(pull.number) erstellt.")
+            model.show(message: String(localized: "\(kind.pullRequestName) \(kind.numberPrefix)\(pull.number) erstellt."))
             await model.team.loadPulls()
             dismiss()
         } catch {
@@ -208,7 +208,7 @@ struct CreateIssueView: View {
         defer { isWorking = false }
         do {
             let issue = try await client.createIssue(title: title.trimmingCharacters(in: .whitespaces), body: details)
-            model.show(message: "Issue #\(issue.number) erstellt.")
+            model.show(message: String(localized: "Issue #\(issue.number) erstellt."))
             await model.team.loadIssues()
             dismiss()
         } catch {

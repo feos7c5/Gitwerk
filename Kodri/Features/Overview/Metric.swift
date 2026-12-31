@@ -11,7 +11,7 @@ enum Metric: String, CaseIterable, Identifiable, Hashable {
         case .pulls: "Pull Requests"
         case .builds: "Builds"
         case .commits: "Commits"
-        case .changes: "Änderungen"
+        case .changes: String(localized: "Änderungen")
         case .sync: "Sync"
         }
     }
@@ -38,10 +38,10 @@ enum PullGroup: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .waiting: "Dein Review ist gefragt"
-        case .mine: "Von dir"
-        case .draft: "Entwürfe"
-        case .other: "Von anderen"
+        case .waiting: String(localized: "Dein Review ist gefragt")
+        case .mine: String(localized: "Von dir")
+        case .draft: String(localized: "Entwürfe")
+        case .other: String(localized: "Von anderen")
         }
     }
 

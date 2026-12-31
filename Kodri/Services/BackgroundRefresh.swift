@@ -57,10 +57,10 @@ enum BackgroundRefresh {
             }.value
             guard let result, result.newCommits > 0 else { continue }
             let branch = result.branch.map { " (\($0))" } ?? ""
-            let text = result.newCommits == 1 ? "1 neuer Commit" : "\(result.newCommits) neue Commits"
+            let text = result.newCommits == 1 ? String(localized: "1 neuer Commit") : String(localized: "\(result.newCommits) neue Commits")
             let encoded = result.name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? result.name
             guard ProjectNotifications.isOn(.commits), !ProjectNotifications.isMuted(result.name) else { continue }
-            Notifier.post(title: text, subtitle: result.name, body: "Auf dem Server\(branch)",
+            Notifier.post(title: text, subtitle: result.name, body: String(localized: "Auf dem Server\(branch)"),
                           info: ["link": "kodri://repo/\(encoded)"],
                           identifier: "fetch-\(result.name)")
         }

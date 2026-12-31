@@ -115,9 +115,9 @@ enum GitLFS {
         let (data, status) = try HTTP.send(request)
         guard (200..<300).contains(status) else {
             if status == 401 || status == 403 {
-                throw GitError(.authentication, "LFS: Zugriff verweigert. Bitte Zugang für \(endpoint.host ?? "den Server") prüfen.")
+                throw GitError(.authentication, String(localized: "LFS: Zugriff verweigert. Bitte Zugang für \(endpoint.host ?? String(localized: "den Server")) prüfen."))
             }
-            throw GitError("LFS-Server antwortete mit Status \(status).")
+            throw GitError(String(localized: "LFS-Server antwortete mit Status \(status)."))
         }
         return try JSONDecoder().decode(BatchResponse.self, from: data).objects
     }
@@ -130,11 +130,11 @@ enum GitLFS {
 
     static func download(_ pointer: Pointer, endpoint: URL, gitDirectory: URL) throws -> Data {
         guard let object = try batch(endpoint: endpoint, operation: "download", objects: [pointer]).first else {
-            throw GitError("LFS: Objekt nicht gefunden.")
+            throw GitError(String(localized: "LFS: Objekt nicht gefunden."))
         }
         if let error = object.error { throw GitError("LFS: \(error.message)") }
         guard let action = object.actions?["download"], let url = URL(string: action.href) else {
-            throw GitError("LFS: Kein Download-Link erhalten.")
+            throw GitError(String(localized: "LFS: Kein Download-Link erhalten."))
         }
         var request = URLRequest(url: url)
         action.header?.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
@@ -142,9 +142,9 @@ enum GitLFS {
             authorize(&request, endpoint: endpoint)
         }
         let (data, status) = try HTTP.send(request)
-        guard (200..<300).contains(status) else { throw GitError("LFS-Download fehlgeschlagen (\(status)).") }
+        guard (200..<300).contains(status) else { throw GitError(String(localized: "LFS-Download fehlgeschlagen (\(status)).")) }
         let stored = try store(data, gitDirectory: gitDirectory)
-        guard stored.oid == pointer.oid else { throw GitError("LFS: Prüfsumme stimmt nicht.") }
+        guard stored.oid == pointer.oid else { throw GitError(String(localized: "LFS: Prüfsumme stimmt nicht.")) }
         return data
     }
 
@@ -178,7 +178,7 @@ enum GitLFS {
                     request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
                     request.httpBody = try Data(contentsOf: objectURL(gitDirectory: gitDirectory, oid: object.oid))
                     let (_, status) = try HTTP.send(request)
-                    guard (200..<300).contains(status) else { throw GitError("LFS-Upload fehlgeschlagen (\(status)).") }
+                    guard (200..<300).contains(status) else { throw GitError(String(localized: "LFS-Upload fehlgeschlagen (\(status)).")) }
 
                     if let verify = object.actions?["verify"], let verifyURL = URL(string: verify.href) {
                         var verifyRequest = URLRequest(url: verifyURL)
@@ -310,7 +310,7 @@ private let lfsApplyCallback: git_filter_apply_fn = { _, _, to, from, source in
 
 enum HTTP {
     private final class ResultBox: @unchecked Sendable {
-        var result: Result<(Data, Int), Error> = .failure(GitError("Zeitüberschreitung."))
+        var result: Result<(Data, Int), Error> = .failure(GitError(String(localized: "Zeitüberschreitung.")))
     }
 
     static func send(_ request: URLRequest, timeout: TimeInterval = 120) throws -> (Data, Int) {

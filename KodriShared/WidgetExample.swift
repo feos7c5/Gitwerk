@@ -21,19 +21,19 @@ extension WidgetSnapshot {
         }
         let blue = ColorPair(light: 0x0969DA, dark: 0x4493F8)
         return WidgetSnapshot(updated: .now, accent: blue, repositories: [
-            repository("wetter-app", "WA", blue, branch: "main", changes: 3, ahead: 1, behind: 0, hours: 1.5, seed: 1,
-                       ["feat(map): Regenradar", "fix(ui): Karte im Querformat", "docs: Readme gekürzt", "ci: neuer Runner"]),
+            repository("weather-app", "WA", blue, branch: "main", changes: 3, ahead: 1, behind: 0, hours: 1.5, seed: 1,
+                       ["feat(map): rain radar", "fix(ui): map in landscape", "docs: shorten readme", "ci: new runner"]),
             repository("website", "WE", ColorPair(light: 0xBF3989, dark: 0xF778BA), branch: "develop", changes: 0, ahead: 0, behind: 2, hours: 5, seed: 2,
-                       ["style: neue Startseite", "fix: Kontaktformular", "feat: Dunkelmodus"]),
-            repository("rezepte", "RE", ColorPair(light: 0x1A7F37, dark: 0x3FB950), branch: "main", changes: 12, ahead: 0, behind: 0, hours: 26, seed: 5,
-                       ["feat: Einkaufsliste", "refactor: Datenbank"]),
-            repository("notizen", "NO", ColorPair(light: 0xBC4C00, dark: 0xF0883E), branch: "main", changes: 0, ahead: 0, behind: 0, hours: 70, seed: 9,
-                       ["feat: Suche", "fix: Absturz beim Start"]),
+                       ["style: new start page", "fix: contact form", "feat: dark mode"]),
+            repository("recipes", "RE", ColorPair(light: 0x1A7F37, dark: 0x3FB950), branch: "main", changes: 12, ahead: 0, behind: 0, hours: 26, seed: 5,
+                       ["feat: shopping list", "refactor: database"]),
+            repository("notes", "NO", ColorPair(light: 0xBC4C00, dark: 0xF0883E), branch: "main", changes: 0, ahead: 0, behind: 0, hours: 70, seed: 9,
+                       ["feat: search", "fix: crash on launch"]),
         ], items: [
-            Item(kind: .pull, repository: "wetter-app", number: 42, title: "Regenradar für Europa", author: "mia", date: .now, isDraft: false),
-            Item(kind: .issue, repository: "website", number: 17, title: "Formular schickt doppelt", author: "tom", date: .now, isDraft: false),
-            Item(kind: .pull, repository: "rezepte", number: 8, title: "Einkaufsliste teilen", author: "alex", date: .now, isDraft: true),
-            Item(kind: .issue, repository: "wetter-app", number: 39, title: "Temperatur in Fahrenheit", author: "sam", date: .now, isDraft: false),
+            Item(kind: .pull, repository: "weather-app", number: 42, title: "Rain radar for Europe", author: "mia", date: .now, isDraft: false),
+            Item(kind: .issue, repository: "website", number: 17, title: "Form submits twice", author: "tom", date: .now, isDraft: false),
+            Item(kind: .pull, repository: "recipes", number: 8, title: "Share shopping list", author: "alex", date: .now, isDraft: true),
+            Item(kind: .issue, repository: "weather-app", number: 39, title: "Temperature in Fahrenheit", author: "sam", date: .now, isDraft: false),
         ])
     }
 }

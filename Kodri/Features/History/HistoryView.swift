@@ -56,7 +56,7 @@ struct HistoryView: View {
                 Button {
                     withAnimation { showGraph.toggle() }
                 } label: {
-                    Label(showGraph ? "Liste" : "Graph", systemImage: graphToggleSymbol)
+                    Label(showGraph ? String(localized: "Liste") : "Graph", systemImage: graphToggleSymbol)
                 }
             }
         }
@@ -121,8 +121,8 @@ struct HistoryView: View {
             }
     }
 
-    private var branchFromText: String { "Neuer Branch ab \(branchFrom?.shortID ?? "")" }
-    private var resetTitle: String { "Zurücksetzen auf \(resetTarget?.shortID ?? "")" }
+    private var branchFromText: String { String(localized: "Neuer Branch ab \(branchFrom?.shortID ?? "")") }
+    private var resetTitle: String { String(localized: "Zurücksetzen auf \(resetTarget?.shortID ?? "")") }
 
     private func resetRole(_ mode: ResetMode) -> ButtonRole? {
         mode == .hard ? .destructive : nil

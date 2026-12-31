@@ -206,17 +206,17 @@ struct WorkspaceView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-            .alert(pendingDelete?.isLinked == true ? "Projekt entfernen?" : "Projekt löschen?",
+            .alert(pendingDelete?.isLinked == true ? String(localized: "Projekt entfernen?") : String(localized: "Projekt löschen?"),
                    isPresented: deleteDialogShown, presenting: pendingDelete) { repo in
                 Button("Abbrechen", role: .cancel) {}
-                Button(repo.isLinked ? "„\(repo.name)“ aus Kodri entfernen" : "„\(repo.name)“ endgültig löschen",
+                Button(repo.isLinked ? String(localized: "„\(repo.name)“ aus Kodri entfernen") : String(localized: "„\(repo.name)“ endgültig löschen"),
                        role: .destructive) {
                     delete(repo)
                 }
             } message: { repo in
                 Text(repo.isLinked
-                     ? "Der Ordner und alle Dateien bleiben erhalten."
-                     : "Alle lokalen Dateien und nicht gepushten Commits gehen verloren.")
+                     ? String(localized: "Der Ordner und alle Dateien bleiben erhalten.")
+                     : String(localized: "Alle lokalen Dateien und nicht gepushten Commits gehen verloren."))
             }
             .alert("Umbenennen", isPresented: renameAlertShown) {
                 TextField("Name", text: $renameText)

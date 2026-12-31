@@ -36,7 +36,7 @@ struct IssueDetailView: View {
     }
 
     private var stateBadge: some View {
-        Label(isOpen ? "Offen" : "Erledigt",
+        Label(isOpen ? String(localized: "Offen") : String(localized: "Erledigt"),
               systemImage: isOpen ? "smallcircle.filled.circle" : "checkmark.circle")
             .font(.badge)
             .padding(.horizontal, 10)
@@ -71,8 +71,8 @@ struct IssueDetailView: View {
     private var fieldsSection: some View {
         Section {
             ForgeOptionRow(title: "Labels", systemImage: "tag", values: issue.labels) { editing = .labels }
-            ForgeOptionRow(title: "Zuständig", systemImage: "person", values: issue.assignees) { editing = .assignees }
-            ForgeOptionRow(title: "Meilenstein", systemImage: "flag", values: issue.milestone.map { [$0] } ?? []) { editing = .milestone }
+            ForgeOptionRow(title: String(localized: "Zuständig"), systemImage: "person", values: issue.assignees) { editing = .assignees }
+            ForgeOptionRow(title: String(localized: "Meilenstein"), systemImage: "flag", values: issue.milestone.map { [$0] } ?? []) { editing = .milestone }
         }
     }
 
@@ -86,11 +86,11 @@ struct IssueDetailView: View {
                     update(try await client.setLabels($0, issue: number))
                 }
             case .assignees:
-                ForgeOptionPicker(title: "Zuständig", current: issue.assignees) { try await client.members() } save: {
+                ForgeOptionPicker(title: String(localized: "Zuständig"), current: issue.assignees) { try await client.members() } save: {
                     update(try await client.setAssignees($0, issue: number))
                 }
             case .milestone:
-                ForgeOptionPicker(title: "Meilenstein", current: issue.milestone.map { [$0] } ?? [], allowsMultiple: false) {
+                ForgeOptionPicker(title: String(localized: "Meilenstein"), current: issue.milestone.map { [$0] } ?? [], allowsMultiple: false) {
                     try await client.milestones()
                 } save: {
                     update(try await client.setMilestone($0.first, issue: number))
@@ -130,7 +130,7 @@ struct IssueDetailView: View {
             Button(role: role) {
                 Task { await toggleState() }
             } label: {
-                Label(isOpen ? "Als erledigt schließen" : "Wieder öffnen",
+                Label(isOpen ? String(localized: "Als erledigt schließen") : String(localized: "Wieder öffnen"),
                       systemImage: isOpen ? "checkmark.circle" : "arrow.uturn.backward.circle")
             }
         }
@@ -183,7 +183,7 @@ struct IssueDetailView: View {
         do {
             try await client.setIssue(issue.number, open: open)
             issue.state = open ? .open : .closed
-            model.show(message: open ? "Issue wieder geöffnet." : "Issue geschlossen.")
+            model.show(message: open ? String(localized: "Issue wieder geöffnet.") : String(localized: "Issue geschlossen."))
             await model.team.loadIssues()
         } catch {
             self.error = error.localizedDescription

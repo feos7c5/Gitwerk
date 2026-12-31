@@ -92,7 +92,7 @@ struct FetchRepositoryIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let url = repository.url
         try await intentWorker.run { try GitRepository(at: url).fetchAll(session: RepositoryLocator.session()) }
-        let message = "Fetch für \(repository.id) abgeschlossen."
+        let message = String(localized: "Fetch für \(repository.id) abgeschlossen.")
         return .result(value: message, dialog: "\(message)")
     }
 }
@@ -124,7 +124,7 @@ struct PushRepositoryIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let url = repository.url
         try await intentWorker.run { try GitRepository(at: url).push(session: RepositoryLocator.session()) }
-        let message = "Push für \(repository.id) erfolgreich."
+        let message = String(localized: "Push für \(repository.id) erfolgreich.")
         return .result(value: message, dialog: "\(message)")
     }
 }
@@ -150,7 +150,7 @@ struct CommitRepositoryIntent: AppIntent {
             if shouldPush { try repo.push(session: RepositoryLocator.session()) }
             return sha
         }
-        let result = "Commit \(sha.prefix(7)) erstellt" + (shouldPush ? " und gepusht." : ".")
+        let result = "Commit \(sha.prefix(7)) erstellt" + (shouldPush ? String(localized: " und gepusht.") : ".")
         return .result(value: result, dialog: "\(result)")
     }
 }
@@ -170,9 +170,9 @@ struct RepositoryStatusIntent: AppIntent {
             var lines = ["Branch: \(head.displayName)"]
             if head.ahead > 0 || head.behind > 0 { lines.append("↑\(head.ahead) ↓\(head.behind)") }
             if status.isEmpty {
-                lines.append("Keine Änderungen.")
+                lines.append(String(localized: "Keine Änderungen."))
             } else {
-                lines.append("\(status.count) Änderungen:")
+                lines.append(String(localized: "\(status.count) Änderungen:"))
                 lines += status.prefix(50).map { "\($0.displayKind.letter) \($0.path)" }
             }
             return lines.joined(separator: "\n")
@@ -190,7 +190,7 @@ struct ReadRepositoryFileIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let url = repository.url.appendingPathComponent(path)
         guard url.standardizedFileURL.path.hasPrefix(repository.url.standardizedFileURL.path) else {
-            throw GitError("Ungültiger Pfad.")
+            throw GitError(String(localized: "Ungültiger Pfad."))
         }
         return .result(value: try String(contentsOf: url, encoding: .utf8))
     }
@@ -207,7 +207,7 @@ struct WriteRepositoryFileIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let url = repository.url.appendingPathComponent(path)
         guard url.standardizedFileURL.path.hasPrefix(repository.url.standardizedFileURL.path) else {
-            throw GitError("Ungültiger Pfad.")
+            throw GitError(String(localized: "Ungültiger Pfad."))
         }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if append, let handle = try? FileHandle(forWritingTo: url) {

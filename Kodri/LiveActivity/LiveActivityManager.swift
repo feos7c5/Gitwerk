@@ -36,7 +36,7 @@ final class LiveActivityHandle {
         self.repository = repository
         self.symbol = symbol
         #if !targetEnvironment(macCatalyst)
-        state = GitOperationAttributes.ContentState(phase: "\(operation) läuft …", detail: repository,
+        state = GitOperationAttributes.ContentState(phase: String(localized: "\(operation) läuft …"), detail: repository,
                                                     progress: nil, isFinished: false, isError: false)
         #endif
         start()
@@ -76,7 +76,7 @@ final class LiveActivityHandle {
     func finish(message: String, isError: Bool) {
         #if !targetEnvironment(macCatalyst)
         isInterrupted = false
-        end(phase: isError ? "\(operation) fehlgeschlagen" : "\(operation) fertig", detail: message,
+        end(phase: isError ? String(localized: "\(operation) fehlgeschlagen") : String(localized: "\(operation) fertig"), detail: message,
             progress: isError ? nil : 1, isError: isError, visibleFor: isError ? 30 : 8)
         #else
         endBackgroundTask()
@@ -110,7 +110,7 @@ final class LiveActivityHandle {
     private func backgroundTimeExpired() {
         #if !targetEnvironment(macCatalyst)
         isInterrupted = true
-        end(phase: "\(operation) unterbrochen", detail: "Öffne Kodri, dann geht es weiter.",
+        end(phase: String(localized: "\(operation) unterbrochen"), detail: String(localized: "Öffne Kodri, dann geht es weiter."),
             progress: nil, isError: true, visibleFor: 60)
         #else
         endBackgroundTask()
@@ -165,8 +165,7 @@ final class LiveActivityHandle {
     static func symbol(for operation: String) -> String {
         if operation.hasPrefix("Push") || operation.hasPrefix("Force") { return "arrow.up.circle.fill" }
         if operation.hasPrefix("Pull") { return "arrow.down.circle.fill" }
-        if operation.hasPrefix("Klon") { return "square.and.arrow.down.fill" }
-        if operation.hasPrefix("Submodul") { return "square.stack.3d.down.right.fill" }
+        if operation.hasPrefix("Submodule") { return "square.stack.3d.down.right.fill" }
         return "arrow.triangle.2.circlepath.circle.fill"
     }
 }

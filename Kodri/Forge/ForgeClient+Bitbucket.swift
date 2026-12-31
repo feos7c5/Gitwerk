@@ -42,7 +42,7 @@ extension ForgeClient {
         let current = try await object("\(bitbucketPull)/\(pull.number)")
         let known = current.array("reviewers") + (try await bitbucketMembers())
         let people = try names.map { name -> [String: Any] in
-            guard let user = known.first(where: { Bitbucket.name($0) == name }) else { throw GitError("„\(name)“ wurde nicht gefunden.") }
+            guard let user = known.first(where: { Bitbucket.name($0) == name }) else { throw GitError(String(localized: "„\(name)“ wurde nicht gefunden.")) }
             return ["uuid": user.string("uuid")]
         }
         try await send("\(bitbucketPull)/\(pull.number)", method: "PUT", json: ["title": current.string("title"), "reviewers": people])
@@ -118,7 +118,7 @@ extension ForgeClient {
 
     private func parts(of job: String) throws -> (pipeline: String, step: String) {
         let parts = job.split(separator: "|").map { escaped(String($0)) }
-        guard parts.count == 2 else { throw GitError("Dieser Build wurde nicht gefunden.") }
+        guard parts.count == 2 else { throw GitError(String(localized: "Dieser Build wurde nicht gefunden.")) }
         return (parts[0], parts[1])
     }
 

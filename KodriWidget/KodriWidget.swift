@@ -43,13 +43,13 @@ struct SnapshotContent<Content: View>: View {
     var body: some View {
         switch data {
         case .ready(let snapshot) where snapshot.repositories.isEmpty:
-            WidgetMessage(symbol: "square.stack.3d.up", title: "Noch keine Projekte", detail: "Lege in Kodri ein Projekt an oder klone eins.")
+            WidgetMessage(symbol: "square.stack.3d.up", title: String(localized: "Noch keine Projekte"), detail: String(localized: "Lege in Kodri ein Projekt an oder klone eins."))
         case .ready(let snapshot):
             content(snapshot)
         case .neverWritten:
-            WidgetMessage(symbol: "hand.tap", title: "Kodri öffnen", detail: "Einmal öffnen, dann erscheinen hier deine Projekte.")
+            WidgetMessage(symbol: "hand.tap", title: String(localized: "Kodri öffnen"), detail: String(localized: "Einmal öffnen, dann erscheinen hier deine Projekte."))
         case .noAccess:
-            WidgetMessage(symbol: "lock", title: "Kein Zugriff", detail: "Beim Signieren fehlt die App Group. App neu signieren.")
+            WidgetMessage(symbol: "lock", title: String(localized: "Kein Zugriff"), detail: String(localized: "Beim Signieren fehlt die App Group. App neu signieren."))
         }
     }
 }
@@ -87,7 +87,7 @@ struct SingleRepositoryWidget: Widget {
                     if let repository = snapshot.project(entry.configuration.project) {
                         RepositoryDetailView(repository: repository, family: family, section: entry.configuration.target.section(for: repository))
                     } else {
-                        WidgetMessage(symbol: "questionmark.folder", title: "Projekt fehlt", detail: "Halte das Widget gedrückt und wähle ein anderes.")
+                        WidgetMessage(symbol: "questionmark.folder", title: String(localized: "Projekt fehlt"), detail: String(localized: "Halte das Widget gedrückt und wähle ein anderes."))
                     }
                 }
             }
@@ -106,7 +106,7 @@ struct ActivityWidget: Widget {
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
                     let selection = snapshot.projects(entry.configuration.source)
-                    ActivityView(repositories: selection, title: snapshot.title(entry.configuration.source, all: "Aktivität"),
+                    ActivityView(repositories: selection, title: snapshot.title(entry.configuration.source, all: String(localized: "Aktivität")),
                                  color: entry.configuration.source?.projectName != nil ? selection.first?.color.color ?? WidgetPalette.added.color : WidgetPalette.added.color,
                                  onlyMine: entry.configuration.onlyMine, family: family, account: snapshot.account(entry.configuration.source))
                 }
@@ -126,7 +126,7 @@ struct StatsWidget: Widget {
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
                     let selection = snapshot.projects(entry.configuration.source)
-                    StatsView(repositories: selection, title: snapshot.title(entry.configuration.source, all: "Statistik"),
+                    StatsView(repositories: selection, title: snapshot.title(entry.configuration.source, all: String(localized: "Statistik")),
                               color: entry.configuration.source?.projectName != nil ? selection.first?.color.color ?? snapshot.accent.color : snapshot.accent.color,
                               onlyMine: entry.configuration.onlyMine, family: family, account: snapshot.account(entry.configuration.source))
                 }
@@ -146,7 +146,7 @@ struct CommitsWidget: Widget {
             FamilyReader { family in
                 SnapshotContent(data: entry.data) { snapshot in
                     CommitsView(repositories: snapshot.projects(entry.configuration.source),
-                                title: snapshot.title(entry.configuration.source, all: "Letzte Commits"), accent: snapshot.accent.color, family: family)
+                                title: snapshot.title(entry.configuration.source, all: String(localized: "Letzte Commits")), accent: snapshot.accent.color, family: family)
                 }
             }
             .containerBackground(.background, for: .widget)
@@ -187,7 +187,7 @@ struct TeamWidget: Widget {
 
     private func title(_ snapshot: WidgetSnapshot, _ configuration: TeamConfiguration) -> String {
         switch configuration.scope {
-        case .all: snapshot.title(configuration.source, all: "Offen")
+        case .all: snapshot.title(configuration.source, all: String(localized: "Offen"))
         case .pulls: snapshot.title(configuration.source, all: "Pull Requests")
         case .issues: snapshot.title(configuration.source, all: "Issues")
         }
@@ -256,18 +256,18 @@ struct LockScreenView: View {
         switch entry.configuration.content {
         case .changes:
             LockScreenValue(family: family, symbol: "arrow.triangle.branch", value: changes,
-                            title: changes == 0 ? "Alles committet" : changes == 1 ? "1 Änderung" : "\(changes) Änderungen",
+                            title: changes == 0 ? String(localized: "Alles committet") : changes == 1 ? String(localized: "1 Änderung") : String(localized: "\(changes) Änderungen"),
                             detail: repositories.count == 1 ? "\(repositories[0].name) · \(repositories[0].branch)"
-                                : dirty.isEmpty ? "\(repositories.count) Projekte" : dirty.prefix(2).map(\.name).joined(separator: ", "),
+                                : dirty.isEmpty ? String(localized: "\(repositories.count) Projekte") : dirty.prefix(2).map(\.name).joined(separator: ", "),
                             bars: nil)
         case .streak:
             LockScreenValue(family: family, symbol: "flame.fill", value: stats.counts.streak,
-                            title: stats.counts.streak == 1 ? "1 Tag in Folge" : "\(stats.counts.streak) Tage in Folge",
-                            detail: stats.counts[stats.counts.today] == 0 ? "Heute noch kein Commit" : "Heute \(stats.counts[stats.counts.today]) Commits",
+                            title: stats.counts.streak == 1 ? String(localized: "1 Tag in Folge") : String(localized: "\(stats.counts.streak) Tage in Folge"),
+                            detail: stats.counts[stats.counts.today] == 0 ? String(localized: "Heute noch kein Commit") : String(localized: "Heute \(stats.counts[stats.counts.today]) Commits"),
                             bars: nil)
         case .week:
             LockScreenValue(family: family, symbol: "checkmark.circle", value: stats.counts.sum(days: 7),
-                            title: "\(stats.counts.sum(days: 7)) Commits in 7 Tagen", detail: "", bars: stats.counts.recent(days: 7))
+                            title: String(localized: "\(stats.counts.sum(days: 7)) Commits in 7 Tagen"), detail: "", bars: stats.counts.recent(days: 7))
         }
     }
 }

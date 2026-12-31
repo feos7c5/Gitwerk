@@ -106,7 +106,7 @@ final class WebPreviewServer: @unchecked Sendable {
         var fileURL = root.appendingPathComponent(relative).standardizedFileURL
         guard fileURL.path == root.path || fileURL.path.hasPrefix(root.path + "/"),
               !relative.split(separator: "/").contains(".git") else {
-            send(status: "403 Forbidden", type: "text/plain", body: Data("Kein Zugriff".utf8), on: connection)
+            send(status: "403 Forbidden", type: "text/plain", body: Data(String(localized: "Kein Zugriff").utf8), on: connection)
             return
         }
 

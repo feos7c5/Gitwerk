@@ -169,7 +169,7 @@ enum Poly1305 {
 enum OpenSSHChaChaPoly {
     /// Entschlüsselt den privaten Teil eines OpenSSH-Schlüssels (Sequenznummer 0, keine AAD).
     static func decrypt(keyMaterial: [UInt8], ciphertext: [UInt8], tag: [UInt8]) throws -> [UInt8] {
-        guard keyMaterial.count >= 64, tag.count == 16 else { throw SSHKeyError.malformed("ChaCha20-Schlüssel") }
+        guard keyMaterial.count >= 64, tag.count == 16 else { throw SSHKeyError.malformed(String(localized: "ChaCha20-Schlüssel")) }
         let mainKey = Array(keyMaterial.prefix(32))
         let nonce = [UInt8](repeating: 0, count: 8)
         let polyKey = Array(ChaCha20.crypt(key: mainKey, nonce: nonce, counter: 0, data: [UInt8](repeating: 0, count: 32)))

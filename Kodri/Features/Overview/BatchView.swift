@@ -25,7 +25,7 @@ struct BatchView: View {
         var explanation: String {
             switch self {
             case .fetch: ""
-            case .pull: "Projekte mit Konflikten werden übersprungen."
+            case .pull: String(localized: "Projekte mit Konflikten werden übersprungen.")
             case .push: ""
             case .branch: ""
             }
@@ -62,7 +62,7 @@ struct BatchView: View {
                     HStack {
                         Text("Projekte")
                         Spacer()
-                        Button(selected.count == store.repositories.count ? "Keins" : "Alle") {
+                        Button(selected.count == store.repositories.count ? String(localized: "Keins") : String(localized: "Alle")) {
                             selected = selected.count == store.repositories.count ? [] : Set(store.repositories.map(\.url))
                         }
                         .textCase(nil)
@@ -114,7 +114,7 @@ struct BatchView: View {
         let line: String
         switch result {
         case .done(let text), .skipped(let text), .failed(let text): line = text
-        case .running: line = "Läuft"
+        case .running: line = String(localized: "Läuft")
         case nil: line = repository.head.displayName
         }
         return Text(line).font(.rowDetail).foregroundStyle(.secondary).lineLimit(2)
@@ -133,7 +133,7 @@ struct BatchView: View {
 
     private func run() async {
         if action == .push, settings.confirmPush {
-            guard await DeviceAuth.authenticate(reason: "Push in mehreren Projekten bestätigen") else { return }
+            guard await DeviceAuth.authenticate(reason: String(localized: "Push in mehreren Projekten bestätigen")) else { return }
         }
         isRunning = true
         results = [:]
@@ -160,43 +160,43 @@ struct BatchView: View {
                                             scan: Bool) throws -> Result {
         let repository = try GitRepository(at: url)
         let session = RemoteSession(credentialProvider: { CredentialStore.credential(forRemoteURL: $0) })
-        if action != .branch, repository.remotes().isEmpty { return .skipped("Kein Server") }
+        if action != .branch, repository.remotes().isEmpty { return .skipped(String(localized: "Kein Server")) }
         switch action {
         case .fetch:
             try repository.fetchAll(session: session)
             let behind = repository.headInfo().behind
-            return .done(behind == 0 ? "Aktuell" : behind == 1 ? "1 neuer Commit" : "\(behind) neue Commits")
+            return .done(behind == 0 ? String(localized: "Aktuell") : behind == 1 ? String(localized: "1 neuer Commit") : String(localized: "\(behind) neue Commits"))
         case .pull:
             try repository.fetch(session: session)
             if let preview = try repository.previewUpstream() {
-                if preview.isEmpty { return .done("Aktuell") }
-                if preview.needsWarning { return .skipped("Übersprungen, sonst gäbe es Konflikte") }
+                if preview.isEmpty { return .done(String(localized: "Aktuell")) }
+                if preview.needsWarning { return .skipped(String(localized: "Übersprungen, sonst gäbe es Konflikte")) }
             }
-            repository.protectWork("Vor dem Pull")
+            repository.protectWork(String(localized: "Vor dem Pull"))
             return .done(try repository.pull(identity: identity, rebase: rebase, fetchFirst: false, session: session).message)
         case .push:
             let head = repository.headInfo()
-            if head.ahead == 0, head.upstream != nil { return .done("Nichts zu pushen") }
+            if head.ahead == 0, head.upstream != nil { return .done(String(localized: "Nichts zu pushen")) }
             if scan {
                 for sha in try repository.outgoingCommitIDs() {
                     let diffs = try repository.diff(forCommit: sha)
                     if SecretScanner.scan(diffs, commit: sha).isEmpty { continue }
-                    return .skipped("Mögliches Passwort oder Schlüssel gefunden, bitte einzeln pushen")
+                    return .skipped(String(localized: "Mögliches Passwort oder Schlüssel gefunden, bitte einzeln pushen"))
                 }
             }
             try repository.push(session: session)
-            return .done("Gepusht")
+            return .done(String(localized: "Gepusht"))
         case .branch:
             let all = try repository.branches()
-            if all.contains(where: { $0.isHead && $0.name == branch }) { return .done("Schon auf \(branch)") }
+            if all.contains(where: { $0.isHead && $0.name == branch }) { return .done(String(localized: "Schon auf \(branch)")) }
             if all.contains(where: { !$0.isRemote && $0.name == branch }) {
                 try repository.checkout(localBranch: branch)
             } else if let remote = all.first(where: { $0.isRemote && $0.shortName == branch }) {
                 try repository.checkout(remoteBranch: remote.name)
             } else {
-                return .skipped("Branch gibt es hier nicht")
+                return .skipped(String(localized: "Branch gibt es hier nicht"))
             }
-            return .done("Gewechselt")
+            return .done(String(localized: "Gewechselt"))
         }
     }
 }

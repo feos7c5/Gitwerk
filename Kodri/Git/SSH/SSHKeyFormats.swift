@@ -15,10 +15,10 @@ enum SSHKeyError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .passphraseRequired: "Dieser Schlüssel ist mit einer Passphrase geschützt."
-        case .wrongPassphrase: "Die Passphrase ist falsch."
-        case .unsupported(let detail): "Nicht unterstützt: \(detail)"
-        case .malformed(let detail): "Schlüssel ist beschädigt: \(detail)"
+        case .passphraseRequired: String(localized: "Dieser Schlüssel ist mit einer Passphrase geschützt.")
+        case .wrongPassphrase: String(localized: "Die Passphrase ist falsch.")
+        case .unsupported(let detail): String(localized: "Nicht unterstützt: \(detail)")
+        case .malformed(let detail): String(localized: "Schlüssel ist beschädigt: \(detail)")
         }
     }
 }
@@ -73,20 +73,20 @@ struct DERReader {
     var isAtEnd: Bool { offset >= bytes.count }
 
     mutating func next() throws -> DERNode {
-        guard offset + 2 <= bytes.count else { throw SSHKeyError.malformed("DER zu kurz") }
+        guard offset + 2 <= bytes.count else { throw SSHKeyError.malformed(String(localized: "DER zu kurz")) }
         let tag = bytes[offset]
         var length = Int(bytes[offset + 1])
         offset += 2
         if length & 0x80 != 0 {
             let count = length & 0x7f
-            guard count > 0, count <= 4, offset + count <= bytes.count else { throw SSHKeyError.malformed("DER-Länge") }
+            guard count > 0, count <= 4, offset + count <= bytes.count else { throw SSHKeyError.malformed(String(localized: "DER-Länge")) }
             length = 0
             for _ in 0..<count {
                 length = (length << 8) | Int(bytes[offset])
                 offset += 1
             }
         }
-        guard offset + length <= bytes.count else { throw SSHKeyError.malformed("DER-Inhalt") }
+        guard offset + length <= bytes.count else { throw SSHKeyError.malformed(String(localized: "DER-Inhalt")) }
         let content = Array(bytes[offset..<(offset + length)])
         offset += length
         return DERNode(tag: tag, content: content)
@@ -259,10 +259,10 @@ struct KodriRSAPrivateKey: NIOSSHPrivateKeyProtocol {
         ]
         var error: Unmanaged<CFError>?
         guard let key = SecKeyCreateWithData(pkcs1 as CFData, attributes as CFDictionary, &error) else {
-            throw SSHKeyError.malformed("RSA-Schlüssel wird vom System nicht akzeptiert")
+            throw SSHKeyError.malformed(String(localized: "RSA-Schlüssel wird vom System nicht akzeptiert"))
         }
         let parts = try DERReader.parse(Array(pkcs1)).children()
-        guard parts.count >= 3 else { throw SSHKeyError.malformed("RSA-Struktur") }
+        guard parts.count >= 3 else { throw SSHKeyError.malformed(String(localized: "RSA-Struktur")) }
         secKey = key
         modulus = parts[1].unsignedInteger
         exponent = parts[2].unsignedInteger
@@ -276,7 +276,7 @@ struct KodriRSAPrivateKey: NIOSSHPrivateKeyProtocol {
         var error: Unmanaged<CFError>?
         guard let signature = SecKeyCreateSignature(secKey, .rsaSignatureMessagePKCS1v15SHA512,
                                                     Data(data) as CFData, &error) as Data? else {
-            throw SSHKeyError.unsupported("RSA-Signatur")
+            throw SSHKeyError.unsupported(String(localized: "RSA-Signatur"))
         }
         return KodriRSASignature(rawRepresentation: signature)
     }
@@ -304,7 +304,7 @@ struct KodriRSAPublicKey: NIOSSHPublicKeyProtocol {
     }
 
     static func read(from buffer: inout ByteBuffer) throws -> KodriRSAPublicKey {
-        throw SSHKeyError.unsupported("RSA-Host-Schlüssel")
+        throw SSHKeyError.unsupported(String(localized: "RSA-Host-Schlüssel"))
     }
 
     /// Öffentlicher Schlüssel im OpenSSH-Format.
@@ -327,7 +327,7 @@ struct KodriRSASignature: NIOSSHSignatureProtocol {
     static func read(from buffer: inout ByteBuffer) throws -> KodriRSASignature {
         guard let length = buffer.readInteger(as: UInt32.self),
               let bytes = buffer.readBytes(length: Int(length)) else {
-            throw SSHKeyError.malformed("Signatur")
+            throw SSHKeyError.malformed(String(localized: "Signatur"))
         }
         return KodriRSASignature(rawRepresentation: Data(bytes))
     }
@@ -355,7 +355,7 @@ enum SSHKeyParser {
     static func parse(_ text: String, passphrase: String?) throws -> SSHKeyRecord {
         let pem = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let decoded = decodePEM(pem) else {
-            throw SSHKeyError.unsupported("unbekanntes Format – erwartet wird ein privater Schlüssel im PEM-/OpenSSH-Format")
+            throw SSHKeyError.unsupported(String(localized: "unbekanntes Format – erwartet wird ein privater Schlüssel im PEM-/OpenSSH-Format"))
         }
         let (label, headers, body) = decoded
         switch label {
@@ -373,7 +373,7 @@ enum SSHKeyParser {
             guard let passphrase, !passphrase.isEmpty else { throw SSHKeyError.passphraseRequired }
             return try parsePKCS8(try decryptPKCS8(body, passphrase: passphrase))
         case "DSA PRIVATE KEY":
-            throw SSHKeyError.unsupported("DSA-Schlüssel sind veraltet und werden von Servern nicht mehr akzeptiert")
+            throw SSHKeyError.unsupported(String(localized: "DSA-Schlüssel sind veraltet und werden von Servern nicht mehr akzeptiert"))
         default:
             throw SSHKeyError.unsupported(label)
         }
@@ -412,7 +412,7 @@ enum SSHKeyParser {
         case "AES-192-CBC": algorithm = CCAlgorithm(kCCAlgorithmAES); keyLength = 24
         case "AES-256-CBC": algorithm = CCAlgorithm(kCCAlgorithmAES); keyLength = 32
         case "DES-EDE3-CBC": algorithm = CCAlgorithm(kCCAlgorithm3DES); keyLength = 24
-        default: throw SSHKeyError.unsupported("Verschlüsselung \(cipher)")
+        default: throw SSHKeyError.unsupported(String(localized: "Verschlüsselung \(cipher)"))
         }
         let key = SymmetricDecryptor.evpBytesToKey(password: passphrase, salt: Array(iv.prefix(8)), keyLength: keyLength)
         let plain = try SymmetricDecryptor.cbc(algorithm: algorithm, key: key, iv: iv, data: body, padding: true)
@@ -456,20 +456,20 @@ enum SSHKeyParser {
             guard inner.content.count == 32 else { throw SSHKeyError.malformed("Ed25519") }
             return SSHKeyRecord(type: .ed25519, rawPrivateKey: Data(inner.content), comment: "importiert", created: .now)
         default:
-            throw SSHKeyError.unsupported("Schlüsseltyp \(oid)")
+            throw SSHKeyError.unsupported(String(localized: "Schlüsseltyp \(oid)"))
         }
     }
 
     private static func decryptPKCS8(_ der: [UInt8], passphrase: String) throws -> [UInt8] {
         let top = try DERReader.parse(der).children()
-        guard top.count == 2 else { throw SSHKeyError.malformed("verschlüsseltes PKCS#8") }
+        guard top.count == 2 else { throw SSHKeyError.malformed(String(localized: "verschlüsseltes PKCS#8")) }
         let algorithm = try top[0].children()
         guard algorithm.count == 2, algorithm[0].oid == oidPBES2 else {
-            throw SSHKeyError.unsupported("nur PBES2-verschlüsselte PKCS#8-Schlüssel")
+            throw SSHKeyError.unsupported(String(localized: "nur PBES2-verschlüsselte PKCS#8-Schlüssel"))
         }
         let params = try algorithm[1].children()
         let kdf = try params[0].children()
-        guard kdf.count == 2, kdf[0].oid == oidPBKDF2 else { throw SSHKeyError.unsupported("nur PBKDF2") }
+        guard kdf.count == 2, kdf[0].oid == oidPBKDF2 else { throw SSHKeyError.unsupported(String(localized: "nur PBKDF2")) }
         let kdfParams = try kdf[1].children()
         let salt = kdfParams[0].content
         let iterations = kdfParams[1].intValue
@@ -488,7 +488,7 @@ enum SSHKeyParser {
         case "2.16.840.1.101.3.4.1.2": keyLength = 16 // aes-128-cbc
         case "2.16.840.1.101.3.4.1.22": keyLength = 24 // aes-192-cbc
         case "2.16.840.1.101.3.4.1.42": keyLength = 32 // aes-256-cbc
-        default: throw SSHKeyError.unsupported("Verschlüsselung \(scheme[0].oid)")
+        default: throw SSHKeyError.unsupported(String(localized: "Verschlüsselung \(scheme[0].oid)"))
         }
         let iv = scheme[1].content
         let key = try SymmetricDecryptor.pbkdf2(password: passphrase, salt: salt, iterations: iterations,
@@ -504,19 +504,19 @@ enum SSHKeyParser {
     private static func parseOpenSSH(_ data: [UInt8], passphrase: String?) throws -> SSHKeyRecord {
         var reader = SSHBinaryReader(Data(data))
         let magic = Data("openssh-key-v1".utf8) + Data([0])
-        guard try reader.readBytes(magic.count) == magic else { throw SSHKeyError.malformed("kein OpenSSH-Schlüssel") }
+        guard try reader.readBytes(magic.count) == magic else { throw SSHKeyError.malformed(String(localized: "kein OpenSSH-Schlüssel")) }
         let cipher = String(decoding: try reader.readString(), as: UTF8.self)
         let kdfName = String(decoding: try reader.readString(), as: UTF8.self)
         let kdfOptions = try reader.readString()
         let count = try reader.readUInt32()
-        guard count >= 1 else { throw SSHKeyError.malformed("keine Schlüssel") }
+        guard count >= 1 else { throw SSHKeyError.malformed(String(localized: "keine Schlüssel")) }
         for _ in 0..<count { _ = try reader.readString() }
         let encrypted = Array(try reader.readString())
 
         var plain = encrypted
         if cipher != "none" {
             guard let passphrase, !passphrase.isEmpty else { throw SSHKeyError.passphraseRequired }
-            guard kdfName == "bcrypt" else { throw SSHKeyError.unsupported("Schlüsselableitung \(kdfName)") }
+            guard kdfName == "bcrypt" else { throw SSHKeyError.unsupported(String(localized: "Schlüsselableitung \(kdfName)")) }
             var options = SSHBinaryReader(kdfOptions)
             let salt = Array(try options.readString())
             let rounds = Int(try options.readUInt32())
@@ -531,7 +531,7 @@ enum SSHKeyParser {
             case "aes256-gcm@openssh.com": (keyLength, ivLength) = (32, 12)
             case "chacha20-poly1305@openssh.com": (keyLength, ivLength) = (64, 0)
             default:
-                throw SSHKeyError.unsupported("Verschlüsselung \(cipher)")
+                throw SSHKeyError.unsupported(String(localized: "Verschlüsselung \(cipher)"))
             }
             let material = try BcryptPBKDF.deriveKey(password: Array(passphrase.utf8), salt: salt, rounds: rounds,
                                                      keyLength: keyLength + ivLength)
@@ -555,7 +555,7 @@ enum SSHKeyParser {
         let check1 = try priv.readUInt32()
         let check2 = try priv.readUInt32()
         guard check1 == check2 else {
-            throw cipher == "none" ? SSHKeyError.malformed("Prüfwerte") : SSHKeyError.wrongPassphrase
+            throw cipher == "none" ? SSHKeyError.malformed(String(localized: "Prüfwerte")) : SSHKeyError.wrongPassphrase
         }
         let keyType = String(decoding: try priv.readString(), as: UTF8.self)
         switch keyType {
@@ -592,7 +592,7 @@ enum SSHKeyParser {
             ])
             return try rsaRecord(pkcs1: der, comment: comment)
         default:
-            throw SSHKeyError.unsupported("Schlüsseltyp \(keyType)")
+            throw SSHKeyError.unsupported(String(localized: "Schlüsseltyp \(keyType)"))
         }
     }
 
@@ -601,7 +601,7 @@ enum SSHKeyParser {
     static func rsaRecord(pkcs1: [UInt8], comment: String) throws -> SSHKeyRecord {
         let key = try KodriRSAPrivateKey(pkcs1: Data(pkcs1)) // validiert
         guard key.modulus.count * 8 >= 2000 else {
-            throw SSHKeyError.unsupported("RSA-Schlüssel unter 2048 Bit")
+            throw SSHKeyError.unsupported(String(localized: "RSA-Schlüssel unter 2048 Bit"))
         }
         return SSHKeyRecord(type: .rsa, rawPrivateKey: Data(pkcs1), comment: comment, created: .now)
     }
@@ -617,6 +617,6 @@ enum SSHKeyParser {
         if let key = try? P521.Signing.PrivateKey(derRepresentation: data) {
             return SSHKeyRecord(type: .ecdsaP521, rawPrivateKey: key.rawRepresentation, comment: comment, created: .now)
         }
-        throw SSHKeyError.unsupported("EC-Kurve (unterstützt: P-256, P-384, P-521)")
+        throw SSHKeyError.unsupported(String(localized: "EC-Kurve (unterstützt: P-256, P-384, P-521)"))
     }
 }

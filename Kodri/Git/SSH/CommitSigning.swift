@@ -22,7 +22,7 @@ enum CommitSigning {
 
     /// Erzeugt die ASCII-geschützte SSH-Signatur für den Commit-Inhalt.
     static func armoredSignature(for content: Data, key: SSHKeyRecord) throws -> String {
-        guard let publicKey = key.publicKeyBlob else { throw GitError("Öffentlicher Schlüssel fehlt.") }
+        guard let publicKey = key.publicKeyBlob else { throw GitError(String(localized: "Öffentlicher Schlüssel fehlt.")) }
         let namespace = "git"
         let hashAlgorithm = "sha512"
         let digest = Data(SHA512.hash(data: content))
@@ -70,14 +70,14 @@ enum CommitSigning {
             let signature = try P521.Signing.PrivateKey(rawRepresentation: key.rawPrivateKey).signature(for: data)
             return ("ecdsa-sha2-nistp521", ecdsaBlob(signature.rawRepresentation))
         case .secureEnclave:
-            let signature = try key.secureEnclaveKey(reason: "Commit signieren").signature(for: data)
+            let signature = try key.secureEnclaveKey(reason: String(localized: "Commit signieren")).signature(for: data)
             return ("ecdsa-sha2-nistp256", ecdsaBlob(signature.rawRepresentation))
         case .rsa:
             let rsa = try KodriRSAPrivateKey(pkcs1: key.rawPrivateKey)
             var error: Unmanaged<CFError>?
             guard let signature = SecKeyCreateSignature(rsa.secKey, .rsaSignatureMessagePKCS1v15SHA512,
                                                         data as CFData, &error) as Data? else {
-                throw GitError("RSA-Signatur fehlgeschlagen.")
+                throw GitError(String(localized: "RSA-Signatur fehlgeschlagen."))
             }
             return ("rsa-sha2-512", signature)
         }

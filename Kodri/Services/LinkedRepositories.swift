@@ -91,7 +91,7 @@ enum LinkedRepositories {
         let path = url.path
         if path.contains("Mobile Documents") { return "iCloud Drive" }
         let parent = url.deletingLastPathComponent().lastPathComponent
-        return parent.isEmpty ? "Eigener Ordner" : parent
+        return parent.isEmpty ? String(localized: "Eigener Ordner") : parent
     }
 }
 

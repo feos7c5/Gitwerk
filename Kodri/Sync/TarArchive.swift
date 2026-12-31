@@ -8,8 +8,8 @@ enum TarArchive {
         case corrupt
         var errorDescription: String? {
             switch self {
-            case .unsafePath(let path): "Ungültiger Pfad im Archiv: \(path)"
-            case .corrupt: "Das Archiv ist beschädigt oder kein TAR-Archiv."
+            case .unsafePath(let path): String(localized: "Ungültiger Pfad im Archiv: \(path)")
+            case .corrupt: String(localized: "Das Archiv ist beschädigt oder kein TAR-Archiv.")
             }
         }
     }

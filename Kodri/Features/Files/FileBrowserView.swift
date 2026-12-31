@@ -59,7 +59,7 @@ struct FileBrowserView: View {
     private var countSummary: String {
         let folders = items.filter(\.isDirectory).count
         let files = items.count - folders
-        return "\(folders) Ordner, \(files) Dateien"
+        return String(localized: "\(folders) Ordner, \(files) Dateien")
     }
 
     private var title: String {
@@ -67,7 +67,7 @@ struct FileBrowserView: View {
     }
 
     private var newItemTitle: String {
-        newItem == .folder ? "Neuer Ordner" : "Neue Datei"
+        newItem == .folder ? String(localized: "Neuer Ordner") : String(localized: "Neue Datei")
     }
 
     private var listContent: some View {
@@ -88,8 +88,8 @@ struct FileBrowserView: View {
                 if isSearching {
                     if !searchResults.isEmpty {
                         Text(searchResults.count >= Self.searchLimit
-                             ? "Mehr als \(Self.searchLimit) Treffer – Suche genauer eingeben."
-                             : "\(searchResults.count) Treffer")
+                             ? String(localized: "Mehr als \(Self.searchLimit) Treffer – Suche genauer eingeben.")
+                             : String(localized: "\(searchResults.count) Treffer"))
                     }
                 } else if !items.isEmpty {
                     Text(countSummary)
@@ -111,7 +111,7 @@ struct FileBrowserView: View {
                 }
             }
             .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .automatic),
-                        prompt: relativePath.isEmpty ? "Im Projekt suchen" : "In diesem Ordner suchen")
+                        prompt: relativePath.isEmpty ? String(localized: "Im Projekt suchen") : String(localized: "In diesem Ordner suchen"))
             .task(id: filter) { await search() }
             .navigationTitle(title)
             .toolbar {
@@ -180,7 +180,7 @@ struct FileBrowserView: View {
         // Noch nicht committet: wann die Datei zuletzt bearbeitet wurde. Sonst: der letzte Commit.
         if model.statusFor(relativePath: item.relativePath) != nil {
             guard let modified = item.modified else { return size }
-            return "\(size) · bearbeitet \(modified.relativeDescription)"
+            return String(localized: "\(size) · bearbeitet \(modified.relativeDescription)")
         }
         guard let date = commitDates[item.name] else { return size }
         return "\(size) · \(date.relativeDescription)"
@@ -251,7 +251,7 @@ struct FileBrowserView: View {
         if !relativePath.isEmpty, shown.hasPrefix(relativePath) {
             shown = String(shown.dropFirst(relativePath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
-        return shown.isEmpty ? "Hier" : shown
+        return shown.isEmpty ? String(localized: "Hier") : shown
     }
 
     /// Durchsucht diesen Ordner samt Unterordnern nach Datei- und Ordnernamen (kurz verzögert beim Tippen).
@@ -346,7 +346,7 @@ struct FileBrowserView: View {
         let target = directoryURL.appendingPathComponent(name)
         do {
             if FileManager.default.fileExists(atPath: target.path) {
-                throw GitError("„\(name)“ existiert bereits.")
+                throw GitError(String(localized: "„\(name)“ existiert bereits."))
             }
             switch kind {
             case .file:
