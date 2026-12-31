@@ -110,7 +110,7 @@ struct FileBrowserView: View {
                                            description: Text("Über „+“ legst du eine neue Datei oder einen Ordner an."))
                 }
             }
-            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .automatic),
+            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: relativePath.isEmpty ? String(localized: "Im Projekt suchen") : String(localized: "In diesem Ordner suchen"))
             .task(id: filter) { await search() }
             .navigationTitle(title)

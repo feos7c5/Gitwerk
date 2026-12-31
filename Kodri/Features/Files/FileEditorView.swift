@@ -98,9 +98,7 @@ struct FileEditorView: View {
             Label("Konflikt lösen", systemImage: "arrow.triangle.merge")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Theme.conflicted)
+        .buttonStyle(.glass)
         .padding(.horizontal)
         .padding(.top, 4)
     }

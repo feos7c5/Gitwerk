@@ -10,7 +10,7 @@ struct BuildsView: View {
     private var feed: ProjectFeed { .shared }
     private var repository: RepositorySummary? { store.repositories.first { $0.url == repositoryURL } }
     private var client: ForgeClient? {
-        repository?.remoteURL.flatMap { ForgeRepo.parse(remoteURL: $0) }.map(ForgeClient.init(repo:))
+        repository?.remoteURL.flatMap { ForgeRepo.parse(remoteURL: $0) }.map { ForgeClient(repo: $0) }
     }
 
     var body: some View {

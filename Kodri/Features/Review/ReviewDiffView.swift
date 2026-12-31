@@ -345,7 +345,6 @@ private extension View {
         padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color(uiColor: .separator), lineWidth: 0.5) }
             .frame(maxWidth: 720)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

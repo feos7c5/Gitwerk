@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Konflikte lösen – alle betroffenen Dateien auf einem Bildschirm.
-/// Pro Konflikt zwei Karten (unsere / ihre Fassung): Antippen übernimmt eine Seite,
+/// Pro Konflikt zwei Zeilen (unsere / ihre Fassung): Antippen übernimmt eine Seite,
 /// beide angetippt behält beide in der getippten Reihenfolge. Bilder und andere Dateien
 /// werden als Ganzes gewählt, „gelöscht vs. geändert“ ebenso.
 struct ConflictsView: View {
@@ -39,38 +39,61 @@ struct ConflictsView: View {
             }
         }
         .navigationTitle("Konflikte")
+        .navigationSubtitle(summary)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom) { saveBar }
     }
 
     @ViewBuilder
     private func fileSection(_ file: ConflictFile) -> some View {
         Section {
-            fileHeader(file)
-                .id(file.path)
-            Group {
-                switch file.content {
-                case .text(let segments):
-                    if segments.contains(where: \.isConflict) {
-                        ForEach(segments) { segment in
-                            segmentRow(segment, in: file)
-                        }
-                    } else {
-                        Label("Keine Konfliktmarker mehr – die Datei kann so übernommen werden.", systemImage: "checkmark.circle")
-                            .font(.note)
-                            .foregroundStyle(.secondary)
-                    }
-                case .whole(let ours, let theirs, let isImage):
-                    WholeFilePicker(ours: ours, theirs: theirs, isImage: isImage,
-                                    oursLabel: file.oursLabel, theirsLabel: file.theirsLabel,
-                                    selection: wholeBinding(file.path))
-                }
+            fileHeader(file).id(file.path)
+            if case .whole(let ours, let theirs, let isImage) = file.content {
+                WholeFileRow(title: file.oursLabel, data: ours, isImage: isImage, isPicked: wholePicks[file.path] == .ours) { pickWhole(.ours, file) }
+                WholeFileRow(title: file.theirsLabel, data: theirs, isImage: isImage, isPicked: wholePicks[file.path] == .theirs) { pickWhole(.theirs, file) }
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-            .listRowSeparator(.hidden)
+        } footer: {
+            if case .text(let segments) = file.content {
+                Text(segments.contains(where: \.isConflict) ? "Tippe auf die Fassung, die bleiben soll – oder auf beide."
+                     : "Keine Konfliktmarker mehr – die Datei kann so übernommen werden.")
+            }
         }
+        ForEach(file.spots) { spotSection($0, in: file) }
+    }
+
+    /// Eine Konfliktstelle: beide Fassungen untereinander, wie eine normale Auswahlliste.
+    private func spotSection(_ spot: ConflictSpot, in file: ConflictFile) -> some View {
+        let picked = picks[file.path]?[spot.id] ?? []
+        let suggestion = suggestions[file.path]?[spot.id]
+        return Section {
+            ConflictRow(title: file.oursLabel, lines: spot.ours, order: picked.order(of: .ours)) { toggle(.ours, conflict: spot.id, in: file.path) }
+            ConflictRow(title: file.theirsLabel, lines: spot.theirs, order: picked.order(of: .theirs)) { toggle(.theirs, conflict: spot.id, in: file.path) }
+            if let suggestion {
+                ConflictRow(title: String(localized: "Vorschlag"), lines: suggestion, order: picked.order(of: .suggestion)) {
+                    toggle(.suggestion, conflict: spot.id, in: file.path)
+                }
+            } else if AIAssistant.isAvailable {
+                let isSuggesting = suggesting.contains("\(file.path)#\(spot.id)")
+                Button {
+                    Task { await suggest(file: file, spot: spot) }
+                } label: {
+                    HStack {
+                        Label("Vorschlag", systemImage: "sparkles")
+                        Spacer()
+                        if isSuggesting { ProgressView() }
+                    }
+                }
+                .disabled(isSuggesting)
+            }
+        } header: {
+            Text("Stelle \(spot.number) von \(file.spots.count), ab Zeile \(spot.line)").textCase(nil)
+        } footer: {
+            if picked.count > 1 { Text("Beide bleiben, in dieser Reihenfolge.") }
+        }
+    }
+
+    private func pickWhole(_ side: ConflictSide, _ file: ConflictFile) {
+        wholePicks[file.path] = wholePicks[file.path] == side ? nil : side
     }
 
     private func fileHeader(_ file: ConflictFile) -> some View {
@@ -96,28 +119,6 @@ struct ConflictsView: View {
         }
     }
 
-    @ViewBuilder
-    private func segmentRow(_ segment: ConflictSegment, in file: ConflictFile) -> some View {
-        switch segment {
-        case .text(_, let lines):
-            let count = lines.count
-            Text(count == 1 ? String(localized: "1 Zeile ohne Konflikt") : String(localized: "\(count) Zeilen ohne Konflikt"))
-                .font(.rowMeta)
-                .foregroundStyle(.tertiary)
-        case .conflict(let id, let ours, let base, let theirs, _, _):
-            ConflictPairView(
-                ours: ours, theirs: theirs,
-                oursLabel: file.oursLabel, theirsLabel: file.theirsLabel,
-                suggestion: suggestions[file.path]?[id],
-                picked: picks[file.path]?[id] ?? [],
-                onTap: { side in toggle(side, conflict: id, in: file.path) },
-                onSuggest: AIAssistant.isAvailable ? {
-                    Task { await suggest(file: file, conflict: id, ours: ours, theirs: theirs, base: base) }
-                } : nil,
-                isSuggesting: suggesting.contains("\(file.path)#\(id)"))
-        }
-    }
-
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
@@ -133,43 +134,24 @@ struct ConflictsView: View {
             }
             .disabled(files.isEmpty)
         }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) {
+            if isSaving {
+                ProgressView()
+            } else {
+                Button("Als gelöst markieren", systemImage: "checkmark") { Task { await save() } }
+                    .disabled(resolvedFiles.isEmpty)
+            }
+        }
     }
 
     private var resolvedFiles: [ConflictFile] { files.filter(isResolved) }
 
-    private var saveBar: some View {
-        VStack(spacing: 6) {
-            Button {
-                Task { await save() }
-            } label: {
-                HStack {
-                    if isSaving { ProgressView() }
-                    Text(saveTitle).frame(maxWidth: .infinity)
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .disabled(resolvedFiles.isEmpty || isSaving)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
-        .opacity(files.isEmpty ? 0 : 1)
-    }
-
-    private var saveTitle: String {
-        let count = resolvedFiles.count
-        if count == 0 {
-            let open = files.reduce(0) { $0 + openCount($1) }
-            return open == 1 ? String(localized: "1 Stelle offen") : String(localized: "\(open) Stellen offen")
-        }
-        return count == 1 ? String(localized: "1 Datei als gelöst markieren") : String(localized: "\(count) Dateien als gelöst markieren")
-    }
-
-    private func wholeBinding(_ path: String) -> Binding<ConflictSide?> {
-        Binding(get: { wholePicks[path] }, set: { wholePicks[path] = $0 })
+    /// Fortschritt über alle Dateien.
+    private var summary: String {
+        let total = files.reduce(0) { $0 + $1.spotCount }
+        let open = files.reduce(0) { $0 + openCount($1) }
+        return total == 0 ? "" : String(localized: "\(total - open) von \(total) gelöst")
     }
 
     private func toggle(_ side: ConflictSide, conflict id: Int, in path: String) {
@@ -262,14 +244,14 @@ struct ConflictsView: View {
         }
     }
 
-    private func suggest(file: ConflictFile, conflict id: Int, ours: [String], theirs: [String], base: [String]?) async {
-        let key = "\(file.path)#\(id)"
+    private func suggest(file: ConflictFile, spot: ConflictSpot) async {
+        let key = "\(file.path)#\(spot.id)"
         suggesting.insert(key)
         defer { suggesting.remove(key) }
         do {
-            let text = try await AIAssistant.resolveConflict(fileName: file.fileName, ours: ours, theirs: theirs, base: base)
-            suggestions[file.path, default: [:]][id] = text.components(separatedBy: "\n")
-            picks[file.path, default: [:]][id] = [.suggestion]
+            let text = try await AIAssistant.resolveConflict(fileName: file.fileName, ours: spot.ours, theirs: spot.theirs, base: spot.base)
+            suggestions[file.path, default: [:]][spot.id] = text.components(separatedBy: "\n")
+            picks[file.path, default: [:]][spot.id] = [.suggestion]
         } catch {
             model.show(error)
         }
@@ -281,6 +263,11 @@ enum ConflictSide: Hashable {
 }
 
 private extension Array where Element == ConflictSide {
+    /// `nil`: nicht gewählt, 0: allein gewählt, sonst die Stelle in der Reihenfolge.
+    func order(of side: ConflictSide) -> Int? {
+        firstIndex(of: side).map { count == 1 ? 0 : $0 + 1 }
+    }
+
     /// Übersetzt die getippte Auswahl in die Entscheidung für den Parser.
     var choice: ConflictChoice? {
         switch self {
@@ -303,6 +290,18 @@ private extension ConflictSegment {
     var isConflict: Bool { conflictID != nil }
 }
 
+/// Eine Konfliktstelle innerhalb einer Datei.
+struct ConflictSpot: Identifiable {
+    let id: Int
+    /// Laufende Nummer in der Datei, ab 1.
+    let number: Int
+    /// Erste Zeile in unserer Fassung.
+    let line: Int
+    let ours: [String]
+    let base: [String]?
+    let theirs: [String]
+}
+
 struct ConflictFile: Identifiable {
     enum Content {
         case text([ConflictSegment])
@@ -314,6 +313,27 @@ struct ConflictFile: Identifiable {
     let content: Content
     let oursLabel: String
     let theirsLabel: String
+
+    var spots: [ConflictSpot] {
+        guard case .text(let segments) = content else { return [] }
+        var line = 1
+        var result: [ConflictSpot] = []
+        for segment in segments {
+            switch segment {
+            case .text(_, let lines):
+                line += lines.count
+            case .conflict(let id, let ours, let base, let theirs, _, _):
+                result.append(ConflictSpot(id: id, number: result.count + 1, line: line, ours: ours, base: base, theirs: theirs))
+                line += ours.count
+            }
+        }
+        return result
+    }
+
+    var spotCount: Int {
+        if case .text = content { return spots.count }
+        return 1
+    }
 
     var id: String { path }
     var fileName: String { (path as NSString).lastPathComponent }
@@ -362,193 +382,98 @@ struct ConflictFile: Identifiable {
     }
 }
 
-/// Zwei Fassungen einer Konfliktstelle als antippbare Karten (iPhone untereinander, iPad/Mac nebeneinander).
-private struct ConflictPairView: View {
-    let ours: [String]
-    let theirs: [String]
-    let oursLabel: String
-    let theirsLabel: String
-    let suggestion: [String]?
-    let picked: [ConflictSide]
-    let onTap: (ConflictSide) -> Void
-    let onSuggest: (() -> Void)?
-    let isSuggesting: Bool
+/// Kopf einer wählbaren Fassung: Kreis, Haken oder Nummer und der Name.
+private struct PickHeader: View {
+    let title: String
+    let order: Int?
+    let onTap: () -> Void
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var symbol: String {
+        guard let order else { return "circle" }
+        return order == 0 ? "checkmark.circle.fill" : "\(order).circle.fill"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            cards
-            if let suggestion {
-                card(.suggestion, title: String(localized: "Vorschlag"), lines: suggestion, color: Theme.added)
+        Button(action: onTap) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).foregroundStyle(order == nil ? Color.secondary : Color.primary)
+                Text(title).lineLimit(1)
+                Spacer(minLength: 0)
             }
-            footer
-        }
-        .padding(.vertical, 4)
-    }
-
-    @ViewBuilder
-    private var cards: some View {
-        if sizeClass == .regular {
-            HStack(alignment: .top, spacing: 10) {
-                card(.ours, title: oursLabel, lines: ours, color: Theme.renamed)
-                card(.theirs, title: theirsLabel, lines: theirs, color: Theme.typeChange)
-            }
-        } else {
-            card(.ours, title: oursLabel, lines: ours, color: Theme.renamed)
-            card(.theirs, title: theirsLabel, lines: theirs, color: Theme.typeChange)
-        }
-    }
-
-    private var footer: some View {
-        HStack {
-            Text(hint)
-                .font(.rowMeta)
-                .foregroundStyle(.secondary)
-            Spacer()
-            if let onSuggest {
-                Button(action: onSuggest) {
-                    if isSuggesting {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Label("Vorschlag", systemImage: "sparkles")
-                    }
-                }
-                .buttonStyle(.borderless)
-                .font(.rowDetail)
-                .disabled(isSuggesting)
-            }
-        }
-    }
-
-    private var hint: String {
-        switch picked {
-        case []: String(localized: "Tippe auf die Fassung, die bleiben soll – oder auf beide.")
-        case [.ours, .theirs], [.theirs, .ours]: String(localized: "Beide bleiben, in dieser Reihenfolge.")
-        default: String(localized: "Übernommen.")
-        }
-    }
-
-    private func card(_ side: ConflictSide, title: String, lines: [String], color: Color) -> some View {
-        let order = picked.firstIndex(of: side)
-        let isPicked = order != nil
-        return Button {
-            onTap(side)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(title)
-                        .font(.badge)
-                        .foregroundStyle(color)
-                        .lineLimit(1)
-                    Spacer()
-                    if let order {
-                        if picked.count > 1 {
-                            Text("\(order + 1)")
-                                .font(.badge)
-                                .foregroundStyle(.white)
-                                .frame(width: 20, height: 20)
-                                .background(color, in: .circle)
-                        } else {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(color)
-                        }
-                    }
-                }
-                Text(lines.isEmpty ? String(localized: "(leer)") : lines.map(\.withoutCarriageReturn).joined(separator: "\n"))
-                    .font(.code)
-                    .foregroundStyle(lines.isEmpty ? .secondary : .primary)
-                    .lineLimit(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color.opacity(isPicked ? 0.16 : 0.06), in: .rect(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(isPicked ? color : Color.secondary.opacity(0.25), lineWidth: isPicked ? 2 : 1)
-            }
-            .opacity(picked.isEmpty || isPicked ? 1 : 0.55)
-            .contentShape(.rect(cornerRadius: 12))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title): \(isPicked ? String(localized: "übernommen") : String(localized: "nicht übernommen"))")
+        .accessibilityAddTraits(order == nil ? [] : .isSelected)
     }
 }
 
-/// Bilder, Binärdateien und „gelöscht vs. geändert“: eine der beiden Fassungen wählen.
-private struct WholeFilePicker: View {
-    let ours: Data?
-    let theirs: Data?
-    let isImage: Bool
-    let oursLabel: String
-    let theirsLabel: String
-    @Binding var selection: ConflictSide?
+/// Eine Fassung einer Konfliktstelle. Der Code scrollt seitwärts statt umzubrechen.
+private struct ConflictRow: View {
+    let title: String
+    let lines: [String]
+    let order: Int?
+    let onTap: () -> Void
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var showsAll = false
+    private static let preview = 14
 
     var body: some View {
-        let layout = sizeClass == .regular || isImage
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-            : AnyLayout(VStackLayout(spacing: 10))
-        layout {
-            option(.ours, title: oursLabel, data: ours, color: Theme.renamed)
-            option(.theirs, title: theirsLabel, data: theirs, color: Theme.typeChange)
+        VStack(alignment: .leading, spacing: 8) {
+            PickHeader(title: title, order: order, onTap: onTap)
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(code)
+                    .font(.code)
+                    .foregroundStyle(lines.isEmpty ? .secondary : .primary)
+                    .fixedSize()
+                    .frame(minWidth: 260, alignment: .leading)
+                    .contentShape(.rect)
+                    .onTapGesture(perform: onTap)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            if !showsAll, lines.count > Self.preview {
+                Button("Weitere \(lines.count - Self.preview) Zeilen zeigen") { showsAll = true }
+                    .buttonStyle(.borderless)
+                    .font(.rowDetail)
+            }
         }
         .padding(.vertical, 4)
     }
 
-    private func option(_ side: ConflictSide, title: String, data: Data?, color: Color) -> some View {
-        let isPicked = selection == side
-        return Button {
-            selection = isPicked ? nil : side
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(title).font(.badge).foregroundStyle(color).lineLimit(1)
-                    Spacer()
-                    if isPicked { Image(systemName: "checkmark.circle.fill").foregroundStyle(color) }
-                }
-                preview(data)
-                Text(detail(data))
-                    .font(.rowMeta)
-                    .foregroundStyle(.secondary)
+    private var code: String {
+        guard !lines.isEmpty else { return String(localized: "(leer)") }
+        return lines.prefix(showsAll ? lines.count : Self.preview).map(\.withoutCarriageReturn).joined(separator: "\n")
+    }
+}
+
+/// Bilder, Binärdateien und „gelöscht vs. geändert“: eine Fassung als Ganzes.
+private struct WholeFileRow: View {
+    let title: String
+    /// `nil`: auf dieser Seite gelöscht.
+    let data: Data?
+    let isImage: Bool
+    let isPicked: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        let image = isImage ? data.flatMap(UIImage.init(data:)) : nil
+        VStack(alignment: .leading, spacing: 8) {
+            PickHeader(title: title, order: isPicked ? 0 : nil, onTap: onTap)
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 180)
+                    .onTapGesture(perform: onTap)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(color.opacity(isPicked ? 0.16 : 0.06), in: .rect(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(isPicked ? color : Color.secondary.opacity(0.25), lineWidth: isPicked ? 2 : 1)
-            }
-            .opacity(selection == nil || isPicked ? 1 : 0.55)
-            .contentShape(.rect(cornerRadius: 12))
+            Text(detail(image)).font(.rowDetail).foregroundStyle(.secondary)
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 4)
     }
 
-    @ViewBuilder
-    private func preview(_ data: Data?) -> some View {
-        if let data, isImage, let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 180)
-                .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 8))
-        } else {
-            Image(systemName: data == nil ? "trash" : "doc")
-                .font(.system(size: 32))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 60)
-        }
-    }
-
-    private func detail(_ data: Data?) -> String {
+    private func detail(_ image: UIImage?) -> String {
         guard let data else { return String(localized: "Gelöscht – Datei entfernen") }
         let size = Int64(data.count).formatted(.byteCount(style: .file))
-        if isImage, let image = UIImage(data: data) {
-            return "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale)) · \(size)"
-        }
-        return size
+        guard let image else { return size }
+        return "\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale)) · \(size)"
     }
 }

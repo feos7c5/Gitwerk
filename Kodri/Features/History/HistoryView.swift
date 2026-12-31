@@ -103,7 +103,7 @@ struct HistoryView: View {
 
     private func withListDecorations(_ content: some View) -> some View {
         content
-            .searchable(text: $query, prompt: "Nachricht, Autor oder SHA")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nachricht, Autor oder SHA")
             .overlay {
                 if model.commits.isEmpty && model.isLoaded {
                     ContentUnavailableView("Noch keine Commits", systemImage: "clock",
