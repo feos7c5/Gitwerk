@@ -211,8 +211,6 @@ struct MetricView: View {
             Section {
                 WeekBars(counts: ProjectFeed.week.map { day in (day: day, count: repositories.reduce(0) { $0 + feed.commitCount($1, on: day) }) },
                          selection: $selectedDay)
-            } footer: {
-                Text("Tippe auf einen Tag, um nur ihn zu sehen.")
             }
             let projects = shares { selectedDay == nil || $0 == selectedDay }
             Section(selectedDay.map(WeekBars.title) ?? "Letzte 7 Tage") {

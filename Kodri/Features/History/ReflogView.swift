@@ -60,8 +60,6 @@ struct ReflogView: View {
                     }
                 }
             }
-        } footer: {
-            Text("Kodri merkt sich jede Aktion. Du kannst zu jedem früheren Stand zurückspringen – auch nach einem missglückten Merge, Rebase oder Reset. Offene Änderungen werden vorher automatisch gesichert.")
         }
     }
 

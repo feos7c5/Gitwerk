@@ -27,7 +27,7 @@ struct CleanupView: View {
                     } header: {
                         Text("Übernommene Branches")
                     } footer: {
-                        Text("Alle Commits stecken schon im Hauptbranch. Auf dem Server bleiben die Branches erhalten.")
+                        Text("Auf dem Server bleiben die Branches erhalten.")
                     }
                 }
                 if !report.stashes.isEmpty {
@@ -50,8 +50,6 @@ struct CleanupView: View {
                         }
                     } header: {
                         Text("Größte Dateien im Verlauf")
-                    } footer: {
-                        Text("Nur zur Info. Solche Dateien sind mit Git LFS besser aufgehoben.")
                     }
                 }
             }

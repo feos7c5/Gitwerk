@@ -54,8 +54,6 @@ struct CreatePullRequestView: View {
             }
         } header: {
             Text("Branches")
-        } footer: {
-            Text("Die Änderungen aus „\(source)“ sollen in „\(target)“ übernommen werden.")
         }
     }
 
@@ -86,7 +84,7 @@ struct CreatePullRequestView: View {
                 Toggle("Branch vorher pushen", isOn: $pushFirst)
             }
         } footer: {
-            Text("\(commits.count) Commits werden vorgeschlagen. Ein Entwurf zeigt: Das ist noch nicht fertig.")
+            Text(commits.count == 1 ? "1 Commit" : "\(commits.count) Commits")
         }
     }
 
@@ -181,8 +179,6 @@ struct CreateIssueView: View {
                         .lineLimit(1...3)
                     TextField("Beschreibung (Markdown)", text: $details, axis: .vertical)
                         .lineLimit(6...16)
-                } footer: {
-                    Text("Tipp: Beschreibe, was passiert, was du erwartet hättest und wie man es nachstellen kann.")
                 }
                 if let error {
                     Section { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.deleted) }

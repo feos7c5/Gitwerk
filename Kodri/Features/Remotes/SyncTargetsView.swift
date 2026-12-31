@@ -128,16 +128,17 @@ struct SyncTargetsView: View {
     private var targetsSection: some View {
         Section {
             if model.remotes.isEmpty {
-                Label("Noch kein Ziel – dieses Projekt liegt nur auf diesem Gerät.", systemImage: "iphone")
+                Label("Nur auf diesem Gerät", systemImage: "iphone")
                     .foregroundStyle(.secondary)
             }
             ForEach(model.remotes) { remote in
                 targetRow(remote)
             }
         } header: {
-            Text("Dieses Projekt synchronisiert mit")
-        } footer: {
-            Text("Der Sync-Knopf benutzt das Haupt-Ziel. Ziele mit Schild werden bei jedem Push automatisch mitgesichert – zum Beispiel GitHub als Haupt-Ziel und ein Ordner auf dem NAS als Backup.")
+            HStack {
+                Text("Ziele")
+                HelpButton(topic: .syncTarget)
+            }
         }
     }
 
@@ -191,8 +192,6 @@ struct SyncTargetsView: View {
                                title: "Gerät in der Nähe",
                                subtitle: "AirDrop oder direkt an iPhone, iPad, Mac – ohne Internet")
             }
-        } footer: {
-            Text("Schickt das ganze Projekt einmalig an ein anderes Gerät.")
         }
     }
 }
@@ -298,8 +297,6 @@ struct AddSyncTargetView: View {
                     .autocorrectionDisabled()
             } header: {
                 Text("Kurzname")
-            } footer: {
-                Text("Unter diesem Namen erscheint das Ziel, z. B. „github“, „nas“ oder „backup“.")
             }
             Section {
                 Toggle(isOn: $makePrimary) {
@@ -312,9 +309,7 @@ struct AddSyncTargetView: View {
             } header: {
                 Text("Verwendung")
             } footer: {
-                Text(makePrimary
-                     ? "Fetch, Pull und Push laufen künftig über dieses Ziel."
-                     : "Als Backup: Bei jedem Push wird automatisch auch hierhin gesichert.")
+                Text(makePrimary ? "Fetch, Pull und Push laufen künftig hierüber." : "Wird bei jedem Push mitgesichert.")
             }
         }
         .navigationTitle(kind.title)
@@ -351,7 +346,7 @@ struct AddSyncTargetView: View {
             } header: {
                 Text("Adresse")
             } footer: {
-                Text("Leg das Projekt beim Dienst zuerst an (leer genügt) und kopiere dann die HTTPS-Adresse hierher.")
+                Text("Das Projekt muss beim Dienst schon existieren, leer genügt.")
             }
         case .ssh:
             Section {
@@ -360,7 +355,7 @@ struct AddSyncTargetView: View {
             } header: {
                 Text("Adresse")
             } footer: {
-                Text("Auf dem Server einmal ein leeres Repository anlegen: git init --bare projekt.git – und deinen öffentlichen SSH-Schlüssel dort eintragen.")
+                Text("Vorher auf dem Server anlegen: git init --bare projekt.git")
             }
         case .folder:
             Section {
@@ -371,7 +366,7 @@ struct AddSyncTargetView: View {
             } header: {
                 Text("Ordner")
             } footer: {
-                Text("Geht mit allem, was die Dateien-App kennt: iCloud Drive, USB-Stick, Dropbox, OneDrive und Netzlaufwerke (Dateien → ⋯ → „Mit Server verbinden“). Kodri legt dort „\(model.name).git“ an – oder übernimmt ein vorhandenes Git-Repository – und sichert gleich den aktuellen Stand.")
+                Text("Kodri legt dort „\(model.name).git“ an.")
             }
         }
     }
@@ -383,8 +378,6 @@ struct AddSyncTargetView: View {
                 Button { showConnect = true } label: {
                     Label("Mit \(host) verbinden", systemImage: "person.crop.circle.badge.plus")
                 }
-            } footer: {
-                Text("Zum Hochladen brauchst du ein verbundenes Konto.")
             }
         }
     }

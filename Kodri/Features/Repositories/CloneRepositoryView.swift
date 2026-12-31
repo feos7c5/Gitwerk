@@ -46,7 +46,7 @@ struct CloneRepositoryView: View {
         Form {
             remoteSection
 
-            Section("Name des Projekts") {
+            Section("Name") {
                 TextField("Ordnername", text: nameBinding)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -86,9 +86,10 @@ struct CloneRepositoryView: View {
                 }
             }
         } header: {
-            Text("Woher? – Adresse des Servers")
-        } footer: {
-            Text("Öffentliche Projekte kannst du sofort klonen, für private verbinde einmal dein Konto. Adressen wie git@… nutzen deinen SSH-Schlüssel. Diese Adresse wird automatisch das Sync-Ziel des Projekts.")
+            HStack {
+                Text("Adresse")
+                HelpButton(topic: .repository, guide: "clone")
+            }
         }
     }
 
@@ -96,7 +97,7 @@ struct CloneRepositoryView: View {
     private func sshSection(_ ssh: SSHURL) -> some View {
         Section {
             if hasAccount {
-                Label("Wird über dein Konto bei \(ssh.host) geladen – kein SSH-Schlüssel nötig", systemImage: "checkmark.circle.fill")
+                Label("Mit \(ssh.host) verbunden", systemImage: "checkmark.circle.fill")
             } else if !SSHKeyStore.all().isEmpty {
                 Label("SSH-Schlüssel vorhanden", systemImage: "key.horizontal.fill")
             } else {
@@ -111,10 +112,6 @@ struct CloneRepositoryView: View {
             }
         } header: {
             Text("Anmeldung")
-        } footer: {
-            if !hasAccount && SSHKeyStore.all().isEmpty {
-                Text("Am einfachsten: Konto verbinden. Dann lädt Kodri diese Adresse über HTTPS. Ein SSH-Schlüssel muss zusätzlich beim Server hinterlegt werden.")
-            }
         }
     }
 
@@ -197,8 +194,6 @@ struct NewRepositoryView: View {
                     Button { showOpenFolder = true } label: {
                         Label("Vorhandenen Ordner verwenden", systemImage: "folder.badge.gearshape")
                     }
-                } footer: {
-                    Text("Deine Dateien liegen schon in einem Ordner? Wähle ihn aus – ist dort schon Git drin, wird das Projekt einfach geöffnet, sonst richtet Kodri Git darin ein.")
                 }
                 Section("Oder neu anlegen – Name") {
                     TextField("mein-projekt", text: $name)
@@ -215,7 +210,7 @@ struct NewRepositoryView: View {
                     Text("Start-Branch")
                 } footer: {
                     if withReadme && !settings.identity.isValid {
-                        Text("Ohne Name und E-Mail in den Einstellungen wird die README nur angelegt, aber nicht committet.")
+                        Text("Ohne Name und E-Mail wird die README nicht committet.")
                     }
                 }
                 if let errorMessage {
@@ -225,8 +220,6 @@ struct NewRepositoryView: View {
                     }
                 }
                 Section {
-                } footer: {
-                    Text("Wohin synchronisiert wird (GitHub, eigener Server, iCloud-Ordner …), legst du danach im Projekt über „…“ → „Sync-Ziele“ fest.")
                 }
             }
             .openFolderFlow(isPresented: $showOpenFolder) { url in

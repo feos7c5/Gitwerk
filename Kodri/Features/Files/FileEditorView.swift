@@ -124,7 +124,7 @@ struct FileEditorView: View {
         ContentUnavailableView {
             Label("Große Datei", systemImage: "doc.text.magnifyingglass")
         } description: {
-            Text("Die Datei ist \(sizeText(size)) groß. Das Bearbeiten kann langsam sein.")
+            Text("\(sizeText(size)) – das Bearbeiten kann langsam sein.")
         } actions: {
             Button("Trotzdem öffnen") { forceOpenLarge = true; load() }
                 .buttonStyle(.bordered)

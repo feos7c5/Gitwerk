@@ -80,7 +80,7 @@ struct FeedEvent: Equatable {
             if isMine, let known = old.verdicts?[pull.number] {
                 for entry in new.verdicts?[pull.number] ?? [] where !known.contains(entry) {
                     let parts = entry.split(separator: ":", maxSplits: 1).map(String.init)
-                    guard parts.count == 2 else { continue }
+                    guard parts.count == 2, parts[0].lowercased() != me else { continue }
                     let text = parts[1] == "approve" ? "hat genehmigt" : parts[1] == "requestChanges" ? "möchte Änderungen" : "hat kommentiert"
                     events.append(FeedEvent(kind: .verdict, key: "verdict-\(pull.number)", title: "\(parts[0]) \(text)", body: pull.title, number: pull.number))
                 }

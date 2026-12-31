@@ -26,7 +26,7 @@ struct TeamView: View {
                 ContentUnavailableView {
                     Label("Kein Server verbunden", systemImage: "person.2.slash")
                 } description: {
-                    Text("Pull Requests, Issues und CI gibt es, sobald das Repository mit GitHub, GitLab oder Codeberg verbunden ist (Remote hinzufügen oder klonen).")
+                    Text("Das Projekt hat noch kein Sync-Ziel.")
                 }
             } else if let host = team.unknownHost {
                 unknownHostSection(host)
@@ -43,8 +43,6 @@ struct TeamView: View {
             }
         } header: {
             Text("Welcher Dienst läuft auf \(host)?")
-        } footer: {
-            Text("Kodri merkt sich die Auswahl. Eigene GitLab-, Gitea- oder Forgejo-Server funktionieren genauso wie die großen Anbieter.")
         }
     }
 
@@ -54,9 +52,6 @@ struct TeamView: View {
 
         if !team.isAuthenticated {
             Section {
-                Label("Ohne Anmeldung kannst du öffentliche Inhalte lesen. Zum Kommentieren, Genehmigen und Mergen verbinde dein Konto.",
-                      systemImage: "info.circle")
-                    .font(.note)
                 Button {
                     showConnect = true
                 } label: {
@@ -85,7 +80,7 @@ struct TeamView: View {
         return Section {
             Picker("Bereich", selection: $tab) {
                 Text(pullsLabel).tag(TeamTab.pulls)
-                Text("Issues").tag(TeamTab.issues)
+                if forge.kind.hasIssues { Text("Issues").tag(TeamTab.issues) }
                 Text("CI").tag(TeamTab.ci)
             }
             .pickerStyle(.segmented)
@@ -137,7 +132,7 @@ struct TeamView: View {
     private func showRequestedTab() {
         guard let requested = team.requestedTab else { return }
         team.requestedTab = nil
-        tab = requested
+        tab = requested == .issues && team.forge?.kind.hasIssues == false ? .pulls : requested
     }
 
     private func withSheets(_ content: some View) -> some View {
@@ -203,8 +198,6 @@ struct TeamView: View {
                     PullRequestRow(pull: pull, kind: forge.kind)
                 }
             }
-        } footer: {
-            Text("Ein \(forge.kind.pullRequestName) ist ein Vorschlag, Änderungen aus einem Branch in einen anderen zu übernehmen. Andere können ihn ansehen, kommentieren und freigeben.")
         }
     }
 
@@ -237,8 +230,6 @@ struct TeamView: View {
                     IssueRow(issue: issue)
                 }
             }
-        } footer: {
-            Text("Issues sind Aufgaben, Fehlerberichte oder Ideen rund um das Projekt.")
         }
     }
 
@@ -262,7 +253,7 @@ struct TeamView: View {
                 }
                 if let ci = team.ci {
                     if ci.checks.isEmpty {
-                        Text("Für diesen Commit gibt es (noch) keine automatischen Prüfungen. Wurde er schon gepusht?")
+                        Text("Keine Prüfungen für diesen Commit.")
                             .foregroundStyle(.secondary)
                             .font(.note)
                     } else {
@@ -272,8 +263,6 @@ struct TeamView: View {
                 }
             } header: {
                 Text("Letzter Commit")
-            } footer: {
-                Text("CI („Continuous Integration“) prüft jeden Commit automatisch auf dem Server – zum Beispiel, ob alles baut und die Tests durchlaufen.")
             }
             if let ci = team.ci, !ci.checks.isEmpty {
                 Section {
@@ -441,7 +430,7 @@ struct CIWatchButton: View {
                 watching = true
             }
         } label: {
-            Label(watching ? "Live-Verfolgung beenden" : "Live verfolgen (Sperrbildschirm & Dynamic Island)",
+            Label(watching ? "Live-Verfolgung beenden" : "Live verfolgen",
                   systemImage: watching ? "stop.circle" : "platter.filled.top.iphone")
         }
         .disabled(isFinished && !watching)

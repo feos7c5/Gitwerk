@@ -94,8 +94,6 @@ struct OverviewView: View {
                 if feed.entries.isEmpty && !feed.isLoading {
                     Section {
                         Button("Konto verbinden", systemImage: "person.crop.circle.badge.plus") { showConnect = true }
-                    } footer: {
-                        Text("Dann siehst du hier auch Issues, Pull Requests und Builds.")
                     }
                 }
                 errors
@@ -105,8 +103,6 @@ struct OverviewView: View {
             if repositories.isEmpty && !store.isLoading {
                 ContentUnavailableView {
                     Label("Noch keine Projekte", systemImage: "square.stack.3d.up")
-                } description: {
-                    Text("Klone eins vom Server oder lege ein neues an.")
                 } actions: {
                     Button("Projekt hinzufügen", action: onAdd).buttonStyle(.bordered)
                 }

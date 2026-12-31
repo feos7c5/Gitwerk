@@ -61,7 +61,7 @@ struct WorkspaceView: View {
             }
             Section("Projekte") {
                 if store.repositories.isEmpty && store.cloneJob == nil && !store.isLoading {
-                    Text("Über „+“ holst du ein Projekt vom Server, legst ein neues an oder öffnest einen Ordner.")
+                    Text("Noch keine Projekte")
                         .font(.note)
                         .foregroundStyle(.secondary)
                 }
@@ -215,7 +215,7 @@ struct WorkspaceView: View {
                 }
             } message: { repo in
                 Text(repo.isLinked
-                     ? "Der Ordner und alle Dateien bleiben erhalten – Kodri zeigt das Projekt nur nicht mehr an."
+                     ? "Der Ordner und alle Dateien bleiben erhalten."
                      : "Alle lokalen Dateien und nicht gepushten Commits gehen verloren.")
             }
             .alert("Umbenennen", isPresented: renameAlertShown) {
@@ -396,8 +396,6 @@ private struct WorkspaceWelcome: View {
     var body: some View {
         ContentUnavailableView {
             Label("Willkommen bei Kodri", systemImage: "square.stack.3d.up")
-        } description: {
-            Text("Hol dir ein Projekt vom Server, leg ein neues an oder öffne einen Ordner, in dem deine Dateien schon liegen.")
         } actions: {
             HStack(spacing: 12) {
                 Button("Vom Server klonen", systemImage: "arrow.down.circle", action: onClone)

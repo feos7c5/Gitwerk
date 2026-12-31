@@ -8,7 +8,8 @@ import Foundation
 enum BackgroundRefresh {
     static let identifier = "de.kodri.refresh"
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: "backgroundFetch") }
+    /// Von Anfang an an; abschalten lässt es sich unter „Mitteilungen“.
+    static var isEnabled: Bool { (UserDefaults.standard.object(forKey: "backgroundFetch") as? Bool) ?? true }
 
     /// Plant den nächsten Lauf (frühestens in 30 Minuten).
     static func schedule() {
@@ -41,12 +42,18 @@ enum BackgroundRefresh {
         for item in items where GitRepository.isRepository(item) {
             if Task.isCancelled { break }
             let result = await Task.detached(priority: .utility) { () -> (name: String, newCommits: Int, branch: String?)? in
+                let me = RepositoryLocator.identity.email.lowercased()
                 guard let repo = try? GitRepository(at: item), !repo.remotes().isEmpty else { return nil }
                 let before = repo.headInfo()
                 let session = RemoteSession(credentialProvider: { CredentialStore.credential(forRemoteURL: $0) })
                 guard (try? repo.fetchAll(session: session)) != nil else { return nil }
                 let after = repo.headInfo()
-                return (item.lastPathComponent, max(after.behind - before.behind, 0), after.branchName)
+                let count = max(after.behind - before.behind, 0)
+                guard count > 0, let upstream = after.upstream else { return nil }
+                // Eigene Commits, zum Beispiel vom Mac gepusht, sind keine Neuigkeit.
+                let new = (try? repo.commits(of: "refs/remotes/\(upstream)", limit: count)) ?? []
+                let own = me.isEmpty ? 0 : new.filter { $0.authorEmail.lowercased() == me }.count
+                return (item.lastPathComponent, count - own, after.branchName)
             }.value
             guard let result, result.newCommits > 0 else { continue }
             let branch = result.branch.map { " (\($0))" } ?? ""

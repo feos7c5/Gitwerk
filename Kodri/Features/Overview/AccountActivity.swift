@@ -46,8 +46,7 @@ struct AccountActivityView: View {
                     LabeledContent("Letzte 30 Tage", value: "\(counts.sum(days: 30))")
                     LabeledContent("Serie", value: counts.streak == 1 ? "1 Tag" : "\(counts.streak) Tage")
                 } footer: {
-                    Text(feed.isLocal(accountID) ? "Der Server liefert keine Zahlen. Gezählt sind deine Commits in den Projekten auf diesem Gerät."
-                         : "Beiträge laut \(account.service), auch aus Projekten, die nicht auf diesem Gerät liegen.")
+                    if feed.isLocal(accountID) { Text("Nur Commits auf diesem Gerät.") }
                 }
             }
             if !projects.isEmpty {

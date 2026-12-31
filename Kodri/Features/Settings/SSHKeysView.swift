@@ -44,8 +44,7 @@ struct SSHKeysView: View {
 
     /// Nur ein Hinweis – Erzeugen und Importieren stehen direkt darunter.
     private var emptyState: some View {
-        ContentUnavailableView("Kein SSH-Schlüssel", systemImage: "key.horizontal",
-                               description: Text("Erzeuge einen Schlüssel oder importiere einen vorhandenen, um Repositories per SSH zu klonen und zu pushen."))
+        ContentUnavailableView("Kein SSH-Schlüssel", systemImage: "key.horizontal")
     }
 
     private func keySection(_ key: SSHKeyRecord) -> some View {
@@ -99,8 +98,11 @@ struct SSHKeysView: View {
             Button { showFileImporter = true } label: {
                 Label("Schlüsseldatei importieren", systemImage: "folder")
             }
-        } footer: {
-            Text("Unterstützt: Ed25519, ECDSA (P-256/384/521) und RSA (Anmeldung mit rsa-sha2-512) – im OpenSSH-, PKCS#1-, SEC1- oder PKCS#8-Format, auch mit Passphrase. Alle Schlüssel werden beim Verbinden der Reihe nach angeboten.")
+        } header: {
+            HStack {
+                Text("Hinzufügen")
+                HelpButton(topic: .ssh)
+            }
         }
     }
 
@@ -133,7 +135,7 @@ struct SSHKeysView: View {
         } header: {
             Text("Bekannte Hosts")
         } footer: {
-            Text("Beim ersten Verbinden wird der Host-Schlüssel gespeichert. Ändert er sich später, bricht Kodri die Verbindung zum Schutz ab.")
+            Text("Ändert sich ein Schlüssel, bricht Kodri die Verbindung ab.")
         }
     }
 
@@ -184,8 +186,6 @@ struct SSHKeysView: View {
                         .frame(minHeight: 200)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                } footer: {
-                    Text("Inhalt der privaten Schlüsseldatei einfügen, z. B. ~/.ssh/id_ed25519 oder ~/.ssh/id_rsa.")
                 }
                 if needsPassphrase {
                     Section("Passphrase") {

@@ -20,7 +20,7 @@ struct ReleaseView: View {
     private var tag: String { version.trimmingCharacters(in: .whitespaces) }
     private var isTaken: Bool { tag != publishedTag && model.tags.contains { $0.name == tag } }
     /// Nur mit verbundenem Konto entsteht auch eine Release-Seite, sonst bleibt es beim Tag.
-    private var client: ForgeClient? { model.team.client.flatMap { $0.isAuthenticated ? $0 : nil } }
+    private var client: ForgeClient? { model.team.client.flatMap { $0.isAuthenticated && $0.repo.kind.hasReleases ? $0 : nil } }
 
     var body: some View {
         NavigationStack {
@@ -90,9 +90,9 @@ struct ReleaseView: View {
     }
 
     private var explanation: String {
-        if model.remotes.isEmpty { return "Ohne Server wird nur der Tag in diesem Projekt angelegt." }
-        if client == nil { return "Commits und Tag werden gepusht. Für eine Release-Seite verbinde ein Konto." }
-        return "Commits und Tag werden gepusht, danach erstellt Kodri die Release-Seite."
+        if model.remotes.isEmpty { return "Nur der Tag wird angelegt." }
+        if client == nil, model.team.forge?.kind.hasReleases ?? true { return "Commits und Tag werden gepusht. Für eine Release-Seite verbinde ein Konto." }
+        return "Commits und Tag werden gepusht."
     }
 
     private func prepare() async {

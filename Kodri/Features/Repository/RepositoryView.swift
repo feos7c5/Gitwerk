@@ -252,7 +252,7 @@ struct RepositoryView: View {
 
     private func accountRequestMessage(_ request: RepositoryModel.AccountRequest) -> String {
         let host = request.host ?? "diesen Server"
-        return "Für \(host) ist noch kein Konto verbunden oder die Anmeldung ist abgelaufen. Verbinden dauert nur einen Moment – danach einfach noch einmal versuchen."
+        return "Für \(host) ist kein gültiges Konto verbunden."
     }
 
     private var secretWarningBinding: Binding<RepositoryModel.SecretWarning?> {
@@ -262,15 +262,7 @@ struct RepositoryView: View {
     private func withSheets(_ content: some View) -> some View {
         content
             .sheet(item: $helpTopic) { topic in
-                NavigationStack {
-                    HelpTopicView(topic: topic)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Fertig", role: .close) { helpTopic = nil }
-                            }
-                        }
-                }
-                .presentationDetents([.medium, .large])
+                HelpSheet(project: model.url) { HelpTopicView(topic: topic) }
             }
             .sheet(isPresented: $showRemotes) {
                 RemotesView(model: model)
@@ -321,8 +313,6 @@ struct RepositoryView: View {
                     .autocorrectionDisabled()
                 Button("Abbrechen", role: .cancel) {}
                 Button("Anlegen") { createBranch() }
-            } message: {
-                Text("Zweigt vom aktuellen Stand ab und wechselt gleich dorthin.")
             }
             .dropDestination(for: URL.self) { urls, _ in
                 // Dateien aus anderen Apps (z. B. Dateien) per Drag & Drop ins Repository kopieren
@@ -380,6 +370,16 @@ struct RepositoryView: View {
         store.pendingSection = nil
         section = request.section
         if let tab = request.tab { model.team.requestedTab = tab }
+        guard let action = request.action else { return }
+        Task {
+            // Erst muss das Blatt der Hilfe weg und das Projekt da sein.
+            try? await Task.sleep(for: .seconds(0.7))
+            switch action {
+            case .commit: showCommit = true
+            case .syncTargets: showTargets = true
+            case .share: showShare = true
+            }
+        }
     }
 
     /// Gibt es eine index.html oder README.md für die Website-Vorschau?

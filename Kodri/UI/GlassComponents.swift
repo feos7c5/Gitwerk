@@ -223,23 +223,3 @@ enum FileIcon {
         }
     }
 }
-
-// MARK: - Schritt-für-Schritt-Hinweise
-
-/// Nummerierter Schritt für leicht verständliche Anleitungen.
-struct GuideStep: View {
-    let number: Int
-    let text: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(number)")
-                .font(.badge.monospacedDigit())
-                .frame(width: 22, height: 22)
-                .background(Color(uiColor: .tertiarySystemFill), in: .circle)
-            Text(text)
-                .font(.note)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}

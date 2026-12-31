@@ -42,12 +42,12 @@ struct InteractiveRebaseView: View {
                     items.move(fromOffsets: from, toOffset: to)
                 }
             } header: {
-                Text("Älteste oben · Ziehen zum Umsortieren")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !summary.isEmpty { Text(summary).bold() }
-                    Text("Tippe auf das Symbol links, um zu wählen, was mit einem Commit passieren soll. Gibt es unterwegs einen Konflikt, pausiert Kodri und zeigt dir, was zu tun ist. Abbrechen ist jederzeit möglich.")
+                HStack {
+                    Text("Älteste oben")
+                    HelpButton(topic: .interactiveRebase)
                 }
+            } footer: {
+                if !summary.isEmpty { Text(summary) }
             }
         }
         .environment(\.editMode, .constant(.active))

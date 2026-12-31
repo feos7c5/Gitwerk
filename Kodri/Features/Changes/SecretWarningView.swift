@@ -18,7 +18,7 @@ struct SecretWarningView: View {
                             .foregroundStyle(Theme.modified)
                         Text("Mögliche Geheimnisse gefunden")
                             .font(.detailTitle)
-                        Text("In deinen Änderungen sieht etwas aus wie ein Passwort, ein Zugangsschlüssel oder ein privater Schlüssel. Einmal hochgeladen, kann es jeder mit Zugriff auf das Repository lesen – auch, wenn du es später wieder löschst.")
+                        Text("Einmal hochgeladen, kann es jeder mit Zugriff auf das Projekt lesen – auch später noch im Verlauf.")
                             .font(.note)
                             .foregroundStyle(.secondary)
                     }
@@ -31,7 +31,7 @@ struct SecretWarningView: View {
                 }
 
                 Section("So behebst du es") {
-                    Label("Das Geheimnis aus der Datei entfernen und z. B. in eine Datei schreiben, die in .gitignore steht.", systemImage: "1.circle")
+                    Label("Das Geheimnis aus der Datei entfernen.", systemImage: "1.circle")
                     if findings.contains(where: { $0.commit != nil }) {
                         Label("Den betroffenen Commit ändern („Letzten Commit ändern“ oder „Rückgängig-Verlauf“).", systemImage: "2.circle")
                     } else {

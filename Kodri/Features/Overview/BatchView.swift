@@ -24,10 +24,10 @@ struct BatchView: View {
         }
         var explanation: String {
             switch self {
-            case .fetch: "Schaut nach neuen Commits, ändert aber keine Dateien."
-            case .pull: "Projekte mit Konflikten werden übersprungen und nicht verändert."
-            case .push: "Lädt fertige Commits hoch. Ein Verdacht auf Passwörter oder Schlüssel stoppt den Push."
-            case .branch: "Wechselt überall auf diesen Branch, wo es ihn gibt."
+            case .fetch: ""
+            case .pull: "Projekte mit Konflikten werden übersprungen."
+            case .push: ""
+            case .branch: ""
             }
         }
     }
@@ -47,7 +47,7 @@ struct BatchView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 } footer: {
-                    Text(action.explanation)
+                    if !action.explanation.isEmpty { Text(action.explanation) }
                 }
                 if action == .branch {
                     Section {

@@ -23,7 +23,7 @@ struct SnapshotsView: View {
                         }
                     }
                 } footer: {
-                    Text("Sicherungen liegen nur auf diesem Gerät. Die letzten 40 bleiben erhalten.")
+                    Text("Nur auf diesem Gerät, die letzten 40.")
                 }
             }
         }
@@ -32,7 +32,7 @@ struct SnapshotsView: View {
                 ProgressView()
             } else if snapshots.isEmpty {
                 ContentUnavailableView("Noch keine Sicherungen", systemImage: "clock.badge.checkmark",
-                                       description: Text("Kodri sichert offene Änderungen vor jedem riskanten Schritt und beim Verlassen der App."))
+                                       description: Text("Kodri sichert offene Änderungen automatisch."))
             }
         }
         .navigationTitle("Sicherungen")
@@ -81,8 +81,6 @@ struct SnapshotDetailView: View {
                     }
                 } header: {
                     Text(snapshot.date.formatted(date: .abbreviated, time: .shortened))
-                } footer: {
-                    Text("Nach links wischen holt eine einzelne Datei zurück.")
                 }
                 Section {
                     Button("Alle zurückholen", systemImage: "arrow.uturn.backward") { confirmAll = true }

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import UserNotifications
 
 /// Lokale Mitteilungen (Hintergrund-Fetch, CI-Ergebnisse).
@@ -15,6 +16,18 @@ enum Notifier {
         default:
             return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         }
+    }
+
+    /// Fragt einmal von selbst, sobald es etwas gibt, worüber Kodri Bescheid sagen kann: nach dem ersten Konto oder Projekt.
+    @MainActor
+    static func askOnce() async {
+        let key = "notifications.asked"
+        guard BackgroundRefresh.isEnabled, !UserDefaults.standard.bool(forKey: key) else { return }
+        // Erst das Blatt zuklappen lassen, aus dem Konto oder Projekt kommen.
+        try? await Task.sleep(for: .seconds(1))
+        guard UIApplication.shared.applicationState == .active, !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        _ = await requestAuthorization()
     }
 
     /// Zeigt eine Mitteilung. `link` in `info` öffnet beim Antippen z. B. `kodri://repo/<Name>`.

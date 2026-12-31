@@ -12,19 +12,19 @@ struct StorageLocationSection: View {
     var body: some View {
         Section {
             option(title: "In Kodri",
-                   subtitle: "Empfohlen – schnell, offline, in der Dateien-App unter „Kodri“",
+                   subtitle: "Empfohlen",
                    symbol: "internaldrive",
                    isSelected: location == .app) {
                 location = .app
             }
             option(title: folderTitle,
-                   subtitle: "z. B. Dokumente, iCloud Drive, USB-Stick – andere Apps sehen es dort direkt",
+                   subtitle: "iCloud Drive, USB-Stick oder andere Apps",
                    symbol: "folder",
                    isSelected: location != .app) {
                 showPicker = true
             }
         } header: {
-            Text("Speicherort auf diesem Gerät")
+            Text("Speicherort")
         } footer: {
             footer
         }
@@ -40,17 +40,11 @@ struct StorageLocationSection: View {
 
     @ViewBuilder
     private var footer: some View {
-        if case .folder(let url) = location {
-            let name = projectName.isEmpty ? "Projektname" : projectName
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Wird angelegt als „\(url.lastPathComponent)/\(name)“.")
-                #if !targetEnvironment(macCatalyst)
-                if url.path.contains("Mobile Documents") {
-                    Text("Hinweis: iCloud lagert Dateien manchmal aus. Für große Projekte besser „In Kodri“ wählen und iCloud als Sync-Ziel nutzen.")
-                }
-                #endif
-            }
+        #if !targetEnvironment(macCatalyst)
+        if case .folder(let url) = location, url.path.contains("Mobile Documents") {
+            Text("iCloud lagert Dateien manchmal aus. Für große Projekte besser „In Kodri“.")
         }
+        #endif
     }
 
     private func option(title: String, subtitle: String, symbol: String, isSelected: Bool,
@@ -124,9 +118,9 @@ private struct OpenFolderFlow: ViewModifier {
             } message: { folder in
                 switch folder.contents {
                 case .backup:
-                    Text("„\(folder.url.lastPathComponent)“ ist eine Sicherung ohne Arbeitsdateien (z. B. von einem Sync-Ziel). Kodri holt daraus eine Arbeitskopie – die Sicherung wird automatisch das Sync-Ziel.")
+                    Text("„\(folder.url.lastPathComponent)“ ist eine Sicherung. Kodri holt daraus eine Arbeitskopie.")
                 case .plain:
-                    Text("In „\(folder.url.lastPathComponent)“ gibt es noch kein Git. Deine Dateien bleiben, wie sie sind – Kodri legt nur den unsichtbaren Ordner „.git“ an. Danach kannst du alles committen.")
+                    Text("In „\(folder.url.lastPathComponent)“ gibt es noch kein Git. Deine Dateien bleiben, wie sie sind.")
                 case .project:
                     Text("")
                 }

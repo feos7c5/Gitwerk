@@ -18,7 +18,7 @@ struct StartBuildView: View {
     @State private var error: String?
 
     private var workflow: WorkflowFile? { workflows.first { $0.id == workflowID } }
-    private var hasPipeline: Bool { client.repo.kind == .gitlab }
+    private var hasPipeline: Bool { client.repo.kind.hasSinglePipeline }
 
     private var canStart: Bool {
         guard !branch.isEmpty, hasPipeline || workflow != nil else { return false }
@@ -54,7 +54,7 @@ struct StartBuildView: View {
                     ProgressView()
                 } else if !hasPipeline, workflows.isEmpty, error == nil {
                     ContentUnavailableView("Nichts zum Starten", systemImage: "play.slash",
-                                           description: Text("Damit ein Workflow hier erscheint, braucht er den Auslöser „workflow_dispatch“."))
+                                           description: Text("Der Workflow braucht den Auslöser „workflow_dispatch“."))
                 }
             }
             .navigationTitle("Build starten")

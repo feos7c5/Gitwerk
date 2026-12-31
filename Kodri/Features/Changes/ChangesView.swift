@@ -52,7 +52,7 @@ struct ChangesView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Pause bei Schritt \(paused.step) von \(paused.total)", systemImage: "pause.circle.fill")
                             .foregroundStyle(Theme.modified)
-                        Text("„\(paused.summary)“ passt nicht automatisch auf die neue Reihenfolge. \(interactiveRebaseHint)")
+                        Text("Konflikt bei „\(paused.summary)“")
                             .font(.note)
                     }
                     Button("Weiter", systemImage: "play.fill") {
@@ -69,8 +69,6 @@ struct ChangesView: View {
                     } label: {
                         Label("Andere Optionen", systemImage: "ellipsis.circle")
                     }
-                } footer: {
-                    Text("Abbrechen stellt den Stand von vor dem Rebase wieder her – es geht nichts verloren.")
                 }
     }
 
@@ -92,7 +90,7 @@ struct ChangesView: View {
                     }
                     Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
                 } footer: {
-                    Text("Konflikte lösen, Dateien stagen und dann „Fortsetzen“ wählen.")
+                    Text("Konflikte lösen, dann „Fortsetzen“.")
                 }
     }
 
@@ -102,14 +100,8 @@ struct ChangesView: View {
                         .foregroundStyle(Theme.modified)
                     Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
                 } footer: {
-                    Text("Konflikte in den Dateien beheben, Dateien stagen und anschließend committen.")
+                    Text("Konflikte lösen, dann committen.")
                 }
-    }
-
-    private var interactiveRebaseHint: String {
-        model.conflicted.isEmpty
-            ? "Alle Konflikte sind gelöst – mit „Weiter“ läuft der Rest automatisch."
-            : "Tippe unten auf „Konflikte lösen“, wähle pro Stelle die passende Fassung und tippe dann auf „Weiter“."
     }
 
     @ViewBuilder

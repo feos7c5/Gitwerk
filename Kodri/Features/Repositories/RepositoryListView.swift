@@ -54,7 +54,7 @@ struct RepositoryListView: View {
     /// Leere Liste: nur ein Hinweis – Klonen, Anlegen und Ordner öffnen stehen im „+“-Menü der Toolbar.
     private var emptyState: some View {
         ContentUnavailableView("Noch keine Projekte", systemImage: "square.stack.3d.up.slash",
-                               description: Text("Über „+“ holst du ein Projekt vom Server, legst ein neues an oder öffnest einen Ordner."))
+                               description: Text("Mit „+“ hinzufügen."))
     }
 
     private func repositoryRow(_ repo: RepositorySummary) -> some View {
@@ -153,7 +153,7 @@ struct RepositoryListView: View {
     private func withSheets(_ content: some View) -> some View {
         content
             .sheet(isPresented: $showHelp) {
-                NavigationStack { HelpView(showsCloseButton: true) }
+                HelpSheet(isLarge: true) { HelpView() }
             }
             .sheet(isPresented: $showReceive) {
                 ReceiveNearbyView()
@@ -204,7 +204,7 @@ struct RepositoryListView: View {
                 }
             } message: { repo in
                 Text(repo.isLinked
-                     ? "Der Ordner und alle Dateien bleiben erhalten – Kodri zeigt das Projekt nur nicht mehr an."
+                     ? "Der Ordner und alle Dateien bleiben erhalten."
                      : "Alle lokalen Dateien und nicht gepushten Commits gehen verloren.")
             }
             .alert("Umbenennen", isPresented: renameAlertShown) {

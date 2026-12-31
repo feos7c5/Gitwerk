@@ -65,8 +65,6 @@ struct CommitComposerView: View {
                 .autocorrectionDisabled()
         } header: {
             Text("Wer speichert diesen Stand?")
-        } footer: {
-            Text("Einmalig nötig – so erscheinst du in der Versionsgeschichte. Tipp: Beim Verbinden eines Kontos füllt Kodri das automatisch aus.")
         }
     }
 

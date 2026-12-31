@@ -13,8 +13,6 @@ struct NotificationSettingsView: View {
         List {
             Section {
                 Toggle("Mitteilungen", isOn: $settings.backgroundFetch)
-            } footer: {
-                Text("Kodri fragt die Server im Hintergrund selbst ab. Wann das passiert, entscheidet iOS. Eine Mitteilung kann deshalb Minuten bis Stunden später kommen. Auf der Apple Watch erscheinen sie automatisch.")
             }
             if isDenied {
                 Section {

@@ -76,7 +76,7 @@ final class AppSettings {
         scanSecrets = (defaults.object(forKey: "scanSecrets") as? Bool) ?? true
         signCommits = defaults.bool(forKey: "signCommits")
         signingKeyID = defaults.string(forKey: "signingKeyID") ?? ""
-        backgroundFetch = defaults.bool(forKey: "backgroundFetch")
+        backgroundFetch = BackgroundRefresh.isEnabled
         autoSnapshots = (defaults.object(forKey: "autoSnapshots") as? Bool) ?? true
         accent = AccentTheme(rawValue: defaults.string(forKey: "accent") ?? "") ?? .ocean
         projectColors = (defaults.object(forKey: "projectColors") as? Bool) ?? true

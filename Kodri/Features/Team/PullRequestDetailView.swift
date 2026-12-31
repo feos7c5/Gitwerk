@@ -253,8 +253,6 @@ struct PullRequestDetailView: View {
             }
         } header: {
             Text("Aktionen")
-        } footer: {
-            Text("„Mergen“ übernimmt die Änderungen in „\(pull.targetBranch)“.")
         }
     }
 
@@ -307,7 +305,7 @@ struct PullRequestDetailView: View {
         if settings.confirmPush {
             guard await DeviceAuth.authenticate(reason: "Mergen bestätigen") else { return }
         }
-        await perform("Gemergt! Tipp: Mit „Pull“ holst du das Ergebnis aufs Gerät.") {
+        await perform("Gemergt") {
             try await $0.merge(pull.number, method: method)
         }
     }

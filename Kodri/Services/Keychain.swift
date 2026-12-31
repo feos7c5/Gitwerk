@@ -46,17 +46,9 @@ enum Keychain {
         SecItemDelete(query as CFDictionary)
     }
 
-    /// Text für die Anzeige: Hat das synchronisierbare Speichern geklappt?
-    static var syncDescription: (ok: Bool?, text: String) {
-        guard let raw = UserDefaults.standard.object(forKey: syncStatusKey) as? Int else {
-            return (nil, "Noch nichts gespeichert.")
-        }
-        let status = OSStatus(raw)
-        if status == errSecSuccess {
-            return (true, "Konten, Tokens, SSH-Schlüssel und Einstellungen werden über deinen iCloud-Schlüsselbund auf deine anderen Geräte übertragen – sofern dort Kodri mit demselben Apple-Account signiert ist und der iCloud-Schlüsselbund eingeschaltet ist.")
-        }
-        let message = SecCopyErrorMessageString(status, nil) as String? ?? "Fehler \(status)"
-        return (false, "iOS lässt das Synchronisieren für diese Signatur nicht zu (\(message), \(status)). Alles bleibt auf diesem Gerät gespeichert.")
+    /// Hat das synchronisierbare Speichern geklappt? `nil`: noch nichts gespeichert.
+    static var isSynced: Bool? {
+        (UserDefaults.standard.object(forKey: syncStatusKey) as? Int).map { OSStatus($0) == errSecSuccess }
     }
 
     private static func baseQuery(service: String, account: String) -> [String: Any] {

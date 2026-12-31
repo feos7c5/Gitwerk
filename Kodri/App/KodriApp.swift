@@ -80,6 +80,7 @@ enum AppTab: Hashable {
 
 struct RootView: View {
     @Environment(\.repositoryStore) private var store
+    @Environment(\.credentialStore) private var credentials
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppTab = .overview
     /// Zuletzt gesehene Version – für „Neu in Kodri …“ nach einem Update.
@@ -96,6 +97,9 @@ struct RootView: View {
         layout
             .task { await store.refresh() }
             .task { await macPeriodicFetch() }
+            .task(id: store.repositories.isEmpty && credentials.accounts.isEmpty) {
+                if !store.repositories.isEmpty || !credentials.accounts.isEmpty { await Notifier.askOnce() }
+            }
             // Erstinstallation: direkt in die App.
             // Nach einem Update: einmalig „Neu in Kodri …“.
             .onAppear(perform: checkWhatsNew)

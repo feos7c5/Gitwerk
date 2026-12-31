@@ -46,8 +46,6 @@ struct RemotesView: View {
             }
         } header: {
             Text("Remotes")
-        } footer: {
-            Text("HTTPS (Token oder OAuth) und SSH (git@host:pfad) werden unterstützt. Konten und SSH-Schlüssel findest du unter Einstellungen → Konten.")
         }
     }
 
@@ -146,8 +144,6 @@ struct RemotesView: View {
             }
         } header: {
             Text("Git LFS")
-        } footer: {
-            Text("Große Dateien (z. B. *.psd, *.mp4) werden als LFS-Objekte gespeichert, beim Checkout automatisch geladen und beim Push hochgeladen.")
         }
     }
 

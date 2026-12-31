@@ -240,9 +240,7 @@ struct CommitGraphView: View {
             }
             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
         } footer: {
-            Text("Ziehe einen Branch auf einen Eintrag mit Branch-Markierung, um zu mergen oder zu rebasen. Ziehe einen Commit auf den obersten Eintrag deines Branches für einen Cherry-Pick.")
-                .font(.rowDetail)
-                .foregroundStyle(.secondary)
+            Text("Zum Mergen einen Branch auf einen anderen ziehen.")
         }
     }
 

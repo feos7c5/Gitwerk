@@ -134,7 +134,7 @@ final class ReviewSession {
 
     /// Gitea und Forgejo bieten das Abschließen nicht an.
     func canResolve(_ thread: ReviewThread) -> Bool {
-        client.isAuthenticated && (client.repo.kind == .gitlab || (client.repo.kind == .github && thread.nodeID != nil))
+        client.isAuthenticated && ([.gitlab, .bitbucket].contains(client.repo.kind) || (client.repo.kind == .github && thread.nodeID != nil))
     }
 
     func setResolved(_ resolved: Bool, _ thread: ReviewThread) async {

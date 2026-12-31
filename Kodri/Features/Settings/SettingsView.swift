@@ -63,8 +63,6 @@ struct SettingsView: View {
                     Label("Sicherheit", systemImage: "lock.shield.fill")
                 }
             }
-        } footer: {
-            Text("Anmeldung bei GitHub, GitLab, Codeberg und eigenen Servern, SSH-Schlüssel und dein Name für Commits.")
         }
     }
 
@@ -82,9 +80,6 @@ struct SettingsView: View {
             Toggle(isOn: $settings.autoSnapshots) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Offene Änderungen automatisch sichern")
-                    Text("Vor riskanten Schritten und beim Verlassen der App")
-                        .font(.rowDetail)
-                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -106,17 +101,12 @@ struct SettingsView: View {
 
     private var integrationSection: some View {
         Section {
-            Label("Kurzbefehle: Fetch, Pull, Push, Commit, Status, Datei lesen/schreiben", systemImage: "square.2.layers.3d")
-            Label("Widgets: Home-Bildschirm, Sperrbildschirm und Kontrollzentrum", systemImage: "rectangle.3.group")
             LabeledContent("Widget-Verbindung", value: widgetConnection)
-            Label("Dateien-App: eigener Speicherort „Kodri“", systemImage: "folder.badge.gearshape")
             Toggle(isOn: $liveActivities) {
-                Label("Live-Aktivitäten & Dynamic Island", systemImage: "platter.filled.top.iphone")
+                Label("Live-Aktivitäten", systemImage: "platter.filled.top.iphone")
             }
         } header: {
             Text("Integration")
-        } footer: {
-            Text("Kurzbefehle findest du unter „Kodri“. Klonen, Fetch, Pull und Push erscheinen als Live-Aktivität auf dem Sperrbildschirm und in der Dynamic Island. In der Dateien-App erscheint „Kodri“ als eigener Speicherort – andere Apps können Dateien dort öffnen und bearbeiten.")
         }
     }
 
@@ -153,8 +143,6 @@ struct SettingsView: View {
             }
         } header: {
             Text("Darstellung")
-        } footer: {
-            Text("„System“ folgt automatisch der Einstellung deines Geräts – auch wenn es abends von selbst auf Dunkel wechselt. Mit eigenen Projektfarben erkennst du sofort, in welchem Projekt du gerade bist.")
         }
     }
 

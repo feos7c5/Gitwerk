@@ -48,8 +48,6 @@ struct ShareRepositoryView: View {
             }
         } header: {
             Text("Als Datei")
-        } footer: {
-            Text("Die Datei enthält das komplette Repository mit allen Commits und Branches. Auf einem anderen Gerät einfach mit Kodri öffnen. Gibt es das Repository dort schon, werden die Stände zusammengeführt.")
         }
     }
 
@@ -73,7 +71,7 @@ struct ShareRepositoryView: View {
         } header: {
             Text("An Gerät in der Nähe")
         } footer: {
-            Text("Auf dem anderen Gerät Kodri öffnen und unter Repositories → „…“ → „Aus der Nähe empfangen“ tippen. Die Übertragung läuft verschlüsselt direkt zwischen den Geräten – ohne Internet.")
+            Text("Auf dem anderen Gerät: Projekte → „+“ → „Aus der Nähe empfangen“.")
         }
     }
 
