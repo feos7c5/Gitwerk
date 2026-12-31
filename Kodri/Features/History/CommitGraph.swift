@@ -239,37 +239,19 @@ struct CommitGraphView: View {
 
     private func branchChip(_ branch: BranchInfo) -> some View {
         let symbol = branch.isHead ? "checkmark.circle.fill" : "arrow.triangle.branch"
-        let fill: Color = branch.isHead ? Theme.accent.opacity(0.35) : Color.secondary.opacity(0.2)
         return Label(branch.name, systemImage: symbol)
-            .font(.badge)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(fill, in: .capsule)
+            .chip()
             .draggable("branch:" + branch.name)
     }
 
-    private func tipLabel(_ branch: BranchInfo, row: GraphRow) -> some View {
-        let foreground: Color = branch.isRemote ? .secondary : .white
-        let background: Color = branch.isRemote
-            ? Color.secondary.opacity(0.2)
-            : GraphCell.palette[row.color % GraphCell.palette.count]
-        return Text(branch.name)
-            .font(.badge)
-            .lineLimit(1)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .foregroundStyle(foreground)
-            .background(background, in: .capsule)
-    }
-
-    private func commitInfo(_ commit: CommitInfo, row: GraphRow, tips: [BranchInfo]) -> some View {
+    private func commitInfo(_ commit: CommitInfo, tips: [BranchInfo]) -> some View {
         let isHead = commit.id == headID
         let details = "\(commit.authorName) · \(commit.date.relativeDescription) · \(commit.shortID)"
         return VStack(alignment: .leading, spacing: 2) {
             if !tips.isEmpty {
                 HStack(spacing: 4) {
                     ForEach(Array(tips.prefix(3))) { branch in
-                        tipLabel(branch, row: row)
+                        Text(branch.name).chip()
                     }
                 }
             }
@@ -288,7 +270,7 @@ struct CommitGraphView: View {
         return NavigationLink(value: RepositoryRoute.commit(commit)) {
             HStack(spacing: 8) {
                 GraphCell(row: row, isHead: commit.id == headID, isMerge: commit.isMerge, maxLanes: maxLanes)
-                commitInfo(commit, row: row, tips: tips)
+                commitInfo(commit, tips: tips)
             }
             .frame(height: 60)
         }

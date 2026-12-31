@@ -161,16 +161,14 @@ struct PullRequestDetailView: View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Label(pull.state.label, systemImage: pull.state.systemImage)
-                        .font(.badge)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .foregroundStyle(.white)
-                        .background(pull.state.color, in: .capsule)
+                    Label {
+                        Text(pull.state.label)
+                    } icon: {
+                        Image(systemName: pull.state.systemImage).foregroundStyle(pull.state.color)
+                    }
+                    .font(.rowDetail)
                     if pull.isDraft {
-                        Text("Entwurf").font(.badge)
-                            .padding(.horizontal, 10).padding(.vertical, 4)
-                            .background(.gray.opacity(0.2), in: .capsule)
+                        Text("Entwurf").chip()
                     }
                     Spacer()
                 }

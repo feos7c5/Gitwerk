@@ -330,7 +330,7 @@ struct StatsView: View {
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(color.opacity(0.13), in: .rect(cornerRadius: 11, style: .continuous))
+            .background(.primary.opacity(0.06), in: .rect(cornerRadius: 11, style: .continuous))
     }
 }
 
@@ -458,8 +458,7 @@ struct TeamItemsView: View {
             Image(systemName: item.kind == .pull ? "arrow.triangle.pull" : "smallcircle.filled.circle")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(color)
-                .frame(width: 26, height: 26)
-                .background(color.opacity(0.15), in: .rect(cornerRadius: 7, style: .continuous))
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
                 Text(["\(item.repository) #\(item.number)", item.author].filter { !$0.isEmpty }.joined(separator: " · "))

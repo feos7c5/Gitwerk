@@ -135,11 +135,7 @@ private struct TimelineRow: View {
                         .fontWeight(isCurrent ? .semibold : .regular)
                         .lineLimit(2)
                     if isCurrent {
-                        Text("Jetzt")
-                            .font(.badge)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .foregroundStyle(.white)
-                            .background(Theme.accent, in: .capsule)
+                        Text("Jetzt").chip()
                     }
                 }
                 HStack(spacing: 6) {

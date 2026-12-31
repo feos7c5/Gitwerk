@@ -197,21 +197,14 @@ private struct SyncTargetRow: View {
         let info = SyncTargetInfo(remoteURL: remote.url)
         HStack(spacing: 12) {
             Image(systemName: info.symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(isPrimary ? Color.white : Theme.accent)
-                .frame(width: 36, height: 36)
-                .background(isPrimary ? Theme.accent : Theme.accent.opacity(0.12), in: .rect(cornerRadius: 10))
+                .foregroundStyle(.secondary)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(info.title)
                         .foregroundStyle(.primary)
                     if isPrimary {
-                        Text("Haupt-Ziel")
-                            .font(.badge)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Theme.accent, in: .capsule)
+                        Text("Haupt-Ziel").chip()
                     }
                 }
                 Text("\(remote.name) · \(info.detail)")
@@ -246,10 +239,8 @@ private struct KindRowContent: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.tint)
-                .frame(width: 36, height: 36)
-                .background(Theme.accent.opacity(0.12), in: .rect(cornerRadius: 10))
+                .foregroundStyle(.secondary)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 Text(subtitle).font(.rowDetail).foregroundStyle(.secondary)

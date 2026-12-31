@@ -26,12 +26,9 @@ enum Theme {
     static let deleted = Color(light: 0xCF222E, dark: 0xF85149)
     static let modified = Color(light: 0x9A6700, dark: 0xD29922)
     static let renamed = Color(light: 0x0969DA, dark: 0x58A6FF)
-    static let untracked = Color(light: 0x1B7C83, dark: 0x39C5CF)
-    static let conflicted = Color(light: 0xBF3989, dark: 0xF778BA)
     static let typeChange = Color(light: 0x8250DF, dark: 0xA371F7)
 
     /// Hintergrund der Seitenleiste (iPad/Mac) – leicht abgesetzt vom Inhalt.
-    static let sidebar = Color(light: 0xF6F8FA, dark: 0x151B23)
     /// Ruhiger Hintergrund für leere Seiten und Platzhalter.
     static let canvas = Color(light: 0xFFFFFF, dark: 0x0D1117)
 }

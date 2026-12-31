@@ -154,23 +154,6 @@
         }
       }
     },
-    " und gepusht." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " und gepusht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " and pushed."
-          }
-        }
-      }
-    },
     "#%lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -749,23 +732,6 @@
         }
       }
     },
-    "%@: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
-          }
-        }
-      }
-    },
     "%@: %@, %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1004,23 +970,6 @@
         }
       }
     },
-    "%lld Dateien als gelöst markieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Dateien als gelöst markieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark %lld files as resolved"
-          }
-        }
-      }
-    },
     "%lld Dateien hinzugefügt." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1191,23 +1140,6 @@
         }
       }
     },
-    "%lld Stellen offen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Stellen offen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld spots open"
-          }
-        }
-      }
-    },
     "%lld Tage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1272,23 +1204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld lines"
-          }
-        }
-      }
-    },
-    "%lld Zeilen ohne Konflikt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Zeilen ohne Konflikt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld lines without conflicts"
           }
         }
       }
@@ -1786,23 +1701,6 @@
         }
       }
     },
-    "1 Datei als gelöst markieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 Datei als gelöst markieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark 1 file as resolved"
-          }
-        }
-      }
-    },
     "1 Datei hinzugefügt." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1871,23 +1769,6 @@
         }
       }
     },
-    "1 Stelle offen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 Stelle offen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 spot open"
-          }
-        }
-      }
-    },
     "1 Tag" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1918,23 +1799,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 day in a row"
-          }
-        }
-      }
-    },
-    "1 Zeile ohne Konflikt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 Zeile ohne Konflikt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 line without conflicts"
           }
         }
       }
@@ -4421,23 +4285,6 @@
         }
       }
     },
-    "Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bitbucket can’t reopen declined pull requests."
-          }
-        }
-      }
-    },
     "Bitbucket kennt keine Release-Seiten." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5424,23 +5271,6 @@
         }
       }
     },
-    "Commit fehlt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit fehlt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The commit is missing."
-          }
-        }
-      }
-    },
     "Commit geändert." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6083,23 +5913,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That didn’t work: "
-          }
-        }
-      }
-    },
-    "Datei" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datei"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File"
           }
         }
       }
@@ -9483,23 +9296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fetch, pull and push will use this from now on."
-          }
-        }
-      }
-    },
-    "File Provider konnte nicht registriert werden: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File Provider konnte nicht registriert werden: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file provider could not be registered: %@"
           }
         }
       }
@@ -17528,23 +17324,6 @@
         }
       }
     },
-    "Rebase konnte nicht gestartet werden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase konnte nicht gestartet werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The rebase could not be started."
-          }
-        }
-      }
-    },
     "Rebase läuft" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19105,23 +18884,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signature"
-          }
-        }
-      }
-    },
-    "Signatur fehlt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signatur fehlt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The signature is missing."
           }
         }
       }
@@ -21387,23 +21149,6 @@
         }
       }
     },
-    "Verlauf nicht lesbar." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verlauf nicht lesbar."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The history can’t be read."
-          }
-        }
-      }
-    },
     "Verlauf wird gesucht …" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22590,23 +22335,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Like combining, but the description of this commit is dropped."
-          }
-        }
-      }
-    },
-    "Wieder geöffnet." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wieder geöffnet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reopened."
           }
         }
       }
@@ -24090,23 +23818,6 @@
         }
       }
     },
-    "nicht übernommen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nicht übernommen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not chosen"
-          }
-        }
-      }
-    },
     "nur PBES2-verschlüsselte PKCS#8-Schlüssel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24804,23 +24515,6 @@
         }
       }
     },
-    "Übernommen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übernommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applied."
-          }
-        }
-      }
-    },
     "Übernommene Branches" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24970,23 +24664,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pushes the current branch to the remote."
-          }
-        }
-      }
-    },
-    "übernommen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "übernommen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "chosen"
           }
         }
       }

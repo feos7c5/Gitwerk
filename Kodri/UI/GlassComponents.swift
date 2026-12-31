@@ -1,30 +1,20 @@
 import SwiftUI
 
-extension ChangeKind {
-    var color: Color {
-        switch self {
-        case .added: Theme.added
-        case .modified: Theme.modified
-        case .deleted: Theme.deleted
-        case .renamed: Theme.renamed
-        case .typeChange: Theme.typeChange
-        case .untracked: Theme.untracked
-        case .conflicted: Theme.conflicted
-        }
-    }
-}
-
-/// Kleines Status-Badge (A, M, D …) mit dezent getönter Fläche.
+/// Status einer Datei als Buchstabe (A, M, D …) wie in Xcode. Nur ein Konflikt fällt auf.
 struct StatusBadge: View {
     let kind: ChangeKind
 
     var body: some View {
-        Text(kind.letter)
-            .font(.badge)
-            .foregroundStyle(kind.color)
-            .frame(width: 22, height: 22)
-            .background(kind.color.opacity(0.15), in: .rect(cornerRadius: 6))
-            .accessibilityLabel(kind.label)
+        Group {
+            if kind == .conflicted {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            } else {
+                Text(kind.letter).foregroundStyle(.secondary)
+            }
+        }
+        .font(.rowDetail.weight(.semibold))
+        .frame(width: 22, height: 22)
+        .accessibilityLabel(kind.label)
     }
 }
 
@@ -47,6 +37,18 @@ struct AheadBehindView: View {
             .font(.rowDetail.monospacedDigit())
             .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Neutrale Kapsel für Labels, Branches und Stände. Farbe steckt höchstens im Symbol davor, nie in Fläche und Schrift.
+extension View {
+    func chip() -> some View {
+        font(.badge)
+            .lineLimit(1)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color(uiColor: .tertiarySystemFill), in: .capsule)
     }
 }
 

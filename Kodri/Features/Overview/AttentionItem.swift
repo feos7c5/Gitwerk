@@ -32,7 +32,7 @@ struct AttentionItem: Identifiable {
 
     var color: Color {
         switch kind {
-        case .conflict: Theme.conflicted
+        case .conflict: .orange
         case .buildFailed: Theme.deleted
         case .review: Theme.typeChange
         case .assigned: Theme.added

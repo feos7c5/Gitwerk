@@ -105,9 +105,8 @@ extension RepositoryRow {
         } else {
             Image(systemName: "externaldrive.connected.to.line.below.fill")
                 .font(.title3)
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(.secondary)
                 .frame(width: 40, height: 40)
-                .background(Theme.accent.opacity(0.15), in: .rect(cornerRadius: 10))
         }
     }
 }
@@ -119,11 +118,8 @@ struct ChangeCountBadge: View {
     var body: some View {
         if count > 0 {
             Text("\(count)")
-                .font(.badge.monospacedDigit())
-                .foregroundStyle(Theme.modified)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Theme.modified.opacity(0.15), in: .capsule)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
                 .accessibilityLabel("\(count) Änderungen")
         }
     }

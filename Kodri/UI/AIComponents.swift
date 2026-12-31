@@ -70,7 +70,7 @@ struct AIResultSheet: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
-                        .background((isError ? Theme.deleted : Color.purple).opacity(0.1), in: .rect(cornerRadius: 18))
+                        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 18))
                 }
                 .padding()
             }

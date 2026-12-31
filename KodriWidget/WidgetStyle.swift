@@ -95,10 +95,8 @@ struct ChangeCount: View {
             Text("\(count)")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(WidgetPalette.changed.color)
-                .padding(.horizontal, 8)
-                .frame(minWidth: 26, minHeight: 20)
-                .background(WidgetPalette.changed.color.opacity(0.16), in: .capsule)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 26, minHeight: 20, alignment: .trailing)
         } else {
             Image(systemName: "checkmark")
                 .font(.system(size: 11, weight: .bold))

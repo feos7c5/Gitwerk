@@ -292,10 +292,7 @@ struct PullRequestRow: View {
                     Text("·")
                     Text(pull.author)
                     if pull.isDraft {
-                        Text("Entwurf")
-                            .font(.badge)
-                            .padding(.horizontal, 6)
-                            .background(.gray.opacity(0.2), in: .capsule)
+                        Text("Entwurf").chip()
                     }
                     Spacer()
                     if pull.commentCount > 0 {
@@ -329,10 +326,7 @@ struct IssueRow: View {
                 HStack(spacing: 6) {
                     Text("#\(issue.number) · \(issue.author)")
                     ForEach(issue.labels.prefix(3), id: \.self) { label in
-                        Text(label)
-                            .font(.badge)
-                            .padding(.horizontal, 6)
-                            .background(Theme.accent.opacity(0.15), in: .capsule)
+                        Text(label).chip()
                     }
                     Spacer()
                     if issue.commentCount > 0 {

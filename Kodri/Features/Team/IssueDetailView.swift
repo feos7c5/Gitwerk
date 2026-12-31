@@ -36,13 +36,12 @@ struct IssueDetailView: View {
     }
 
     private var stateBadge: some View {
-        Label(isOpen ? String(localized: "Offen") : String(localized: "Erledigt"),
-              systemImage: isOpen ? "smallcircle.filled.circle" : "checkmark.circle")
-            .font(.badge)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .foregroundStyle(.white)
-            .background(isOpen ? Theme.added : Color.purple, in: .capsule)
+        Label {
+            Text(isOpen ? "Offen" : "Erledigt")
+        } icon: {
+            Image(systemName: isOpen ? "smallcircle.filled.circle" : "checkmark.circle").foregroundStyle(isOpen ? Theme.added : Color.purple)
+        }
+        .font(.rowDetail)
     }
 
     private var headerSection: some View {
@@ -51,9 +50,7 @@ struct IssueDetailView: View {
                 HStack {
                     stateBadge
                     ForEach(issue.labels, id: \.self) { label in
-                        Text(label).font(.badge)
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Theme.accent.opacity(0.15), in: .capsule)
+                        Text(label).chip()
                     }
                 }
                 Text(issue.title).font(.detailTitle)

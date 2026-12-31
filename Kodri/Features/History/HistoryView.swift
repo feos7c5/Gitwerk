@@ -249,11 +249,7 @@ struct CommitRow: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 4) {
                             ForEach(labels, id: \.self) { label in
-                                Text(verbatim: label)
-                                    .font(.badge)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(Theme.accent.opacity(0.2), in: .capsule)
+                                Text(verbatim: label).chip()
                             }
                         }
                     }

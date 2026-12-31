@@ -69,7 +69,7 @@ struct ReviewFileBody: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.renamed.opacity(0.08))
+                        .background(Color(uiColor: .secondarySystemBackground))
                 case .code(let lines):
                     CodeBlock(lines: lines, colored: colored, width: width) { compose($0) }
                 case .comments(let line):
