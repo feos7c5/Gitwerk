@@ -66,7 +66,12 @@ final class RepositoryStore {
         let url: URL
         let section: RepositorySection
         var tab: TeamTab?
+        var action: ProjectAction?
     }
+
+    /// Blatt, das sich im Projekt gleich mit öffnet.
+    enum ProjectAction { case commit, syncTargets, share }
+
     /// iPhone: das gerade geöffnete Projekt (ersetzt die Projektliste samt Tab-Leiste).
     var openRepository: URL?
     /// Von der Einführung angeforderte Aktionen.

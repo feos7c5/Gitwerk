@@ -6,6 +6,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     case stash, tag, rebase, interactiveRebase, cherryPick, revert, reset, blame
     case token, ssh, submodule, lfs, forcePush
     case pullRequest, issue, ci, reflog, graph, timeTravel, signing, secrets, ai, offlineSync, backgroundFetch, preview
+    case syncTarget, snapshot, integration
 
     var id: String { rawValue }
 
@@ -44,8 +45,11 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .secrets: "Geheimnis-Scanner"
         case .ai: "KI auf dem Gerät"
         case .offlineSync: "Offline teilen"
-        case .backgroundFetch: "Hintergrund-Aktualisierung"
+        case .backgroundFetch: "Mitteilungen"
         case .preview: "Website-Vorschau"
+        case .syncTarget: "Sync-Ziel"
+        case .snapshot: "Sicherungen"
+        case .integration: "Widgets & Kurzbefehle"
         }
     }
 
@@ -86,6 +90,9 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .offlineSync: "airplayaudio"
         case .backgroundFetch: "bell.badge"
         case .preview: "safari"
+        case .syncTarget: "point.3.connected.trianglepath.dotted"
+        case .snapshot: "clock.badge.checkmark"
+        case .integration: "rectangle.3.group"
         }
     }
 
@@ -126,84 +133,259 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .ai: "Apple Intelligence schreibt Commit-Nachrichten, erklärt Änderungen und hilft bei Konflikten – direkt auf dem Gerät."
         case .offlineSync: "Repositories ohne Internet weitergeben: per AirDrop oder direkt an ein Gerät in der Nähe."
         case .backgroundFetch: "Kodri schaut regelmäßig nach, ob es auf dem Server etwas Neues gibt, und sagt dir Bescheid."
-        case .preview: "Websites und Markdown-Dateien direkt in der App ansehen – die Vorschau aktualisiert sich beim Speichern."
+        case .preview: "Websites und Markdown-Dateien direkt in der App ansehen."
+        case .syncTarget: "Der Ort, mit dem ein Projekt abgeglichen wird: ein Dienst wie GitHub, ein eigener Server oder ein Ordner."
+        case .snapshot: "Kodri hebt offene Änderungen auf, bevor etwas schiefgehen kann."
+        case .integration: "Kodri auf dem Home-Bildschirm, im Kontrollzentrum, in Kurzbefehlen und in der Dateien-App."
         }
     }
 
-    /// Ausführlichere Erklärung mit Tipps.
+    /// So geht es in Kodri.
     var details: String {
         switch self {
         case .repository:
-            "Alles, was du in Kodri machst, passiert in einem Repository. Du kannst eines von einem Server klonen (herunterladen) oder ein neues anlegen. Die Dateien findest du auch in der Dateien-App unter „Kodri“."
+            "Du kannst ein Repository vom Server klonen oder ein neues anlegen. In Kodri heißt es einfach Projekt. Die Dateien findest du auch in der Dateien-App unter „Kodri“."
         case .commit:
-            "Ein Commit ist wie ein Foto deines Projekts. Gute Beschreibungen sind kurz und sagen, was sich geändert hat, z. B. „Tippfehler auf der Startseite behoben“. Commits bleiben zunächst nur auf deinem Gerät – erst ein Push lädt sie hoch."
+            "Gute Beschreibungen sind kurz und sagen, was sich geändert hat, z. B. „Tippfehler auf der Startseite behoben“. Commits bleiben auf deinem Gerät, bis ein Push sie hochlädt."
         case .stage:
-            "Unter „Änderungen“ siehst du alle geänderten Dateien. Wische nach rechts zum Stagen. Du kannst sogar einzelne Zeilen auswählen: Diff öffnen → „Zeilen wählen“. Beim Commit kannst du auch einfach „Alle Änderungen stagen“ einschalten."
+            "Unter „Änderungen“ eine Datei nach rechts wischen. Einzelne Zeilen gehen auch: Datei öffnen → „Zeilen wählen“. Oder beim Commit „Alle Änderungen stagen“ einschalten."
         case .branch:
-            "Die Hauptlinie heißt meist „main“. Für neue Ideen legst du einen Branch an, arbeitest dort und führst ihn später per Merge zurück. Wechseln geht unter „Branches“ mit einem Tipp."
+            "Die Hauptlinie heißt meist „main“. Für neue Ideen legst du einen Branch an und führst ihn später per Merge zurück. Wechseln kannst du oben über den Projektnamen."
         case .remote:
-            "Meist heißt der Server „origin“. Damit Push und Pull funktionieren, brauchst du je nach Anbieter einen Zugang (OAuth, Token oder SSH-Schlüssel) – siehe Einstellungen."
+            "Meist heißt der Server „origin“. In Kodri verwaltest du ihn als Sync-Ziel."
         case .push:
-            "Oben rechts im Repository auf den Pfeil nach oben tippen. Wurde der Server inzwischen von jemand anderem geändert, musst du zuerst pullen."
+            "Der Pfeil nach oben erscheint oben rechts, sobald Commits warten. Hat inzwischen jemand anderes etwas hochgeladen, kommt zuerst ein Pull."
         case .pull:
-            "Oben rechts auf den Pfeil nach unten tippen. Kodri holt die neuen Commits und führt sie mit deinen zusammen. In den Einstellungen kannst du wählen, ob das per Merge oder Rebase passiert."
+            "Der Pfeil nach unten erscheint oben rechts, sobald es Neues gibt. Ob per Merge oder Rebase, legst du in den Einstellungen fest."
         case .fetch:
-            "Fetch ist ungefährlich: Es aktualisiert nur die Anzeige, was auf dem Server liegt (z. B. neue Branches). Im Kontrollzentrum gibt es „Alle fetchen“ für alle Repositories auf einmal."
+            "Ungefährlich: Es aktualisiert nur die Anzeige. Mit dem Widget oder im Kontrollzentrum geht es für alle Projekte auf einmal."
         case .merge:
-            "Unter „Branches“ einen Branch lange drücken → „Mergen“. Klappt alles automatisch, entsteht ein Merge-Commit. Sonst hilft dir Kodri beim Lösen der Konflikte."
+            "Unter „Branches“ einen Branch lange drücken und mergen. Gibt es dabei Konflikte, hilft dir Kodri beim Lösen."
         case .conflict:
-            "Keine Panik – es geht nichts verloren. Öffne die Datei unter „Konflikte“, wähle pro Stelle „Unsere“, „Ihre“ oder „Beide“ und tippe auf „Speichern & als gelöst markieren“. Danach committen bzw. „Weiter“ tippen."
+            "Es geht nichts verloren. Unter „Änderungen“ → „Konflikte lösen“ wählst du für jede Stelle eine Fassung oder beide."
         case .stash:
-            "Praktisch, wenn du schnell den Branch wechseln musst. Unter „Änderungen“ → Aktionen → „Änderungen stashen“. Später unter „Stashes“ wieder anwenden."
+            "Praktisch, wenn du schnell den Branch wechseln willst: „Änderungen“ → Aktionen → „Änderungen stashen“. Später dort wieder anwenden."
         case .tag:
-            "Tags findest du unter „Branches“. Sie werden beim normalen Push nicht automatisch mit hochgeladen."
+            "Tags findest du unter „Branches“. Ein Push überträgt sie nicht automatisch, ein neues Release schon."
         case .rebase:
-            "Statt eines Merge-Commits werden deine Commits neu oben drauf gesetzt. Das ergibt einen geraden Verlauf. Bereits hochgeladene Commits danach nur mit Force-Push aktualisieren."
+            "Das ergibt einen geraden Verlauf ohne Merge-Commit. Schon hochgeladene Commits brauchen danach einen Force-Push."
         case .interactiveRebase:
-            "Im Verlauf einen Commit lange drücken → „Ab hier bearbeiten“. Für jeden Commit wählst du: Behalten, Nachricht ändern, Zusammenfassen, Einfließen lassen oder Entfernen. Reihenfolge per Ziehen ändern. Bei Konflikten pausiert Kodri und erklärt die nächsten Schritte. Mit „Rebase rückgängig“ im Verlauf stellst du den alten Stand wieder her."
+            "Im Verlauf einen Commit lange drücken → „Ab hier bearbeiten“. Links wählst du, was mit jedem Commit passiert, die Reihenfolge änderst du durch Ziehen. „Rebase rückgängig“ im Verlauf stellt alles wieder her."
         case .cherryPick:
-            "Im Verlauf einen Commit lange drücken → „Cherry-Pick“. Der Commit wird auf deinen aktuellen Branch übertragen."
+            "Im Verlauf einen Commit lange drücken → „Cherry-Pick“."
         case .revert:
-            "Sicherer als Reset, weil der Verlauf erhalten bleibt. Gut geeignet für bereits hochgeladene Commits."
+            "Sicherer als Reset, weil der Verlauf erhalten bleibt. Richtig für alles, was schon hochgeladen ist."
         case .reset:
-            "„Soft“ und „Mixed“ behalten deine Änderungen, „Hard“ verwirft sie. Im Zweifel lieber Revert verwenden."
+            "„Soft“ und „Mixed“ behalten deine Änderungen, „Hard“ verwirft sie. Im Zweifel lieber Revert."
         case .blame:
-            "In einer Datei oben rechts auf „…“ → „Blame“. Tippe auf eine Zeile, um unten den zugehörigen Commit zu sehen."
+            "Datei öffnen → „…“ → „Blame“. Ein Tipp auf eine Zeile zeigt den Commit dazu."
         case .token:
-            "Einstellungen → Konten → Dienst wählen → „Im Browser anmelden“ und dort „Autorisieren“ tippen – fertig. Alternativ geht es mit einem Zugangsschlüssel: Kodri öffnet die passende Seite beim Anbieter, du fügst den Schlüssel ein. Alles wird sicher in der Keychain gespeichert, und dein Name für Commits wird automatisch übernommen."
+            "Bei „Zugangsschlüssel“ öffnet Kodri die passende Seite beim Anbieter. Du fügst den Schlüssel nur noch ein. Er liegt sicher im Schlüsselbund. Bitbucket braucht ein „API token with scopes“."
         case .ssh:
-            "Einstellungen → Konten → SSH-Schlüssel → „Neuen Schlüssel erzeugen“. Dann „Öffentlichen Schlüssel kopieren“ und beim Anbieter unter „SSH Keys“ einfügen. Vorhandene Schlüssel kannst du importieren – auch mit Passphrase."
+            "Nur nötig für Adressen wie git@github.com:name/projekt.git. Schlüssel erzeugen, den öffentlichen Teil kopieren und beim Anbieter unter „SSH Keys“ einfügen. Importieren geht auch: Ed25519, ECDSA und RSA, mit oder ohne Passphrase."
         case .submodule:
-            "Kodri lädt Submodule beim Klonen automatisch mit. Unter „Remotes & Submodule“ kannst du sie aktualisieren und einzeln öffnen."
+            "Kodri lädt Submodule beim Klonen mit. Aktualisieren kannst du sie unter „Remotes & Submodule“."
         case .lfs:
-            "Unter „Remotes & Submodule“ legst du fest, welche Dateitypen (z. B. *.psd) per LFS verwaltet werden. Der Rest passiert automatisch."
+            "Unter „Remotes & Submodule“ legst du fest, welche Dateitypen so gespeichert werden, z. B. *.psd. Laden und Hochladen passiert dann automatisch."
         case .forcePush:
-            "Achtung: Wer schon mit den alten Commits arbeitet, bekommt Probleme. Nutze Force-Push nur auf eigenen Branches."
+            "Wer schon mit den alten Commits arbeitet, bekommt Probleme. Nutze Force-Push nur auf eigenen Branches."
         case .pullRequest:
-            "Im Repository unten „Team“ wählen. Dort siehst du alle Pull Requests (bei GitLab „Merge Requests“), kannst Änderungen ansehen, kommentieren, genehmigen und mergen. Mit „✨“ fasst die KI einen Pull Request zusammen. Funktioniert mit GitHub, GitLab, Codeberg, Forgejo und Gitea – auch mit eigenen Servern."
+            "Unter „Team“ kannst du ihn ansehen, kommentieren, genehmigen und mergen. GitLab nennt ihn Merge Request."
         case .issue:
-            "Unter „Team“ → „Issues“ liest, kommentierst, schließt und erstellst du Issues. Zum Schreiben brauchst du ein verbundenes Konto (Einstellungen → Konten)."
+            "Unter „Team“ → „Issues“ liest, schreibst und schließt du sie. Bitbucket bietet keine Issues mehr an."
         case .ci:
-            "Unter „Team“ → „CI“ siehst du den Status des letzten Commits. „Live verfolgen“ zeigt den Fortschritt auf dem Sperrbildschirm und in der Dynamic Island und meldet sich, wenn alles fertig ist. Ist etwas fehlgeschlagen, erklärt die KI mögliche Ursachen."
+            "Unter „Team“ → „CI“ siehst du alle Prüfungen, startest Builds und lädst ihre Dateien. „Live verfolgen“ zeigt den Fortschritt auf dem Sperrbildschirm."
         case .reflog:
-            "Im Verlauf oben links auf die Uhr tippen. „Letzte Aktion rückgängig“ hilft nach einem missglückten Merge, Rebase oder Reset. Nicht committete Änderungen werden vorher automatisch als Stash gesichert – es geht nichts verloren."
+            "Hilft nach einem missglückten Merge, Rebase oder Reset: „…“ → „Rückgängig-Verlauf“. Offene Änderungen werden vorher als Stash gesichert."
         case .graph:
-            "Im Verlauf oben links auf „Graph“ tippen. Ziehe einen Branch auf einen anderen, um zu mergen oder zu rebasen. Ziehe einen Commit auf den obersten Eintrag, um ihn per Cherry-Pick zu übernehmen."
+            "Im Verlauf oben auf „Graph“ tippen. Einen Branch auf einen anderen ziehen startet Merge oder Rebase, einen Commit auf den obersten Eintrag ziehen den Cherry-Pick."
         case .timeTravel:
-            "Eine Datei öffnen → „…“ → „Zeitreise“. Neue Zeilen sind grün markiert. Mit ▶︎ läuft die Geschichte der Datei wie ein Film ab. Jede Version lässt sich wiederherstellen."
+            "Datei öffnen → „…“ → „Zeitreise“. Jede Version lässt sich wiederherstellen."
         case .signing:
-            "Einstellungen → Sicherheit → „Commits signieren“. Den Schlüssel beim Anbieter zusätzlich als Signaturschlüssel hinterlegen – dann steht bei deinen Commits „Verified“. Mit einem Secure-Enclave-Schlüssel verlässt der geheime Teil nie den Sicherheitschip deines Geräts."
+            "Trage den öffentlichen SSH-Schlüssel beim Anbieter zusätzlich als Signaturschlüssel ein, dann steht bei deinen Commits „Verified“."
         case .secrets:
-            "Vor jedem Commit und Push sucht Kodri nach typischen Zugangsschlüsseln (GitHub, GitLab, AWS, Slack, Stripe, Google …), privaten Schlüsseln und Passwörtern. Lässt sich unter Einstellungen → Sicherheit abschalten."
+            "Kodri sucht vor jedem Commit und Push nach Zugangsschlüsseln, privaten Schlüsseln und Passwörtern. Das ist von Anfang an eingeschaltet."
         case .ai:
-            "Die KI läuft vollständig auf deinem Gerät – deine Daten verlassen es nicht. Du brauchst ein Gerät mit Apple Intelligence. Vorschläge immer kurz prüfen, bevor du sie übernimmst."
+            "Deine Daten verlassen das Gerät nicht. Du brauchst ein Gerät mit Apple Intelligence. Vorschläge immer kurz prüfen."
         case .offlineSync:
-            "Im Repository „…“ → „Offline teilen“. Als Datei geht es per AirDrop, Nachrichten oder USB-Stick. „An Gerät in der Nähe“ sendet direkt – das andere Gerät tippt dazu unter Repositories auf „+“ → „Aus der Nähe empfangen“. Gibt es das Repository dort schon, erscheinen die empfangenen Branches als eigener Remote und können gemergt werden."
+            "„…“ → Projekt → „Offline teilen“. Gibt es das Projekt auf dem anderen Gerät schon, führt Kodri beide Stände zusammen."
         case .backgroundFetch:
-            "Einstellungen → Git → „Im Hintergrund nach Neuem suchen“. Wann genau das passiert, entscheidet iOS – meist mehrmals am Tag. Ein Tipp auf die Mitteilung öffnet das Repository."
+            "Über Reviews, Kommentare, Builds, Issues und neue Commits. Wann Kodri nachsehen darf, entscheidet iOS, eine Meldung kann also später kommen. Auf der Apple Watch erscheint sie von selbst."
         case .preview:
-            "Eine HTML- oder Markdown-Datei öffnen → „…“ → „Live-Vorschau“, oder im Repository „…“ → „Website-Vorschau“. Kodri startet dafür einen kleinen Webserver nur auf deinem Gerät. Mermaid-Diagramme in Markdown werden gezeichnet (dafür ist Internet nötig)."
+            "HTML- oder Markdown-Datei öffnen → „…“ → „Live-Vorschau“. Sie aktualisiert sich beim Speichern."
+        case .syncTarget:
+            "Der Sync-Knopf oben rechts nutzt das Haupt-Ziel. Weitere Ziele sichert Kodri bei jedem Push mit, zum Beispiel ein Ordner auf dem NAS, in iCloud Drive oder auf einem USB-Stick."
+        case .snapshot:
+            "Vor jedem riskanten Schritt und beim Verlassen der App. Die letzten 40 bleiben erhalten, nur auf diesem Gerät. Zu finden unter „…“ → „Sicherungen“."
+        case .integration:
+            "Widgets gibt es für Projekte, Aktivität und Pull Requests. Kurzbefehle können fetchen, pullen, pushen, committen und Dateien lesen oder schreiben. In der Dateien-App ist Kodri ein eigener Speicherort."
         }
+    }
+
+    /// Wörter, die in Texten auf dieses Thema verlinken (Deutsch und Englisch).
+    var linkWords: [String] {
+        switch self {
+        case .repository: ["Repository", "Repositorys", "repository"]
+        case .commit: ["Commit", "Commits", "committen", "commit", "commits"]
+        case .stage: ["stagen", "stage"]
+        case .branch: ["Branch", "Branches", "branch", "branches"]
+        case .remote: []
+        case .push: ["Push", "push"]
+        case .pull: ["Pull", "pull"]
+        case .fetch: ["Fetch", "fetch"]
+        case .merge: ["Merge", "mergen", "merge"]
+        case .conflict: ["Konflikt", "Konflikte", "conflict", "conflicts"]
+        case .stash: ["Stash", "stash"]
+        case .tag: ["Tags", "tags"]
+        case .rebase: ["Rebase", "rebase"]
+        case .cherryPick: ["Cherry-Pick", "cherry-pick"]
+        case .revert: ["Revert", "revert"]
+        case .reset: ["Reset", "reset"]
+        case .token: ["Zugangsschlüssel", "access token"]
+        case .ssh: ["SSH-Schlüssel", "SSH key", "SSH keys"]
+        case .submodule: ["Submodule", "submodules"]
+        case .forcePush: ["Force-Push", "force push"]
+        case .pullRequest: ["Pull Request", "Pull Requests", "pull request", "pull requests"]
+        case .issue: ["Issues", "issues"]
+        case .syncTarget: ["Sync-Ziel", "sync target"]
+        case .interactiveRebase, .blame, .lfs, .ci, .reflog, .graph, .timeTravel, .signing, .secrets, .ai, .offlineSync, .backgroundFetch,
+             .preview, .snapshot, .integration: []
+        }
+    }
+
+    /// Alltagswörter, unter denen man das Thema sucht.
+    var searchWords: String {
+        switch self {
+        case .repository: "projekt ordner project folder klonen clone"
+        case .commit: "speichern save sichern version"
+        case .stage: "auswählen vormerken select add"
+        case .branch: "zweig abzweigung wechseln switch"
+        case .remote: "server origin"
+        case .push: "hochladen upload senden send"
+        case .pull: "herunterladen holen download aktualisieren update"
+        case .fetch: "nachsehen prüfen check neu"
+        case .merge: "zusammenführen verbinden combine"
+        case .conflict: "problem streit fehler error"
+        case .stash: "beiseite parken park"
+        case .tag, .syncTarget: "version release backup sicherung nas icloud synchronisieren sync"
+        case .rebase, .interactiveRebase: "aufräumen umsortieren squash zusammenfassen reorder clean"
+        case .cherryPick: "übernehmen einzeln copy"
+        case .revert, .reset, .reflog, .snapshot: "rückgängig undo zurück wiederherstellen restore gelöscht verloren lost fehler"
+        case .blame: "wer autor who author zeile line"
+        case .token: "anmelden login passwort password konto account schlüssel key oauth github gitlab bitbucket codeberg enterprise"
+        case .ssh: "schlüssel key anmelden login"
+        case .submodule, .lfs: "bibliothek library groß large video"
+        case .forcePush: "überschreiben overwrite"
+        case .pullRequest: "review prüfen merge request pr mr genehmigen approve"
+        case .issue: "fehler bug aufgabe task"
+        case .ci: "build test pipeline workflow actions download datei"
+        case .graph: "linien baum tree lines"
+        case .timeTravel: "alte version verlauf history old"
+        case .signing: "verified unterschrift signature face id"
+        case .secrets: "passwort password token leak"
+        case .ai: "ki intelligence vorschlag suggest"
+        case .offlineSync: "airdrop teilen share nähe nearby"
+        case .backgroundFetch: "benachrichtigung notification push meldung watch"
+        case .preview: "html markdown web"
+        case .integration: "widget siri shortcut dateien files kontrollzentrum control"
+        }
+    }
+
+    /// Stelle in der App, um die es geht.
+    var target: HelpTarget? {
+        switch self {
+        case .repository: .clone
+        case .commit, .stage, .stash, .conflict: .project(.changes)
+        case .branch, .merge, .tag, .rebase: .project(.branches)
+        case .interactiveRebase, .cherryPick, .revert, .reset, .graph, .reflog: .project(.history)
+        case .blame, .timeTravel, .preview: .project(.files)
+        case .pullRequest, .issue, .ci: .project(.team)
+        case .token: .accounts
+        case .ssh: .sshKeys
+        case .signing, .secrets: .security
+        case .backgroundFetch: .notifications
+        case .remote, .syncTarget: .syncTargets
+        case .offlineSync: .share
+        case .push, .pull, .fetch, .submodule, .lfs, .forcePush, .ai, .snapshot, .integration: nil
+        }
+    }
+
+    var related: [HelpTopic] {
+        switch self {
+        case .repository: [.commit, .branch, .syncTarget]
+        case .commit: [.stage, .push, .revert]
+        case .stage: [.commit, .stash]
+        case .branch: [.merge, .rebase, .pullRequest]
+        case .remote: [.syncTarget, .push, .pull]
+        case .push: [.pull, .commit, .forcePush]
+        case .pull: [.fetch, .push, .conflict]
+        case .fetch: [.pull, .backgroundFetch]
+        case .merge: [.conflict, .rebase, .branch]
+        case .conflict: [.merge, .rebase, .reflog]
+        case .stash: [.stage, .snapshot]
+        case .tag: [.commit, .push]
+        case .rebase: [.merge, .interactiveRebase, .forcePush]
+        case .interactiveRebase: [.rebase, .reflog]
+        case .cherryPick: [.commit, .branch]
+        case .revert: [.reset, .reflog]
+        case .reset: [.revert, .reflog, .snapshot]
+        case .blame: [.timeTravel, .commit]
+        case .token: [.ssh, .syncTarget]
+        case .ssh: [.token, .signing]
+        case .submodule: [.repository, .lfs]
+        case .lfs: [.submodule]
+        case .forcePush: [.push, .rebase]
+        case .pullRequest: [.branch, .ci, .issue]
+        case .issue: [.pullRequest]
+        case .ci: [.pullRequest, .backgroundFetch]
+        case .reflog: [.snapshot, .revert]
+        case .graph: [.branch, .merge]
+        case .timeTravel: [.blame, .revert]
+        case .signing: [.ssh, .secrets]
+        case .secrets: [.signing]
+        case .ai: [.commit, .conflict]
+        case .offlineSync: [.syncTarget]
+        case .backgroundFetch: [.fetch, .integration]
+        case .preview: [.timeTravel]
+        case .syncTarget: [.remote, .push, .offlineSync]
+        case .snapshot: [.reflog, .stash]
+        case .integration: [.backgroundFetch, .fetch]
+        }
+    }
+}
+
+/// Stelle in der App, zu der die Hilfe springt.
+enum HelpTarget: Hashable {
+    case clone, newProject, accounts, sshKeys, security, notifications, receive
+    case project(RepositorySection)
+    /// Öffnet im gewählten Projekt gleich das passende Blatt.
+    case commit, syncTargets, share
+
+    /// Bereich im Projekt; `nil`: Es braucht kein Projekt.
+    var section: RepositorySection? {
+        switch self {
+        case .project(let section): section
+        case .commit: .changes
+        case .syncTargets, .share: .files
+        case .clone, .newProject, .accounts, .sshKeys, .security, .notifications, .receive: nil
+        }
+    }
+}
+
+/// Was Kodri selbst feststellen kann. Solche Schritte haken sich von allein ab.
+enum HelpCheck {
+    case account, project, identity, sshKey, signing, confirmPush, scanner
+}
+
+struct HelpStep {
+    let text: String
+    var target: HelpTarget?
+    var check: HelpCheck?
+
+    init(_ text: String, _ target: HelpTarget? = nil, check: HelpCheck? = nil) {
+        self.text = text
+        self.target = target
+        self.check = check
     }
 }
 
@@ -212,69 +394,79 @@ struct HelpGuide: Identifiable {
     let id: String
     let title: String
     let symbol: String
-    let steps: [String]
+    var searchWords = ""
+    let steps: [HelpStep]
+    var related: [String] = []
 
-    static let all: [HelpGuide] = [
-        HelpGuide(id: "clone", title: "Ein Projekt vom Server holen", symbol: "arrow.down.circle", steps: [
-            "Tippe in „Repositories“ oben rechts auf „+“ → „Repository klonen“.",
-            "Füge die Adresse des Projekts ein (z. B. von GitHub über den grünen „Code“-Knopf kopiert).",
-            "Bei privaten Projekten: einmal anmelden (OAuth, Token oder SSH-Schlüssel).",
-            "Auf „Klonen“ tippen – der Fortschritt erscheint auch auf dem Sperrbildschirm.",
-        ]),
-        HelpGuide(id: "save", title: "Änderungen speichern und hochladen", symbol: "arrow.up.circle", steps: [
-            "Dateien im Bereich „Dateien“ bearbeiten – Kodri speichert automatisch.",
-            "Zu „Änderungen“ wechseln und unten auf „Commit“ tippen.",
-            "Kurz beschreiben, was du geändert hast. „Alle Änderungen stagen“ einschalten.",
-            "„Danach pushen“ einschalten und auf „Commit“ tippen – fertig.",
-        ]),
-        HelpGuide(id: "account", title: "Mit GitHub, GitLab oder Codeberg verbinden", symbol: "person.badge.key", steps: [
-            "Einstellungen → Konten öffnen und den Dienst antippen (GitHub, GitLab, Codeberg oder eigener Server).",
-            "„Im Browser anmelden“ tippen und beim Anbieter „Autorisieren“ bestätigen. Name und E-Mail für Commits werden automatisch übernommen.",
-            "Kein Browser-Login möglich (z. B. eigener Server)? Dann „Mit Zugangsschlüssel“ – Kodri öffnet die richtige Seite.",
-            "Nur für Adressen wie git@…: Einstellungen → Konten → SSH-Schlüssel.",
-        ]),
-        HelpGuide(id: "branch", title: "Etwas Neues ausprobieren (Branch)", symbol: "arrow.triangle.branch", steps: [
-            "Zu „Branches“ wechseln und oben links auf „+“ tippen.",
-            "Einen Namen eingeben, z. B. „neue-startseite“, und „Anlegen & auschecken“ wählen.",
-            "Arbeiten und committen wie gewohnt.",
-            "Fertig? Zurück zu „main“ wechseln, den neuen Branch lange drücken → „Mergen“.",
-        ]),
-        HelpGuide(id: "conflict", title: "Einen Konflikt lösen", symbol: "exclamationmark.triangle", steps: [
-            "Unter „Änderungen“ erscheint der Abschnitt „Konflikte“. Tippe auf eine Datei.",
-            "Für jede markierte Stelle „Unsere“, „Ihre“ oder „Beide“ wählen.",
-            "„Speichern & als gelöst markieren“ tippen.",
-            "Wenn alle Konflikte gelöst sind: committen – oder beim Rebase „Weiter“ tippen.",
-        ]),
-        HelpGuide(id: "cleanup", title: "Verlauf aufräumen", symbol: "list.bullet.indent", steps: [
-            "Im „Verlauf“ den ältesten Commit lange drücken, den du ändern willst.",
-            "„Ab hier bearbeiten“ wählen.",
-            "Pro Commit festlegen, was passieren soll, und bei Bedarf die Reihenfolge ziehen.",
-            "„Ausführen“ tippen. Hat sich etwas falsch angefühlt? „Rebase rückgängig“ im Verlauf stellt alles wieder her.",
-        ]),
-        HelpGuide(id: "undo", title: "Einen Fehler rückgängig machen", symbol: "arrow.uturn.backward", steps: [
-            "Noch nicht committet? Unter „Änderungen“ die Datei nach links wischen → „Verwerfen“.",
-            "Schon committet? Im Verlauf den Commit lange drücken → „Revert“ und dann committen.",
-            "Eine alte Version einer Datei? Datei öffnen → „…“ → „Zeitreise“ → Version wiederherstellen.",
-            "Irgendetwas ist schiefgegangen? Verlauf → Uhr-Symbol → „Letzte Aktion rückgängig“.",
-        ]),
-        HelpGuide(id: "pullrequest", title: "Einen Pull Request erstellen und mergen", symbol: "arrow.triangle.pull", steps: [
-            "Einen Branch anlegen, Änderungen committen.",
-            "Im Repository unten „Team“ wählen → „Neuer Pull Request“.",
-            "Zielbranch wählen, Titel eingeben – oder mit „✨ Text vorschlagen lassen“ von der KI schreiben lassen.",
-            "„Erstellen“ tippen. Kodri pusht den Branch vorher automatisch.",
-            "Wenn alle Prüfungen grün sind: Pull Request öffnen → „Mergen“.",
-        ]),
-        HelpGuide(id: "share", title: "Ohne Internet weitergeben", symbol: "airplayaudio", steps: [
-            "Auf dem Empfänger-Gerät: Repositories → „+“ → „Aus der Nähe empfangen“.",
-            "Auf deinem Gerät: Repository öffnen → „…“ → „Offline teilen“.",
-            "Das andere Gerät in der Liste antippen. Dort „Annehmen“ tippen.",
-            "Alternativ „Als Datei verpacken“ und per AirDrop senden.",
-        ]),
-        HelpGuide(id: "secure", title: "Maximale Sicherheit einrichten", symbol: "lock.shield", steps: [
-            "Einstellungen → Konten → SSH-Schlüssel → „Secure Enclave (Face ID)“ erzeugen und beim Anbieter eintragen.",
-            "Einstellungen → Sicherheit → „Commits signieren“ einschalten und denselben Schlüssel als Signaturschlüssel hinterlegen.",
-            "„Push mit Face ID bestätigen“ einschalten.",
-            "Der Geheimnis-Scanner ist bereits aktiv und warnt vor versehentlich eingecheckten Passwörtern.",
-        ]),
-    ]
+    static func guide(_ id: String) -> HelpGuide? { all.first { $0.id == id } }
+
+    /// Neu berechnet, damit die Texte immer zur eingestellten Sprache passen.
+    static var all: [HelpGuide] { [
+        HelpGuide(id: "clone", title: "Ein Projekt vom Server holen", symbol: "arrow.down.circle", searchWords: "klonen clone download laden", steps: [
+            HelpStep("Für private Projekte einmal dein Konto verbinden.", .accounts, check: .account),
+            HelpStep("Die Adresse des Projekts einfügen. Bei GitHub steht sie hinter dem grünen Knopf „Code“.", .clone),
+            HelpStep("„Klonen“ tippen. Danach liegt das Projekt auf deinem Gerät.", check: .project),
+        ], related: ["save", "account"]),
+        HelpGuide(id: "save", title: "Änderungen speichern und hochladen", symbol: "arrow.up.circle", searchWords: "commit push upload save", steps: [
+            HelpStep("Dateien bearbeiten. Kodri speichert von selbst.", .project(.files)),
+            HelpStep("Unter „Änderungen“ ansehen, was sich geändert hat.", .project(.changes)),
+            HelpStep("Einen Commit anlegen und kurz beschreiben, was neu ist.", .commit),
+            HelpStep("„Danach pushen“ einschalten, dann landet alles gleich auf dem Server."),
+        ], related: ["undo", "branch"]),
+        HelpGuide(id: "account", title: "Ein Konto verbinden", symbol: "person.badge.key",
+                  searchWords: "github gitlab bitbucket codeberg enterprise gitea forgejo anmelden login token", steps: [
+            HelpStep("Den Anbieter antippen.", .accounts),
+            HelpStep("Im Browser anmelden oder einen Zugangsschlüssel erstellen und einfügen.", .accounts, check: .account),
+            HelpStep("Name und E-Mail für deine Commits prüfen. Kodri füllt sie automatisch aus.", .accounts, check: .identity),
+        ], related: ["clone", "secure"]),
+        HelpGuide(id: "branch", title: "Etwas Neues ausprobieren", symbol: "arrow.triangle.branch", searchWords: "branch zweig experiment try", steps: [
+            HelpStep("Unter „Branches“ mit „+“ einen Branch anlegen, z. B. „neue-startseite“.", .project(.branches)),
+            HelpStep("Arbeiten und committen wie gewohnt.", .commit),
+            HelpStep("Fertig? Zurück zu „main“ wechseln, den neuen Branch lange drücken und mergen.", .project(.branches)),
+        ], related: ["pullrequest", "conflict"]),
+        HelpGuide(id: "conflict", title: "Einen Konflikt lösen", symbol: "exclamationmark.triangle", searchWords: "merge fehler problem", steps: [
+            HelpStep("Unter „Änderungen“ auf „Konflikt lösen“ tippen.", .project(.changes)),
+            HelpStep("Für jede Stelle eine Fassung wählen oder beide."),
+            HelpStep("Die Dateien als gelöst markieren."),
+            HelpStep("Einen Commit anlegen. Bei einem Rebase stattdessen „Fortsetzen“ oder „Weiter“ tippen.", .project(.changes)),
+        ], related: ["undo", "cleanup"]),
+        HelpGuide(id: "undo", title: "Einen Fehler rückgängig machen", symbol: "arrow.uturn.backward", searchWords: "undo zurück restore wiederherstellen verloren", steps: [
+            HelpStep("Noch kein Commit? Unter „Änderungen“ die Datei nach links wischen → „Verwerfen“.", .project(.changes)),
+            HelpStep("Schon ein Commit? Im Verlauf lange drücken → „Revert“.", .project(.history)),
+            HelpStep("Eine alte Version einer Datei? Datei öffnen → „…“ → „Zeitreise“.", .project(.files)),
+            HelpStep("Alles durcheinander? Im Projekt „…“ → „Rückgängig-Verlauf“ oder „Sicherungen“.", .project(.history)),
+        ], related: ["conflict", "cleanup"]),
+        HelpGuide(id: "cleanup", title: "Den Verlauf aufräumen", symbol: "list.bullet.indent", searchWords: "rebase squash zusammenfassen umsortieren", steps: [
+            HelpStep("Im Verlauf den ältesten Commit lange drücken, den du ändern willst → „Ab hier bearbeiten“.", .project(.history)),
+            HelpStep("Links antippen, was mit jedem Commit passieren soll. Die Reihenfolge änderst du durch Ziehen."),
+            HelpStep("„Ausführen“ tippen. Gefällt es dir nicht, stellt „Rebase rückgängig“ im Verlauf alles wieder her."),
+        ], related: ["undo", "conflict"]),
+        HelpGuide(id: "pullrequest", title: "Einen Pull Request erstellen", symbol: "arrow.triangle.pull", searchWords: "merge request review team", steps: [
+            HelpStep("Ein Konto verbinden.", .accounts, check: .account),
+            HelpStep("Einen Branch anlegen und dort committen.", .project(.branches)),
+            HelpStep("Unter „Team“ einen neuen Pull Request erstellen. Den Branch lädt Kodri vorher hoch.", .project(.team)),
+            HelpStep("Sind alle Prüfungen grün, den Pull Request öffnen und mergen.", .project(.team)),
+        ], related: ["branch", "build"]),
+        HelpGuide(id: "build", title: "Einen Build starten und laden", symbol: "play.circle", searchWords: "ci workflow pipeline actions ipa download", steps: [
+            HelpStep("Unter „Team“ → „CI“ auf „Build starten“ tippen.", .project(.team)),
+            HelpStep("Fortschritt auf dem Sperrbildschirm verfolgen. Kodri meldet sich, wenn der Build fertig ist.", .notifications),
+            HelpStep("Mit „Dateien laden“ das Ergebnis auf dein Gerät holen.", .project(.team)),
+        ], related: ["pullrequest"]),
+        HelpGuide(id: "backup", title: "Ein Projekt zusätzlich sichern", symbol: "checkmark.shield", searchWords: "backup nas icloud sync ziel usb", steps: [
+            HelpStep("Im Projekt ein zweites Sync-Ziel hinzufügen, z. B. einen Ordner in iCloud Drive oder auf dem NAS.", .syncTargets),
+            HelpStep("„Bei jedem Push mitsichern“ eingeschaltet lassen."),
+            HelpStep("Fertig. Jeder Push landet ab jetzt auch dort."),
+        ], related: ["share", "save"]),
+        HelpGuide(id: "share", title: "Ohne Internet weitergeben", symbol: "airplayaudio", searchWords: "airdrop offline nearby teilen", steps: [
+            HelpStep("Auf dem anderen Gerät: Projekte → „+“ → „Aus der Nähe empfangen“.", .receive),
+            HelpStep("Hier das Projekt offline teilen und das andere Gerät antippen.", .share),
+            HelpStep("Dort „Annehmen“ tippen."),
+        ], related: ["backup"]),
+        HelpGuide(id: "secure", title: "Sicherheit einrichten", symbol: "lock.shield", searchWords: "face id signieren schlüssel secure enclave", steps: [
+            HelpStep("Einen SSH-Schlüssel im Sicherheitschip erzeugen und beim Anbieter eintragen.", .sshKeys, check: .sshKey),
+            HelpStep("Commits signieren.", .security, check: .signing),
+            HelpStep("Push mit Face ID bestätigen.", .security, check: .confirmPush),
+            HelpStep("Vor Commit und Push nach Passwörtern suchen.", .security, check: .scanner),
+        ], related: ["account"]),
+    ] }
 }
