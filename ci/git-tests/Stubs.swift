@@ -12,7 +12,7 @@ enum SSHTransport {
     static func register() {}
 }
 
-enum OAuthKind: String, Codable { case github, gitlab, gitea }
+enum OAuthKind: String, Codable { case github, gitlab, bitbucket, gitea }
 
 struct HostAccount {
     var host: String

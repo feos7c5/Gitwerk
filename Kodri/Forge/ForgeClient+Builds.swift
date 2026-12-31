@@ -22,9 +22,9 @@ struct BuildFile: Identifiable, Hashable, Sendable {
 extension ForgeClient {
     private var base: String { repo.kind == .gitlab ? gitlabProject : "repos/\(repo.fullName)" }
 
-    /// Workflows mit Startknopf. GitLab hat genau eine Pipeline, dort ist die Liste leer.
+    /// Workflows mit Startknopf. GitLab und Bitbucket haben genau eine Pipeline, dort ist die Liste leer.
     func startableWorkflows() async throws -> [WorkflowFile] {
-        guard repo.kind != .gitlab else { return [] }
+        guard !repo.kind.hasSinglePipeline else { return [] }
         let folders = repo.kind == .github ? [".github/workflows"] : [".forgejo/workflows", ".gitea/workflows", ".github/workflows"]
         for folder in folders {
             guard let files = try? await list("\(base)/contents/\(folder)") else { continue }
@@ -41,12 +41,15 @@ extension ForgeClient {
     }
 
     func branchNames() async throws -> [String] {
+        if repo.kind == .bitbucket { return try await bitbucketList("\(bitbucketRepo)/refs/branches?pagelen=100").map { $0.string("name") } }
         let path = repo.kind == .gitlab ? "\(base)/repository/branches?per_page=100" : "\(base)/branches?per_page=100&limit=50"
         return try await list(path).map { $0.string("name") }
     }
 
     func startBuild(_ workflow: WorkflowFile?, branch: String, inputs: [String: String]) async throws {
-        if repo.kind == .gitlab {
+        if repo.kind == .bitbucket {
+            try await bitbucketStart(["type": "pipeline_ref_target", "ref_type": "branch", "ref_name": branch])
+        } else if repo.kind == .gitlab {
             try await send("\(base)/pipeline", method: "POST", json: ["ref": branch])
         } else if let workflow {
             var json: [String: Any] = ["ref": branch]
@@ -59,6 +62,7 @@ extension ForgeClient {
 
     /// Neueste Dateien zuerst: Releases, danach Ergebnisse einzelner Builds.
     func buildFiles() async throws -> [BuildFile] {
+        if repo.kind == .bitbucket { return try await bitbucketFiles() }
         var files: [BuildFile] = []
         for release in try await list("\(base)/releases?per_page=5&limit=5") {
             let title = release.optionalString("name").flatMap { $0.isEmpty ? nil : $0 } ?? release.string("tag_name")

@@ -9,6 +9,7 @@ extension ForgeClient {
         switch account.oauthKind {
         case .github: kind = .github
         case .gitlab: kind = .gitlab
+        case .bitbucket: kind = .bitbucket
         case .gitea: kind = .gitea
         case nil:
             guard let detected = ForgeRepo.detectKind(host: host) else { return nil }
@@ -24,8 +25,6 @@ extension ForgeClient {
         var result: [Int: Int] = [:]
         switch repo.kind {
         case .github:
-            // Auf eigenen GitHub-Servern liegt GraphQL woanders; dort zählen die Commits auf dem Gerät.
-            guard repo.host == "github.com" else { throw GitError("Nicht unterstützt.") }
             let query = "query { viewer { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }"
             let answer = try await sendObject("graphql", method: "POST", json: ["query": query])
             let weeks = answer.object("data").object("viewer").object("contributionsCollection").object("contributionCalendar").array("weeks")
@@ -37,6 +36,9 @@ extension ForgeClient {
                 else { continue }
                 result[WidgetSnapshot.day(date), default: 0] += entry.int("contributionCount")
             }
+        case .bitbucket:
+            // Bitbucket nennt keine Beiträge; gezählt werden die Commits auf dem Gerät.
+            throw GitError("Nicht unterstützt.")
         case .gitea:
             let name = try await currentUser()
             for entry in try await list("users/\(name)/heatmap") {

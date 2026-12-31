@@ -24,6 +24,8 @@ final class CredentialStore {
     nonisolated static let keychainService = "de.kodri.tokens"
 
     private(set) var accounts: [HostAccount] = []
+    /// Konten, deren Anmeldung der Server nicht mehr annimmt.
+    private(set) var rejected: Set<UUID> = []
 
     init() {
         SettingsVault.restoreIfNeeded()
@@ -51,6 +53,7 @@ final class CredentialStore {
         } else {
             accounts.append(normalized)
         }
+        rejected.remove(normalized.id)
         if let token, !token.isEmpty {
             Self.writeToken(token, for: normalized.id)
         }
@@ -63,6 +66,27 @@ final class CredentialStore {
         OAuthService.deleteToken(for: account.id)
         persist()
     }
+
+    /// Fragt bei jedem Server nach, ob die Anmeldung noch gilt. Ohne Netz bleibt alles, wie es war.
+    func check() async {
+        for account in accounts {
+            let isRejected = await Task.detached { () -> Bool? in
+                guard let client = ForgeClient(account: account) else { return nil }
+                do {
+                    _ = try await client.currentUser()
+                    return false
+                } catch let error as ForgeError {
+                    return error.status == 401 ? true : nil
+                } catch {
+                    return nil
+                }
+            }.value
+            guard let isRejected else { continue }
+            if isRejected { rejected.insert(account.id) } else { rejected.remove(account.id) }
+        }
+    }
+
+    func needsLogin(_ account: HostAccount) -> Bool { !hasToken(account) || rejected.contains(account.id) }
 
     func hasToken(_ account: HostAccount) -> Bool {
         if account.isOAuth { return OAuthService.loadToken(for: account.id) != nil }
@@ -111,7 +135,9 @@ final class CredentialStore {
                                  secret: token.accessToken)
         }
         guard let token = readToken(for: account.id) else { return nil }
-        return GitCredential(username: account.username, secret: token)
+        // Für API-Tokens verlangt Bitbucket bei Git diesen festen Namen.
+        let username = host == "bitbucket.org" ? "x-bitbucket-api-token-auth" : account.username
+        return GitCredential(username: username, secret: token)
     }
 
     /// Account, über den ein Projekt läuft: der Benutzer aus der Adresse, sonst der erste für diesen Server.

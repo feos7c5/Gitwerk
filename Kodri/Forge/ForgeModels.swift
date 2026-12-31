@@ -2,7 +2,7 @@ import Foundation
 
 /// Art des Hosting-Dienstes.
 enum ForgeKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case github, gitlab, gitea
+    case github, gitlab, bitbucket, gitea
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum ForgeKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .github: "GitHub"
         case .gitlab: "GitLab"
+        case .bitbucket: "Bitbucket"
         case .gitea: "Codeberg / Forgejo / Gitea"
         }
     }
@@ -18,6 +19,14 @@ enum ForgeKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var pullRequestName: String { self == .gitlab ? "Merge Request" : "Pull Request" }
     var pullRequestShort: String { self == .gitlab ? "MR" : "PR" }
     var numberPrefix: String { self == .gitlab ? "!" : "#" }
+
+    /// Bitbucket hat seine Issues 2026 abgeschafft.
+    var hasIssues: Bool { self != .bitbucket }
+    var hasReleases: Bool { self != .bitbucket }
+    /// Eine Pipeline je Projekt statt einzeln startbarer Workflows.
+    var hasSinglePipeline: Bool { self == .gitlab || self == .bitbucket }
+    /// Geschlossene Pull Requests lassen sich wieder öffnen.
+    var canReopen: Bool { self != .bitbucket }
 }
 
 /// Ein Repository auf einem Hosting-Dienst.
@@ -33,9 +42,13 @@ struct ForgeRepo: Hashable, Sendable {
     var apiBase: URL {
         switch kind {
         case .github:
-            host == "github.com" ? URL(string: "https://api.github.com")! : URL(string: "https://\(host)/api/v3")!
+            // Enterprise Cloud mit eigener Adresse (firma.ghe.com) hat wie github.com einen eigenen API-Server.
+            host == "github.com" || host.hasSuffix(".ghe.com")
+                ? URL(string: "https://api.\(host)")! : URL(string: "https://\(host)/api/v3")!
         case .gitlab:
             URL(string: "https://\(host)/api/v4")!
+        case .bitbucket:
+            URL(string: "https://api.bitbucket.org/2.0")!
         case .gitea:
             URL(string: "https://\(host)/api/v1")!
         }
@@ -75,7 +88,8 @@ struct ForgeRepo: Hashable, Sendable {
         if let saved = UserDefaults.standard.string(forKey: "forgeKind." + host), let kind = ForgeKind(rawValue: saved) {
             return kind
         }
-        if host == "github.com" || host.contains("github") { return .github }
+        if host == "github.com" || host.contains("github") || host.hasSuffix(".ghe.com") { return .github }
+        if host == "bitbucket.org" { return .bitbucket }
         if host.contains("gitlab") || host == "framagit.org" || host == "salsa.debian.org" { return .gitlab }
         if host.contains("codeberg") || host.contains("gitea") || host.contains("forgejo") || host == "git.disroot.org" {
             return .gitea
@@ -85,6 +99,7 @@ struct ForgeRepo: Hashable, Sendable {
             switch oauth {
             case .github: return .github
             case .gitlab: return .gitlab
+            case .bitbucket: return .bitbucket
             case .gitea: return .gitea
             }
         }

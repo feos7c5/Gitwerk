@@ -4,3 +4,5 @@ Services/ReleaseNotes.swift
 Forge/Suggestion.swift
 Forge/WorkflowFile.swift
 Services/FeedEvents.swift
+Forge/JSONObject.swift
+Forge/Bitbucket.swift

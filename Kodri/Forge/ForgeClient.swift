@@ -1,6 +1,6 @@
 import Foundation
 
-/// Zugriff auf Pull Requests, Issues und CI von GitHub, GitLab und Gitea/Forgejo (Codeberg).
+/// Zugriff auf Pull Requests, Issues und CI von GitHub, GitLab, Bitbucket und Gitea/Forgejo (Codeberg).
 struct ForgeClient: Sendable {
     let repo: ForgeRepo
     let token: String?
@@ -21,6 +21,8 @@ struct ForgeClient: Sendable {
 
     func pullRequests(state: ForgeStateFilter) async throws -> [ForgePullRequest] {
         switch repo.kind {
+        case .bitbucket:
+            return try await bitbucketPulls(state: state)
         case .github:
             let value = state == .all ? "all" : state.rawValue
             return try await list(allPages: state == .open, "repos/\(repo.fullName)/pulls?state=\(value)&per_page=50&sort=updated&direction=desc")
@@ -48,6 +50,8 @@ struct ForgeClient: Sendable {
 
     func pullRequest(_ number: Int) async throws -> ForgePullRequest {
         switch repo.kind {
+        case .bitbucket:
+            return Bitbucket.pull(try await object("\(bitbucketPull)/\(number)"))
         case .github: return githubPull(try await object("repos/\(repo.fullName)/pulls/\(number)"))
         case .gitea: return giteaPull(try await object("repos/\(repo.fullName)/pulls/\(number)"))
         case .gitlab: return gitlabMR(try await object("\(gitlabProject)/merge_requests/\(number)"))
@@ -56,6 +60,8 @@ struct ForgeClient: Sendable {
 
     func pullRequestDiff(_ number: Int) async throws -> [FileDiff] {
         switch repo.kind {
+        case .bitbucket:
+            return UnifiedDiffParser.parse(String(decoding: try await send("\(bitbucketPull)/\(number)/diff", accept: "text/plain"), as: UTF8.self))
         case .github:
             let data = try await send("repos/\(repo.fullName)/pulls/\(number)", accept: "application/vnd.github.v3.diff")
             return UnifiedDiffParser.parse(String(decoding: data, as: UTF8.self))
@@ -82,6 +88,8 @@ struct ForgeClient: Sendable {
 
     func pullRequestComments(_ number: Int) async throws -> [ForgeComment] {
         switch repo.kind {
+        case .bitbucket:
+            return Bitbucket.conversation(try await bitbucketList("\(bitbucketPull)/\(number)/comments?pagelen=100"))
         case .github, .gitea:
             let path = repo.kind == .github
                 ? "repos/\(repo.fullName)/issues/\(number)/comments?per_page=100"
@@ -96,6 +104,8 @@ struct ForgeClient: Sendable {
 
     func comment(onPullRequest number: Int, body: String) async throws {
         switch repo.kind {
+        case .bitbucket:
+            _ = try await send("\(bitbucketPull)/\(number)/comments", method: "POST", json: ["content": ["raw": body]])
         case .github, .gitea:
             _ = try await send("repos/\(repo.fullName)/issues/\(number)/comments", method: "POST", json: ["body": body])
         case .gitlab:
@@ -105,6 +115,13 @@ struct ForgeClient: Sendable {
 
     func merge(_ number: Int, method: MergeMethod) async throws {
         switch repo.kind {
+        case .bitbucket:
+            let strategy = switch method {
+            case .merge: "merge_commit"
+            case .squash: "squash"
+            case .rebase: "rebase_fast_forward"
+            }
+            _ = try await send("\(bitbucketPull)/\(number)/merge", method: "POST", json: ["type": "pullrequest", "merge_strategy": strategy])
         case .github:
             _ = try await send("repos/\(repo.fullName)/pulls/\(number)/merge", method: "PUT",
                                json: ["merge_method": method.rawValue])
@@ -123,6 +140,9 @@ struct ForgeClient: Sendable {
 
     func setPullRequest(_ number: Int, open: Bool) async throws {
         switch repo.kind {
+        case .bitbucket:
+            guard !open else { throw GitError("Bitbucket kann abgelehnte Pull Requests nicht wieder öffnen.") }
+            _ = try await send("\(bitbucketPull)/\(number)/decline", method: "POST", json: [:])
         case .github, .gitea:
             _ = try await send("repos/\(repo.fullName)/pulls/\(number)", method: "PATCH",
                                json: ["state": open ? "open" : "closed"])
@@ -134,6 +154,11 @@ struct ForgeClient: Sendable {
 
     func createPullRequest(title: String, body: String, source: String, target: String, draft: Bool) async throws -> ForgePullRequest {
         switch repo.kind {
+        case .bitbucket:
+            return Bitbucket.pull(try await sendObject(bitbucketPull, method: "POST", json: [
+                "title": title, "description": body, "draft": draft,
+                "source": ["branch": ["name": source]], "destination": ["branch": ["name": target]],
+            ]))
         case .github:
             return githubPull(try await sendObject("repos/\(repo.fullName)/pulls", method: "POST",
                                                    json: ["title": title, "body": body, "head": source,
@@ -154,6 +179,8 @@ struct ForgeClient: Sendable {
 
     func issues(state: ForgeStateFilter) async throws -> [ForgeIssue] {
         switch repo.kind {
+        case .bitbucket:
+            return []
         case .github:
             let value = state == .all ? "all" : state.rawValue
             return try await list(allPages: state == .open, "repos/\(repo.fullName)/issues?state=\(value)&per_page=50&sort=updated")
@@ -177,6 +204,8 @@ struct ForgeClient: Sendable {
 
     func issueComments(_ number: Int) async throws -> [ForgeComment] {
         switch repo.kind {
+        case .bitbucket:
+            return []
         case .github, .gitea:
             return try await list("repos/\(repo.fullName)/issues/\(number)/comments").map { comment($0) }
         case .gitlab:
@@ -188,6 +217,8 @@ struct ForgeClient: Sendable {
 
     func comment(onIssue number: Int, body: String) async throws {
         switch repo.kind {
+        case .bitbucket:
+            throw Bitbucket.noIssues
         case .github, .gitea:
             _ = try await send("repos/\(repo.fullName)/issues/\(number)/comments", method: "POST", json: ["body": body])
         case .gitlab:
@@ -197,6 +228,8 @@ struct ForgeClient: Sendable {
 
     func setIssue(_ number: Int, open: Bool) async throws {
         switch repo.kind {
+        case .bitbucket:
+            throw Bitbucket.noIssues
         case .github, .gitea:
             _ = try await send("repos/\(repo.fullName)/issues/\(number)", method: "PATCH",
                                json: ["state": open ? "open" : "closed"])
@@ -214,6 +247,8 @@ struct ForgeClient: Sendable {
 
     func createIssue(title: String, body: String) async throws -> ForgeIssue {
         switch repo.kind {
+        case .bitbucket:
+            throw Bitbucket.noIssues
         case .github, .gitea:
             return githubIssue(try await sendObject("repos/\(repo.fullName)/issues", method: "POST",
                                                     json: ["title": title, "body": body]))
@@ -227,6 +262,8 @@ struct ForgeClient: Sendable {
 
     func ciStatus(sha: String) async throws -> ForgeCIStatus {
         switch repo.kind {
+        case .bitbucket:
+            return try await bitbucketStatus(sha: sha)
         case .github:
             var checks: [ForgeCheck] = []
             let runs = try await object("repos/\(repo.fullName)/commits/\(sha)/check-runs?per_page=100")
@@ -259,6 +296,11 @@ struct ForgeClient: Sendable {
 
     /// Prüfungen zum neuesten Commit eines Branches auf dem Server.
     func ciStatus(branch: String) async throws -> ForgeCIStatus {
+        if repo.kind == .bitbucket {
+            var status = try await bitbucketStatus(sha: try await bitbucketHead(of: branch))
+            status.branch = branch
+            return status
+        }
         let name = branch.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? branch
         var status = repo.kind == .gitlab ? try await gitlabStatus(query: "ref=\(name)", sha: branch) : try await ciStatus(sha: name)
         status.branch = branch
@@ -283,6 +325,7 @@ struct ForgeClient: Sendable {
         switch repo.kind {
         case .github, .gitea: return try await object("repos/\(repo.fullName)").string("default_branch")
         case .gitlab: return try await object(gitlabProject).string("default_branch")
+        case .bitbucket: return try await object(bitbucketRepo).object("mainbranch").string("name")
         }
     }
 
@@ -452,7 +495,10 @@ struct ForgeClient: Sendable {
     }
 
     func request(_ path: String, method: String = "GET", json: [String: Any]? = nil, accept: String? = nil) throws -> URLRequest {
-        guard let url = URL(string: repo.apiBase.absoluteString + "/" + path) else {
+        var base = repo.apiBase.absoluteString
+        // Auf Enterprise-Servern liegt GraphQL neben der REST-Schnittstelle, nicht darunter.
+        if path == "graphql", base.hasSuffix("/api/v3") { base = String(base.dropLast(3)) }
+        guard let url = URL(string: base.hasSuffix("/") ? base + path : base + "/" + path) else {
             throw GitError("Ungültige Adresse.")
         }
         var request = URLRequest(url: url)
@@ -464,7 +510,7 @@ struct ForgeClient: Sendable {
             request.setValue(accept ?? "application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
             if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
-        case .gitlab:
+        case .gitlab, .bitbucket:
             request.setValue(accept ?? "application/json", forHTTPHeaderField: "Accept")
             if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         case .gitea:
@@ -498,7 +544,10 @@ class RedirectGuard: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? {
         var next = request
-        if request.url?.host != task.originalRequest?.url?.host { next.setValue(nil, forHTTPHeaderField: "Authorization") }
+        let original = task.originalRequest
+        // Auf demselben Server geht es angemeldet weiter (Bitbucket leitet Diffs so um), sonst nie.
+        let isSameServer = request.url?.host == original?.url?.host && request.url?.scheme == "https"
+        next.setValue(isSameServer ? original?.value(forHTTPHeaderField: "Authorization") : nil, forHTTPHeaderField: "Authorization")
         return next
     }
 }
@@ -516,6 +565,7 @@ struct ForgeError: LocalizedError {
         self.isAuthenticated = isAuthenticated
         let json = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
         serverMessage = (json?["message"] as? String) ?? (json?["error"] as? String)
+            ?? ((json?["error"] as? [String: Any])?["message"] as? String)
     }
 
     var errorDescription: String? {
@@ -537,46 +587,5 @@ struct ForgeError: LocalizedError {
         default:
             return "Fehler \(status)" + (serverMessage.map { ": \($0)" } ?? "")
         }
-    }
-}
-
-/// Kleiner Helfer für JSON-Antworten ohne starre Codable-Modelle (die drei APIs unterscheiden sich stark).
-struct JSONObject {
-    let values: [String: Any]
-
-    init(_ values: [String: Any]) { self.values = values }
-
-    subscript(key: String) -> Any? {
-        let value = values[key]
-        return value is NSNull ? nil : value
-    }
-
-    func string(_ key: String) -> String { optionalString(key) ?? "" }
-    func optionalString(_ key: String) -> String? { self[key] as? String }
-    func int(_ key: String) -> Int { (self[key] as? NSNumber)?.intValue ?? 0 }
-    func bool(_ key: String) -> Bool { (self[key] as? NSNumber)?.boolValue ?? false }
-    func object(_ key: String) -> JSONObject {
-        let dictionary: [String: Any]? = self[key] as? [String: Any]
-        return JSONObject(dictionary ?? [:])
-    }
-
-    func array(_ key: String) -> [JSONObject] {
-        let items: [[String: Any]]? = self[key] as? [[String: Any]]
-        return (items ?? []).map(JSONObject.init)
-    }
-    func url(_ key: String) -> URL? { optionalString(key).flatMap(URL.init(string:)) }
-
-    func date(_ key: String) -> Date? {
-        guard let text = optionalString(key) else { return nil }
-        return JSONObject.parseDate(text)
-    }
-
-    static func parseDate(_ text: String) -> Date? {
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: text) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: text)
     }
 }

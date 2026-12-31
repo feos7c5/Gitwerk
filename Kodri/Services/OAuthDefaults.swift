@@ -23,7 +23,7 @@ enum OAuthDefaults {
     static func builtInClientID(for kind: OAuthKind, host: String) -> String? {
         let value: String
         switch (kind, host.lowercased()) {
-        case (.github, _): value = githubClientID
+        case (.github, "github.com"): value = githubClientID
         case (.gitlab, "gitlab.com"): value = gitlabClientID
         case (.gitea, "codeberg.org"): value = codebergClientID
         default: value = ""
@@ -35,23 +35,22 @@ enum OAuthDefaults {
     static func tokenCreationURL(for kind: OAuthKind, host: String) -> URL? {
         switch kind {
         case .github:
-            return URL(string: "https://github.com/settings/tokens/new?scopes=repo,workflow,read:user&description=Kodri")
+            URL(string: "https://\(host)/settings/tokens/new?scopes=repo,workflow,read:user&description=Kodri")
         case .gitlab:
-            return URL(string: "https://\(host)/-/user_settings/personal_access_tokens?name=Kodri&scopes=api,read_repository,write_repository,read_user")
+            URL(string: "https://\(host)/-/user_settings/personal_access_tokens?name=Kodri&scopes=api,read_repository,write_repository,read_user")
+        case .bitbucket:
+            URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")
         case .gitea:
-            return URL(string: "https://\(host)/user/settings/applications")
+            URL(string: "https://\(host)/user/settings/applications")
         }
     }
 
-    /// Kurzanleitung für die Token-Seite.
-    static func tokenHint(for kind: OAuthKind) -> String {
+    /// Rechte, die man dort selbst ankreuzen muss. GitHub und GitLab bekommen sie über die Adresse.
+    static func tokenHint(for kind: OAuthKind) -> String? {
         switch kind {
-        case .github:
-            "Auf der GitHub-Seite sind die nötigen Rechte schon angehakt. Ganz unten „Generate token“ tippen, den Schlüssel kopieren und hier einfügen."
-        case .gitlab:
-            "Auf der GitLab-Seite sind Name und Rechte schon ausgefüllt. „Create token“ tippen, den Schlüssel kopieren und hier einfügen."
-        case .gitea:
-            "Unter „Zugriffstoken generieren“ einen Namen eingeben, bei „repository“ und „issue“ Lesen und Schreiben wählen, „Token generieren“ tippen, kopieren und hier einfügen."
+        case .github, .gitlab: nil
+        case .bitbucket: "„Token mit Scopes“ wählen, dann Bitbucket. Read: user, workspace, repository, pullrequest, pipeline. Write: repository, pullrequest, pipeline."
+        case .gitea: "Rechte: repository und issue (Lesen und Schreiben), user (Lesen)."
         }
     }
 }

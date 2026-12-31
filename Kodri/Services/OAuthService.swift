@@ -2,37 +2,18 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Unterstützte OAuth-Anbieter.
+/// Dienste, bei denen man sich anmelden kann.
 enum OAuthKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case github, gitlab, gitea
+    case github, gitlab, bitbucket, gitea
 
     var id: String { rawValue }
 
-    var label: String {
+    var forge: ForgeKind {
         switch self {
-        case .github: "GitHub"
-        case .gitlab: "GitLab"
-        case .gitea: "Codeberg / Forgejo / Gitea"
-        }
-    }
-
-    var defaultHost: String {
-        switch self {
-        case .github: "github.com"
-        case .gitlab: "gitlab.com"
-        case .gitea: "codeberg.org"
-        }
-    }
-
-    /// Wo man die OAuth-App registriert (Callback: kodri://oauth-callback).
-    var registrationHint: String {
-        switch self {
-        case .github:
-            "GitHub → Settings → Developer settings → OAuth Apps → New OAuth App. „Enable Device Flow“ aktivieren. Die Client-ID hier eintragen."
-        case .gitlab:
-            "GitLab → Preferences → Applications. Redirect-URI: kodri://oauth-callback, „Confidential“ deaktivieren, Scopes: api, read_repository, write_repository, read_user."
-        case .gitea:
-            "Codeberg/Forgejo/Gitea → Einstellungen → Anwendungen → OAuth2-Anwendung. Redirect-URI: kodri://oauth-callback, „Vertraulicher Client“ deaktivieren."
+        case .github: .github
+        case .gitlab: .gitlab
+        case .bitbucket: .bitbucket
+        case .gitea: .gitea
         }
     }
 }
@@ -242,25 +223,6 @@ enum OAuthService {
         return refreshed
     }
 
-    /// Ermittelt den Benutzernamen zum Token.
-    static func username(kind: OAuthKind, host: String, accessToken: String) async throws -> String {
-        let urlString: String
-        switch kind {
-        case .github: urlString = "https://api.github.com/user"
-        case .gitlab: urlString = "https://\(host)/api/v4/user"
-        case .gitea: urlString = "https://\(host)/api/v1/user"
-        }
-        var request = URLRequest(url: URL(string: urlString)!)
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, _) = try await URLSession.shared.data(for: request)
-        let json = ((try JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:]
-        guard let name = (json["login"] as? String) ?? (json["username"] as? String) else {
-            throw GitError("Benutzername konnte nicht ermittelt werden.")
-        }
-        return name
-    }
-
     /// Benutzername für Git über HTTPS (GitLab erwartet "oauth2").
     static func gitUsername(for kind: OAuthKind, login: String) -> String {
         kind == .gitlab ? "oauth2" : login
@@ -272,6 +234,7 @@ enum OAuthService {
         switch kind {
         case .github: "https://github.com/login/oauth/access_token"
         case .gitlab: "https://\(host)/oauth/token"
+        case .bitbucket: "https://bitbucket.org/site/oauth2/access_token"
         case .gitea: "https://\(host)/login/oauth/access_token"
         }
     }

@@ -15,7 +15,8 @@ extension ForgeClient {
     // MARK: Auswahl
 
     func labels() async throws -> [ForgeOption] {
-        try await list("\(base)/labels?per_page=100&limit=50").map { json in
+        guard repo.kind.hasIssues else { return [] }
+        return try await list("\(base)/labels?per_page=100&limit=50").map { json in
             let hex = json.string("color").replacingOccurrences(of: "#", with: "")
             return ForgeOption(id: json.int("id"), name: json.string("name"), color: UInt32(hex, radix: 16))
         }
@@ -23,6 +24,7 @@ extension ForgeClient {
 
     /// Personen, die man zuweisen oder um ein Review bitten kann.
     func members() async throws -> [ForgeOption] {
+        if repo.kind == .bitbucket { return try await bitbucketMembers().enumerated().map { ForgeOption(id: $0.offset, name: Bitbucket.name($0.element)) } }
         if repo.kind == .gitlab {
             return try await list("\(base)/members/all?per_page=100").map { ForgeOption(id: $0.int("id"), name: $0.string("username")) }
         }
@@ -30,6 +32,7 @@ extension ForgeClient {
     }
 
     func milestones() async throws -> [ForgeOption] {
+        guard repo.kind.hasIssues else { return [] }
         let state = repo.kind == .gitlab ? "active" : "open"
         return try await list("\(base)/milestones?state=\(state)&per_page=100").map { json in
             // GitHub erwartet beim Setzen die laufende Nummer, die anderen die Kennung.
@@ -41,6 +44,8 @@ extension ForgeClient {
 
     func setLabels(_ labels: [ForgeOption], issue number: Int) async throws -> ForgeIssue {
         switch repo.kind {
+        case .bitbucket:
+            throw Bitbucket.noIssues
         case .github:
             return githubIssue(try await sendObject("\(base)/issues/\(number)", method: "PATCH", json: ["labels": labels.map(\.name)]))
         case .gitea:
@@ -52,6 +57,7 @@ extension ForgeClient {
     }
 
     func setAssignees(_ people: [ForgeOption], issue number: Int) async throws -> ForgeIssue {
+        guard repo.kind.hasIssues else { throw Bitbucket.noIssues }
         if repo.kind == .gitlab {
             return gitlabIssue(try await sendObject("\(base)/issues/\(number)", method: "PUT", json: ["assignee_ids": people.isEmpty ? [0] : people.map(\.id)]))
         }
@@ -60,6 +66,8 @@ extension ForgeClient {
 
     func setMilestone(_ milestone: ForgeOption?, issue number: Int) async throws -> ForgeIssue {
         switch repo.kind {
+        case .bitbucket:
+            throw Bitbucket.noIssues
         case .github:
             let value: Any = milestone.map { $0.id as Any } ?? NSNull()
             return githubIssue(try await sendObject("\(base)/issues/\(number)", method: "PATCH", json: ["milestone": value]))
@@ -73,6 +81,7 @@ extension ForgeClient {
     // MARK: Reviewer
 
     func setReviewers(_ people: [ForgeOption], pull: ForgePullRequest) async throws {
+        if repo.kind == .bitbucket { return try await bitbucketSetReviewers(people.map(\.name), pull: pull) }
         if repo.kind == .gitlab {
             try await send("\(base)/merge_requests/\(pull.number)", method: "PUT", json: ["reviewer_ids": people.isEmpty ? [0] : people.map(\.id)])
             return
@@ -105,6 +114,8 @@ extension ForgeClient {
 
     func setResolved(_ resolved: Bool, thread: ReviewThread, pull: ForgePullRequest) async throws {
         switch repo.kind {
+        case .bitbucket:
+            try await send("\(bitbucketPull)/\(pull.number)/comments/\(thread.id)/resolve", method: resolved ? "POST" : "DELETE")
         case .github:
             guard let id = thread.nodeID else { throw GitError("Diese Unterhaltung lässt sich nicht abschließen.") }
             let name = resolved ? "resolveReviewThread" : "unresolveReviewThread"
@@ -133,7 +144,11 @@ extension ForgeClient {
             return try suggestion.apply(to: text, first: thread.startLine ?? line, last: line, expected: expected)
         }
         let branch = encoded(pull.sourceBranch, slashes: false)
-        if repo.kind == .gitlab {
+        if repo.kind == .bitbucket {
+            let path = "\(bitbucketRepo)/src/\(pull.headSHA ?? branch)/\(encoded(thread.path, slashes: true))"
+            let text = try change(try await send(path, accept: "*/*"))
+            try await bitbucketCommit(path: thread.path, text: text, message: message, branch: pull.sourceBranch)
+        } else if repo.kind == .gitlab {
             let path = "\(base)/repository/files/\(encoded(thread.path, slashes: false))"
             let text = try change(try await send("\(path)/raw?ref=\(branch)", accept: "*/*"))
             try await send(path, method: "PUT", json: ["branch": pull.sourceBranch, "content": text, "commit_message": message])

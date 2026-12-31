@@ -5,8 +5,7 @@ import SwiftUI
 /// Im Browser anmelden (empfohlen) oder einen Zugangsschlüssel einfügen; „Verbinden“ steht oben rechts.
 /// SSH ist ein eigenes Thema und liegt unter „Konten → SSH-Schlüssel“.
 struct ConnectAccountView: View {
-    let provider: AccountProvider
-    var initialHost: String? = nil
+    let target: ConnectTarget
     var onDone: () -> Void = {}
 
     @Environment(\.credentialStore) private var credentials
@@ -15,7 +14,6 @@ struct ConnectAccountView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var host = ""
-    @State private var customKind: OAuthKind = .gitea
     @State private var customClientID = ""
     @State private var showAdvanced = false
     @State private var pastedToken = ""
@@ -24,10 +22,11 @@ struct ConnectAccountView: View {
     @State private var errorMessage: String?
     @State private var task: Task<Void, Never>?
 
-    private var kind: OAuthKind { provider == .custom ? customKind : provider.defaultKind }
+    private var provider: AccountProvider { target.provider }
+    private var kind: OAuthKind { provider.defaultKind }
 
     private var normalizedHost: String {
-        CredentialStore.normalizeHost(provider.defaultHost ?? host)
+        CredentialStore.normalizeHost(target.isOwnServer ? host : provider.defaultHost ?? host)
     }
 
     private var builtInClientID: String? {
@@ -43,13 +42,12 @@ struct ConnectAccountView: View {
     private var browserAvailable: Bool { !effectiveClientID.isEmpty && !normalizedHost.isEmpty }
 
     private var displayName: String {
-        provider == .custom ? (normalizedHost.isEmpty ? "deinem Server" : normalizedHost) : provider.title
+        target.isOwnServer ? (normalizedHost.isEmpty ? "deinem Server" : normalizedHost) : provider.title
     }
 
     var body: some View {
         Form {
-            headerSection
-            if provider == .custom { serverSection }
+            if target.isOwnServer { serverSection }
             if let errorMessage { errorSection(errorMessage) }
             if let deviceCode { deviceCodeSection(deviceCode) }
             if browserAvailable {
@@ -74,36 +72,14 @@ struct ConnectAccountView: View {
         }
         .disabled(isWorking && deviceCode == nil)
         .onAppear {
-            if host.isEmpty { host = initialHost ?? "" }
+            if host.isEmpty { host = target.host ?? "" }
             reloadCustomClientID()
         }
         .onChange(of: host) { _, _ in reloadCustomClientID() }
-        .onChange(of: customKind) { _, _ in reloadCustomClientID() }
         .onDisappear { task?.cancel() }
     }
 
     // MARK: Abschnitte
-
-    private var headerSection: some View {
-        Section {
-            HStack(spacing: 14) {
-                ProviderBadge(provider: provider, size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Mit \(provider.title) verbinden")
-                        .font(.detailTitle)
-                    Text(headerText)
-                        .font(.note)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var headerText: String {
-        browserAvailable
-            ? "Ein Tipp genügt: Kodri öffnet \(displayName), du bestätigst – fertig."
-            : "Damit Kodri private Projekte laden und Änderungen hochladen kann."
-    }
 
     private var serverSection: some View {
         Section {
@@ -111,10 +87,6 @@ struct ConnectAccountView: View {
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Picker("Software", selection: $customKind) {
-                Text("Forgejo / Gitea").tag(OAuthKind.gitea)
-                Text("GitLab").tag(OAuthKind.gitlab)
-            }
         } header: {
             Text("Server")
         }
@@ -146,18 +118,7 @@ struct ConnectAccountView: View {
             .disabled(isWorking)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
-        } header: {
-            Text("Empfohlen")
-        } footer: {
-            Text(browserHint)
         }
-    }
-
-    private var browserHint: String {
-        if kind == .github && !OAuthService.supportsBrowserLogin(kind: kind, clientID: effectiveClientID) {
-            return "Kodri zeigt dir einen kurzen Code und öffnet GitHub. Code bestätigen – fertig."
-        }
-        return "Melde dich bei \(displayName) an und tippe auf „Autorisieren“. Danach geht es automatisch zurück zu Kodri."
     }
 
     private func deviceCodeSection(_ code: DeviceCode) -> some View {
@@ -215,25 +176,22 @@ struct ConnectAccountView: View {
         } header: {
             Text(browserAvailable ? "Oder mit Zugangsschlüssel" : "Zugangsschlüssel")
         } footer: {
-            Text(OAuthDefaults.tokenHint(for: kind))
+            if let hint = OAuthDefaults.tokenHint(for: kind) { Text(hint) }
         }
     }
 
+    /// Mit einer eigenen OAuth-App klappt die Anmeldung im Browser auch auf anderen Servern.
     @ViewBuilder
     private var advancedSection: some View {
-        if provider == .custom || builtInClientID == nil {
+        if kind == .gitlab || kind == .gitea || (kind == .github && !target.isOwnServer), builtInClientID == nil {
             Section {
-                DisclosureGroup("Erweitert: eigene OAuth-App", isExpanded: $showAdvanced) {
-                    TextField("Client-ID", text: $customClientID)
+                DisclosureGroup("Erweitert", isExpanded: $showAdvanced) {
+                    TextField("OAuth-Client-ID", text: $customClientID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
-                    Text(kind.registrationHint)
-                        .font(.note)
-                        .foregroundStyle(.secondary)
+                    if kind != .github { LabeledContent("Redirect-URI") { Text(OAuthService.redirectURI).font(.code).textSelection(.enabled) } }
                 }
-            } footer: {
-                Text("Nur für Fortgeschrittene: Mit einer eigenen OAuth-App auf deinem Server klappt auch dort die Anmeldung im Browser.")
             }
         }
     }
@@ -272,7 +230,8 @@ struct ConnectAccountView: View {
                     token = try await OAuthService.exchange(kind: kind, host: host, clientID: clientID,
                                                             callback: callback, request: request)
                 }
-                let profile = try await AccountProfile.load(kind: kind, host: host, token: token.accessToken)
+                let profile = try await AccountProfile.load(kinds: [kind], host: host, token: token.accessToken)
+                if target.isOwnServer { ForgeRepo.setKind(kind.forge, forHost: host) }
                 credentials.saveOAuth(kind: kind, host: host, login: profile.login, token: token)
                 profile.fillIdentityIfEmpty(settings)
                 deviceCode = nil
@@ -296,13 +255,16 @@ struct ConnectAccountView: View {
         errorMessage = nil
         defer { isWorking = false }
         do {
-            let profile = try await AccountProfile.load(kind: kind, host: host, token: token)
+            let profile = try await AccountProfile.load(kinds: provider.possibleKinds, host: host, token: token)
+            if target.isOwnServer { ForgeRepo.setKind(profile.kind.forge, forHost: host) }
             let account = HostAccount(host: host, username: profile.login, oauthKind: nil)
             credentials.save(account: account, token: token)
             profile.fillIdentityIfEmpty(settings)
             onDone()
+        } catch is URLError {
+            errorMessage = "\(host) ist nicht erreichbar."
         } catch {
-            errorMessage = "Der Schlüssel wurde nicht akzeptiert. Bitte prüfen, ob er vollständig kopiert wurde."
+            errorMessage = "Der Schlüssel wurde nicht akzeptiert."
         }
     }
 }
@@ -323,23 +285,40 @@ struct ProviderBadge: View {
 }
 
 /// Karte „Konto verbinden“, die von unten hochfährt: Dienst wählen, dann anmelden.
-/// Mit `provider` oder `host` (z. B. aus einer Klon-Adresse) geht es direkt zum passenden Dienst.
+/// Mit `host` (z. B. aus einer Klon-Adresse) geht es direkt zum passenden Dienst.
 struct OAuthLoginView: View {
-    var provider: AccountProvider? = nil
     var host: String? = nil
+
+    var body: some View {
+        if let host, !host.isEmpty {
+            let name = CredentialStore.normalizeHost(host)
+            let provider = AccountProvider.detect(host: name)
+            ConnectSheet(target: ConnectTarget(provider: provider, isOwnServer: name != provider.defaultHost, host: name))
+        } else {
+            ProviderPickerView()
+        }
+    }
+}
+
+/// Liste der Dienste zum Verbinden.
+struct ProviderPickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            Group {
-                if let provider {
-                    ConnectAccountView(provider: provider, initialHost: host) { dismiss() }
-                } else if let host, !host.isEmpty {
-                    ConnectAccountView(provider: AccountProvider.detect(host: host), initialHost: host) { dismiss() }
-                } else {
-                    ProviderPickerView { dismiss() }
+            List(AccountProvider.allCases) { provider in
+                NavigationLink {
+                    if provider.defaultHost != nil, provider.ownServerTitle != nil {
+                        ProviderServerPicker(provider: provider) { dismiss() }
+                    } else {
+                        ConnectAccountView(target: ConnectTarget(provider: provider, isOwnServer: provider.defaultHost == nil)) { dismiss() }
+                    }
+                } label: {
+                    ProviderRow(provider: provider)
                 }
             }
+            .navigationTitle("Konto verbinden")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", role: .cancel) { dismiss() }
@@ -351,25 +330,25 @@ struct OAuthLoginView: View {
     }
 }
 
-/// Liste der Dienste zum Verbinden.
-struct ProviderPickerView: View {
-    var onDone: () -> Void
+/// GitHub.com oder Enterprise, GitLab.com oder eigener Server.
+private struct ProviderServerPicker: View {
+    let provider: AccountProvider
+    let onDone: () -> Void
 
     var body: some View {
         List {
-            Section {
-                ForEach(AccountProvider.allCases) { provider in
-                    NavigationLink {
-                        ConnectAccountView(provider: provider, onDone: onDone)
-                    } label: {
-                        ProviderRow(provider: provider)
-                    }
-                }
-            } footer: {
-                Text("Für öffentliche Projekte brauchst du kein Konto. Verbinde eins, um private Projekte zu laden und Änderungen hochzuladen.")
+            NavigationLink {
+                ConnectAccountView(target: ConnectTarget(provider: provider), onDone: onDone)
+            } label: {
+                Label(provider.cloudTitle, systemImage: "globe")
+            }
+            NavigationLink {
+                ConnectAccountView(target: ConnectTarget(provider: provider, isOwnServer: true), onDone: onDone)
+            } label: {
+                Label(provider.ownServerTitle ?? "", systemImage: "server.rack")
             }
         }
-        .navigationTitle("Konto verbinden")
+        .navigationTitle(provider.title)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -382,9 +361,11 @@ struct ProviderRow: View {
             ProviderBadge(provider: provider)
             VStack(alignment: .leading, spacing: 2) {
                 Text(provider.title)
-                Text(provider.subtitle)
-                    .font(.rowDetail)
-                    .foregroundStyle(.secondary)
+                if let subtitle = provider.subtitle {
+                    Text(subtitle)
+                        .font(.rowDetail)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
