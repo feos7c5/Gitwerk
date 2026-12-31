@@ -59,10 +59,9 @@ struct AccountsView: View {
         }
     }
 
-    private var sshKeyCount: Int { SSHKeyStore.all().count }
-
     private var sshSection: some View {
-        Section {
+        let sshKeyCount = SSHKeyStore.all().count
+        return Section {
             NavigationLink {
                 SSHKeysView()
             } label: {

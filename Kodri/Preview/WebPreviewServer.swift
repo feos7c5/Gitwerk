@@ -5,13 +5,12 @@ import Network
 /// rendert Markdown (inklusive Mermaid-Diagrammen) und lädt die Seite bei Änderungen automatisch neu.
 final class WebPreviewServer: @unchecked Sendable {
     let root: URL
-    private(set) var port: UInt16 = 0
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "de.kodri.preview")
     private var cachedVersion: (date: Date, value: Int)?
 
     init(root: URL) {
-        self.root = root.standardizedFileURL
+        self.root = root.resolvingSymlinksInPath()
     }
 
     deinit { stop() }
@@ -22,9 +21,6 @@ final class WebPreviewServer: @unchecked Sendable {
 
     /// Startet den Server und liefert die Basisadresse.
     func start() async throws -> URL {
-        if let listener, listener.state == .ready, port != 0 {
-            return URL(string: "http://127.0.0.1:\(port)/")!
-        }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
         parameters.allowLocalEndpointReuse = true
@@ -35,13 +31,12 @@ final class WebPreviewServer: @unchecked Sendable {
         }
         let resumeFlag = ResumeFlag()
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<URL, Error>) in
-            listener.stateUpdateHandler = { [weak self] state in
+            listener.stateUpdateHandler = { state in
                 guard !resumeFlag.resumed else { return }
                 switch state {
                 case .ready:
                     resumeFlag.resumed = true
                     let port = listener.port?.rawValue ?? 0
-                    self?.port = port
                     continuation.resume(returning: URL(string: "http://127.0.0.1:\(port)/")!)
                 case .failed(let error):
                     resumeFlag.resumed = true
@@ -95,15 +90,14 @@ final class WebPreviewServer: @unchecked Sendable {
         let path = rawPath.removingPercentEncoding ?? rawPath
 
         if path == "/__kodri/version" {
-            send(status: "200 OK", type: "text/plain", body: Data(String(version()).utf8), on: connection, cache: false)
+            send(status: "200 OK", type: "text/plain", body: Data(String(version()).utf8), on: connection)
             return
         }
 
         var relative = path
         while relative.hasPrefix("/") { relative.removeFirst() }
         var fileURL = root.appendingPathComponent(relative).standardizedFileURL
-        guard fileURL.path == root.path || fileURL.path.hasPrefix(root.path + "/"),
-              !relative.split(separator: "/").contains(".git") else {
+        guard isInside(fileURL) || !FileManager.default.fileExists(atPath: fileURL.path) else {
             send(status: "403 Forbidden", type: "text/plain", body: Data(String(localized: "Kein Zugriff").utf8), on: connection)
             return
         }
@@ -121,7 +115,7 @@ final class WebPreviewServer: @unchecked Sendable {
             }
         }
 
-        guard let data = try? Data(contentsOf: fileURL) else {
+        guard isInside(fileURL), let data = try? Data(contentsOf: fileURL) else {
             let title = String(localized: "Nicht gefunden")
             let page = "<!doctype html><meta charset=utf-8><title>\(title)</title><body style=\"font:17px -apple-system;padding:2em\"><h1>\(title)</h1><p>\(MarkdownHTML.escape(relative))</p>\(Self.reloadScript)</body>"
             send(status: "404 Not Found", type: "text/html; charset=utf-8", body: Data(page.utf8), on: connection)
@@ -132,7 +126,7 @@ final class WebPreviewServer: @unchecked Sendable {
         if ext == "md" || ext == "markdown" {
             let markdown = String(decoding: data, as: UTF8.self)
             let html = MarkdownHTML.page(title: fileURL.lastPathComponent, markdown: markdown, liveReload: true)
-            send(status: "200 OK", type: "text/html; charset=utf-8", body: Data(html.utf8), on: connection, cache: false)
+            send(status: "200 OK", type: "text/html; charset=utf-8", body: Data(html.utf8), on: connection)
         } else if ext == "html" || ext == "htm" {
             var html = String(decoding: data, as: UTF8.self)
             if let range = html.range(of: "</body>", options: [.caseInsensitive, .backwards]) {
@@ -140,17 +134,25 @@ final class WebPreviewServer: @unchecked Sendable {
             } else {
                 html += Self.reloadScript
             }
-            send(status: "200 OK", type: "text/html; charset=utf-8", body: Data(html.utf8), on: connection, cache: false)
+            send(status: "200 OK", type: "text/html; charset=utf-8", body: Data(html.utf8), on: connection)
         } else {
-            send(status: "200 OK", type: Self.mimeType(for: ext), body: data, on: connection, cache: false)
+            send(status: "200 OK", type: Self.mimeType(for: ext), body: data, on: connection)
         }
     }
 
-    private func send(status: String, type: String, body: Data, on connection: NWConnection, cache: Bool = false) {
+    /// Fremde Projekte können Verknüpfungen enthalten, die hinausführen. Die Seite darin darf nur das Projekt selbst lesen, ohne `.git`.
+    private func isInside(_ url: URL) -> Bool {
+        let path = url.resolvingSymlinksInPath().path
+        guard path != root.path else { return true }
+        return path.hasPrefix(root.path + "/")
+            && !path.dropFirst(root.path.count).split(separator: "/").contains { $0.lowercased() == ".git" }
+    }
+
+    private func send(status: String, type: String, body: Data, on connection: NWConnection) {
         var header = "HTTP/1.1 \(status)\r\n"
         header += "Content-Type: \(type)\r\n"
         header += "Content-Length: \(body.count)\r\n"
-        header += cache ? "Cache-Control: max-age=60\r\n" : "Cache-Control: no-store\r\n"
+        header += "Cache-Control: no-store\r\n"
         header += "Connection: close\r\n\r\n"
         var response = Data(header.utf8)
         response.append(body)

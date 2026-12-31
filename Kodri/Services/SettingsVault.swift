@@ -19,7 +19,7 @@ enum SettingsVault {
         "authorName", "authorEmail", "defaultBranch", "editorFontSize", "showHiddenFiles", "wrapLines",
         "fetchOnOpen", "pushAfterCommit", "pullWithRebase", "syntaxColors", "cloneSubmodules",
         "appearance", "confirmPush", "scanSecrets", "autoSnapshots", "notifications.off", "notifications.muted", "signCommits", "signingKeyID", "backgroundFetch",
-        "accent", "projectColors", "liveActivities", "historyGraph", "lastSeenVersion",
+        "accent", "projectColors", "liveActivities", "historyGraph",
     ]
     /// Alle Schlüssel mit diesen Anfängen (pro Server bzw. Ordner).
     private static let prefixes: [String] = [
@@ -59,8 +59,4 @@ enum SettingsVault {
         }
     }
 
-    /// „Alles vergessen“: Sicherung entfernen.
-    static func clear() {
-        Keychain.delete(service: service, account: account)
-    }
 }

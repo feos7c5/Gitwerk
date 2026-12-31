@@ -43,7 +43,7 @@ struct SecuritySettingsView: View {
             if settings.signCommits && !keys.isEmpty {
                 Picker("Schlüssel", selection: $settings.signingKeyID) {
                     ForEach(keys) { key in
-                        Text("\(key.type.label) · \(key.comment)").tag(key.id.uuidString)
+                        Text(key.displayName).tag(key.id.uuidString)
                     }
                 }
             }

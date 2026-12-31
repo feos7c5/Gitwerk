@@ -56,7 +56,7 @@ struct WebPreviewView: View {
                         ForEach(PreviewWidth.allCases) { Text($0.label).tag($0) }
                     }
                 } label: {
-                    Label("Breite", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label("Breite", systemImage: "arrow.left.and.right")
                 }
                 Button {
                     reloadToken += 1
@@ -66,21 +66,26 @@ struct WebPreviewView: View {
                 .keyboardShortcut("r", modifiers: .command)
             }
         }
-        .task {
-            let server = WebPreviewServer(root: model.url)
-            self.server = server
-            do {
-                let base = try await server.start()
-                let encoded = path.split(separator: "/").map {
-                    String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0)
-                }.joined(separator: "/")
-                address = URL(string: encoded, relativeTo: base)?.absoluteURL ?? base
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
+        .task { await start() }
+        .onReturnToApp { await start() }
         .onDisappear {
             server?.stop()
+        }
+    }
+
+    /// Im Hintergrund nimmt iOS dem Server die Verbindung weg, deshalb startet er nach der Rückkehr neu.
+    private func start() async {
+        server?.stop()
+        let server = WebPreviewServer(root: model.url)
+        self.server = server
+        do {
+            let base = try await server.start()
+            let encoded = path.split(separator: "/").map {
+                String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0)
+            }.joined(separator: "/")
+            address = URL(string: encoded, relativeTo: base)?.absoluteURL ?? base
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 }
@@ -91,6 +96,7 @@ private struct WebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var lastToken = 0
+        var address: URL?
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             if let target = navigationAction.request.url, target.host != "127.0.0.1",
@@ -111,11 +117,14 @@ private struct WebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
         view.isInspectable = true
-        view.load(URLRequest(url: url))
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {
+        if context.coordinator.address != url {
+            context.coordinator.address = url
+            view.load(URLRequest(url: url))
+        }
         if context.coordinator.lastToken != reloadToken {
             context.coordinator.lastToken = reloadToken
             view.reload()

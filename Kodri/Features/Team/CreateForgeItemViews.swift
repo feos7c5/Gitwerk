@@ -145,7 +145,7 @@ struct CreatePullRequestView: View {
         defer { isWorking = false }
         if needsPush && pushFirst {
             await model.push()
-            if model.head.upstream == nil {
+            if needsPush {
                 error = String(localized: "Der Branch konnte nicht gepusht werden.")
                 return
             }

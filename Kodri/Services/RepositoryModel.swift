@@ -299,6 +299,7 @@ final class RepositoryModel {
 
     func commit(message: String, amend: Bool, stageAllFirst: Bool, identity: GitIdentity, pushAfterwards: Bool,
                 secretsAcknowledged: Bool = false) async -> Bool {
+        let replacesPushedCommit = amend && head.upstream != nil && head.ahead == 0 && head.behind == 0
         let result = await perform("Commit", success: amend ? String(localized: "Commit geändert.") : String(localized: "Commit erstellt.")) { repo -> String in
             if stageAllFirst { try repo.stageAll() }
             return try repo.commit(message: message, identity: identity, amend: amend)
@@ -308,7 +309,7 @@ final class RepositoryModel {
         if pushAfterwards {
             Task {
                 try? await Task.sleep(for: .milliseconds(700))
-                await self.push(force: amend, checkSecrets: !secretsAcknowledged)
+                await self.push(force: replacesPushedCommit, checkSecrets: !secretsAcknowledged)
             }
         }
         return true

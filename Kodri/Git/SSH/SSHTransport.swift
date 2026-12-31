@@ -33,47 +33,51 @@ enum SSHTransportError: LocalizedError {
     }
 }
 
+/// Puffer zwischen dem Netzwerk-Thread und libgit2. Ist er voll, wartet das Netzwerk, damit große Klone nicht den Speicher füllen.
 final class SSHInboundBuffer: @unchecked Sendable {
+    private static let capacity = 32 * 1024 * 1024
+
     private let condition = NSCondition()
     private var data = Data()
-    private var finished = false
+    private var reachedEnd = false
+    private var isClosed = false
     private var failure: Error?
     private var stderr = ""
     private var exitStatus: Int?
 
+    private func change(_ work: () -> Void) {
+        condition.lock()
+        work()
+        condition.broadcast()
+        condition.unlock()
+    }
+
     func append(_ bytes: [UInt8]) {
-        condition.lock()
-        data.append(contentsOf: bytes)
-        condition.signal()
-        condition.unlock()
+        change {
+            while data.count > Self.capacity && !isClosed { condition.wait() }
+            data.append(contentsOf: bytes)
+        }
     }
 
-    func appendStderr(_ text: String) {
+    func appendStderr(_ text: String) { change { stderr += text } }
+
+    func setExitStatus(_ code: Int) { change { exitStatus = code } }
+
+    /// Der Server schickt nichts mehr; der Rückgabewert kann noch folgen.
+    func finish() { change { reachedEnd = true } }
+
+    /// Warum die Verbindung zu Ende ging.
+    var error: Error? {
         condition.lock()
-        stderr += text
-        condition.unlock()
+        defer { condition.unlock() }
+        return failure
     }
 
-    func setExitStatus(_ code: Int) {
-        condition.lock()
-        exitStatus = code
-        condition.signal()
-        condition.unlock()
-    }
-
-    func finish() {
-        condition.lock()
-        finished = true
-        condition.broadcast()
-        condition.unlock()
-    }
-
-    func fail(_ error: Error) {
-        condition.lock()
-        if failure == nil { failure = error }
-        finished = true
-        condition.broadcast()
-        condition.unlock()
+    func close(_ error: Error? = nil) {
+        change {
+            failure = failure ?? error
+            isClosed = true
+        }
     }
 
     /// Liest blockierend bis zu `maxLength` Bytes. 0 bedeutet Ende des Datenstroms.
@@ -81,17 +85,22 @@ final class SSHInboundBuffer: @unchecked Sendable {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)
-        while data.isEmpty && !finished {
+        while data.isEmpty && !reachedEnd && !isClosed {
             if !condition.wait(until: deadline) { throw SSHTransportError.timeout }
         }
         if !data.isEmpty {
             let count = min(maxLength, data.count)
             data.copyBytes(to: pointer.assumingMemoryBound(to: UInt8.self), count: count)
-            data.removeFirst(count)
+            data = count == data.count ? Data() : data.dropFirst(count)
+            condition.broadcast()
             return count
         }
-        if let failure { throw failure }
+        let grace = Date().addingTimeInterval(3)
+        while exitStatus == nil && !isClosed {
+            if !condition.wait(until: grace) { break }
+        }
         if let exitStatus, exitStatus != 0 { throw SSHTransportError.remote(stderr) }
+        if let failure { throw failure }
         return 0
     }
 }
@@ -129,12 +138,12 @@ private final class GitExecHandler: ChannelInboundHandler {
     }
 
     func channelInactive(context: ChannelHandlerContext) {
-        buffer.finish()
+        buffer.close()
         context.fireChannelInactive()
     }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
-        buffer.fail(error)
+        buffer.close(error)
         context.close(promise: nil)
     }
 }
@@ -145,22 +154,23 @@ private final class ConnectionErrorHandler: ChannelInboundHandler {
     init(buffer: SSHInboundBuffer) { self.buffer = buffer }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
-        buffer.fail(error)
+        buffer.close(error)
         context.close(promise: nil)
     }
 }
 
 private final class KeyAuthenticator: NIOSSHClientUserAuthenticationDelegate, @unchecked Sendable {
-    let user: String
+    private let user: String
     private var pending: [NIOSSHPrivateKey]
-    private(set) var rejected = false
+    private let onRejected: () -> Void
 
-    init(user: String, keys: [NIOSSHPrivateKey]) {
+    init(user: String, keys: [NIOSSHPrivateKey], onRejected: @escaping () -> Void) {
         self.user = user
         self.pending = keys
+        self.onRejected = onRejected
     }
 
-    /// Bietet alle gespeicherten Schlüssel nacheinander an.
+    /// Bietet alle gespeicherten Schlüssel nacheinander an. Danach bliebe die Verbindung ohne Antwort offen, `onRejected` schließt sie.
     func nextAuthenticationType(availableMethods: NIOSSHAvailableUserAuthenticationMethods,
                                 nextChallengePromise: EventLoopPromise<NIOSSHUserAuthenticationOffer?>) {
         if availableMethods.contains(.publicKey), !pending.isEmpty {
@@ -168,15 +178,14 @@ private final class KeyAuthenticator: NIOSSHClientUserAuthenticationDelegate, @u
             nextChallengePromise.succeed(NIOSSHUserAuthenticationOffer(
                 username: user, serviceName: "", offer: .privateKey(.init(privateKey: key))))
         } else {
-            rejected = true
             nextChallengePromise.succeed(nil)
+            onRejected()
         }
     }
 }
 
 private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, @unchecked Sendable {
-    let hostID: String
-    private(set) var mismatch = false
+    private let hostID: String
 
     init(hostID: String) { self.hostID = hostID }
 
@@ -186,7 +195,6 @@ private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, 
             if known == presented {
                 validationCompletePromise.succeed()
             } else {
-                mismatch = true
                 validationCompletePromise.fail(SSHTransportError.hostKeyMismatch(hostID))
             }
         } else {
@@ -207,14 +215,17 @@ final class SSHGitConnection: @unchecked Sendable {
     func connect(url: SSHURL, command: String) throws {
         let keys = SSHKeyStore.all().compactMap { try? $0.nioPrivateKey() }
         guard !keys.isEmpty else { throw SSHTransportError.noKey }
-        let authenticator = KeyAuthenticator(user: url.user ?? "git", keys: keys)
         let validator = HostKeyValidator(hostID: url.hostID)
         let buffer = self.buffer
 
         let bootstrap = ClientBootstrap(group: Self.group)
             .connectTimeout(.seconds(20))
             .channelInitializer { channel in
-                channel.eventLoop.makeCompletedFuture {
+                let authenticator = KeyAuthenticator(user: url.user ?? "git", keys: keys) {
+                    buffer.close(SSHTransportError.authenticationFailed(url.host))
+                    channel.close(promise: nil)
+                }
+                return channel.eventLoop.makeCompletedFuture {
                     let handler = NIOSSHHandler(
                         role: .client(.init(userAuthDelegate: authenticator, serverAuthDelegate: validator)),
                         allocator: channel.allocator,
@@ -227,6 +238,11 @@ final class SSHGitConnection: @unchecked Sendable {
         do {
             let channel = try bootstrap.connect(host: url.host, port: url.port).wait()
             parent = channel
+            let deadline = channel.eventLoop.scheduleTask(in: .seconds(60)) {
+                buffer.close(SSHTransportError.timeout)
+                channel.close(promise: nil)
+            }
+            defer { deadline.cancel() }
 
             let childFuture: EventLoopFuture<Channel> = channel.eventLoop.flatSubmit {
                 let promise = channel.eventLoop.makePromise(of: Channel.self)
@@ -250,11 +266,10 @@ final class SSHGitConnection: @unchecked Sendable {
             try childChannel.triggerUserOutboundEvent(
                 SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)).wait()
         } catch {
+            let cause = buffer.error ?? error
             close()
-            if validator.mismatch { throw SSHTransportError.hostKeyMismatch(url.hostID) }
-            if authenticator.rejected { throw SSHTransportError.authenticationFailed(url.host) }
-            if let sshError = error as? SSHTransportError { throw sshError }
-            throw SSHTransportError.connection(String(describing: error))
+            if let cause = cause as? SSHTransportError { throw cause }
+            throw SSHTransportError.connection(String(describing: cause))
         }
     }
 
@@ -270,6 +285,7 @@ final class SSHGitConnection: @unchecked Sendable {
     }
 
     func close() {
+        buffer.close()
         child?.close(promise: nil)
         parent?.close(promise: nil)
         child = nil

@@ -21,9 +21,12 @@ struct CommitComposerView: View {
         return body.isEmpty ? summary : summary + "\n\n" + body
     }
 
+    private var offersStageAll: Bool { model.staged.isEmpty && !amend }
+    private var stagesAll: Bool { stageAll && offersStageAll }
+
     private var canCommit: Bool {
         !summary.trimmingCharacters(in: .whitespaces).isEmpty && settings.identity.isValid && !isCommitting
-            && (amend || stageAll || !model.staged.isEmpty || model.head.state == .merge)
+            && (amend || stagesAll || !model.staged.isEmpty || model.head.state == .merge)
     }
 
     var body: some View {
@@ -128,7 +131,7 @@ struct CommitComposerView: View {
 
     private var contentSection: some View {
         Section("Inhalt") {
-            if model.staged.isEmpty && !amend {
+            if offersStageAll {
                 Toggle("Alle Änderungen stagen", isOn: $stageAll)
             } else {
                 LabeledContent("Gestagte Dateien", value: "\(model.staged.count)")
@@ -200,7 +203,7 @@ struct CommitComposerView: View {
     private func suggestMessage() async {
         isSuggesting = true
         defer { isSuggesting = false }
-        let diffs = await model.diffsForCommit(includeUnstaged: stageAll || model.staged.isEmpty)
+        let diffs = await model.diffsForCommit(includeUnstaged: stagesAll || model.staged.isEmpty)
         guard !diffs.isEmpty else {
             model.show(message: String(localized: "Keine Änderungen gefunden."))
             return
@@ -222,7 +225,7 @@ struct CommitComposerView: View {
         }
         isCommitting = true
         Task {
-            let findings = await model.stagedSecrets(includeUnstaged: stageAll)
+            let findings = await model.stagedSecrets(includeUnstaged: stagesAll)
             isCommitting = false
             if findings.isEmpty {
                 performCommit(acknowledged: false)
@@ -237,7 +240,7 @@ struct CommitComposerView: View {
         isCommitting = true
         let message = self.message
         Task {
-            let ok = await model.commit(message: message, amend: amend, stageAllFirst: stageAll,
+            let ok = await model.commit(message: message, amend: amend, stageAllFirst: stagesAll,
                                         identity: settings.identity, pushAfterwards: pushAfter,
                                         secretsAcknowledged: acknowledged)
             isCommitting = false

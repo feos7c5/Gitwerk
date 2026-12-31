@@ -157,4 +157,21 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Grüße!🎉")
         XCTAssertFalse(file.isDirty)
     }
+
+    func testLineChanges() {
+        XCTAssertEqual(LineChanges(old: "a\nb\nc", new: "a\r\nb\r\nc"), LineChanges())
+        let changes = LineChanges(old: "a\nb\nc", new: "a\nx\ny\nc\nd")
+        XCTAssertEqual(changes.addedLines, [2, 3, 5])
+        XCTAssertEqual(changes.removed, 1)
+        XCTAssertEqual(LineChanges(old: "", new: "a").addedLines, [1])
+    }
+
+    func testLineChangesInLargeRewrittenFiles() {
+        let old = (0..<20_000).map { "old \($0)" }.joined(separator: "\n"), new = (0..<20_000).map { "new \($0)" }.joined(separator: "\n")
+        let started = Date()
+        let changes = LineChanges(old: old, new: new)
+        XCTAssertEqual(changes.addedLines.count, 20_000)
+        XCTAssertEqual(changes.removed, 20_000)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
+    }
 }

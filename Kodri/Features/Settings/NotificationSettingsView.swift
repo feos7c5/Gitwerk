@@ -44,9 +44,15 @@ struct NotificationSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: settings.backgroundFetch) { _, isOn in
             BackgroundRefresh.schedule()
-            if isOn { Task { isDenied = await !Notifier.requestAuthorization() } }
+            if isOn { Task { await askPermission() } }
         }
-        .task { if settings.backgroundFetch { isDenied = await !Notifier.requestAuthorization() } }
+        .task { await askPermission() }
+        .onReturnToApp { await askPermission() }
+    }
+
+    private func askPermission() async {
+        guard settings.backgroundFetch else { return }
+        isDenied = await !Notifier.requestAuthorization()
     }
 
     private func binding(_ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {

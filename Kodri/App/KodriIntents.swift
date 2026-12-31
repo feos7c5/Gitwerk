@@ -117,6 +117,7 @@ struct PullRepositoryIntent: AppIntent {
 struct PushRepositoryIntent: AppIntent {
     static let title: LocalizedStringResource = "Repository pushen"
     static let description: IntentDescription? = IntentDescription("Überträgt den aktuellen Branch zum Remote.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @Parameter(title: "Repository") var repository: RepositoryEntity
 
@@ -131,6 +132,7 @@ struct PushRepositoryIntent: AppIntent {
 struct CommitRepositoryIntent: AppIntent {
     static let title: LocalizedStringResource = "Änderungen committen"
     static let description: IntentDescription? = IntentDescription("Erstellt einen Commit, optional mit allen Änderungen und anschließendem Push.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 
     @Parameter(title: "Repository") var repository: RepositoryEntity
     @Parameter(title: "Nachricht") var message: String

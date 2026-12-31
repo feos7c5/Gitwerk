@@ -26,11 +26,11 @@ struct SettingsView: View {
         }
     }
 
-    private var signingStatus: String { settings.signCommits ? "signiert" : "" }
+    private var signingStatus: String { settings.signCommits ? String(localized: "Signiert") : "" }
 
     private var accountsSummary: String {
         let count = credentials.accounts.count
-        if count == 0 { return "keins" }
+        if count == 0 { return String(localized: "Keins") }
         return count == 1 ? String(localized: "1 Konto") : String(localized: "\(count) Konten")
     }
 
@@ -77,11 +77,7 @@ struct SettingsView: View {
             Toggle("Nach Commit standardmäßig pushen", isOn: $settings.pushAfterCommit)
             Toggle("Pull per Rebase statt Merge", isOn: $settings.pullWithRebase)
             Toggle("Submodule beim Klonen laden", isOn: $settings.cloneSubmodules)
-            Toggle(isOn: $settings.autoSnapshots) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Offene Änderungen automatisch sichern")
-                }
-            }
+            Toggle("Offene Änderungen automatisch sichern", isOn: $settings.autoSnapshots)
         }
     }
 

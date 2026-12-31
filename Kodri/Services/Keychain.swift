@@ -21,21 +21,27 @@ enum Keychain {
     }
 
     /// Speichert `data`. Mit `synchronizable` (Standard) über den iCloud-Schlüsselbund,
-    /// sonst – oder wenn das scheitert – nur auf diesem Gerät.
+    /// sonst – oder wenn das scheitert – nur auf diesem Gerät. Der alte Wert geht erst weg, wenn der neue sicher liegt.
     static func write(_ data: Data, service: String, account: String, synchronizable: Bool = true) {
-        delete(service: service, account: account)
-        var insert = baseQuery(service: service, account: account)
-        insert[kSecValueData as String] = data
-        if synchronizable {
-            var synced = insert
-            synced[kSecAttrSynchronizable as String] = true
-            synced[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-            let status = SecItemAdd(synced as CFDictionary, nil)
-            UserDefaults.standard.set(Int(status), forKey: syncStatusKey)
-            if status == errSecSuccess { return }
+        for isSynced in synchronizable ? [true, false] : [false] {
+            let status = put(data, service: service, account: account, isSynced: isSynced)
+            if isSynced { UserDefaults.standard.set(Int(status), forKey: syncStatusKey) }
+            guard status == errSecSuccess else { continue }
+            var other = baseQuery(service: service, account: account)
+            other[kSecAttrSynchronizable as String] = !isSynced
+            SecItemDelete(other as CFDictionary)
+            return
         }
-        insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(insert as CFDictionary, nil)
+    }
+
+    private static func put(_ data: Data, service: String, account: String, isSynced: Bool) -> OSStatus {
+        var item = baseQuery(service: service, account: account)
+        item[kSecAttrSynchronizable as String] = isSynced
+        let status = SecItemUpdate(item as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return status }
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = isSynced ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil)
     }
 
     static func delete(service: String, account: String) {

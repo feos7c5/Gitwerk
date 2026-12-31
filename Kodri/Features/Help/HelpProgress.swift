@@ -42,7 +42,7 @@ extension HelpCheck {
         if !CredentialStore.shared.accounts.isEmpty { facts.insert(.account) }
         if !RepositoryStore.shared.repositories.isEmpty { facts.insert(.project) }
         if settings.identity.isValid { facts.insert(.identity) }
-        if SSHKeyStore.load() != nil { facts.insert(.sshKey) }
+        if !SSHKeyStore.isEmpty { facts.insert(.sshKey) }
         if settings.signCommits { facts.insert(.signing) }
         if settings.confirmPush { facts.insert(.confirmPush) }
         if settings.scanSecrets { facts.insert(.scanner) }
@@ -58,11 +58,12 @@ enum HelpLinks {
         url.scheme == scheme ? HelpTopic(rawValue: url.lastPathComponent) : nil
     }
 
+    private static let words = HelpTopic.allCases.flatMap { topic in topic.linkWords.map { (word: $0, topic: topic) } }
+        .sorted { $0.word.count > $1.word.count }
+
     /// Jeder Begriff wird nur beim ersten Mal verlinkt, längere Wörter gehen vor („Pull Request“ vor „Pull“).
     static func linked(_ text: String, excluding excluded: HelpTopic?) -> AttributedString {
         var result = AttributedString(text)
-        let words = HelpTopic.allCases.flatMap { topic in topic.linkWords.map { (word: $0, topic: topic) } }
-            .sorted { $0.word.count > $1.word.count }
         var used: Set<HelpTopic> = []
         var taken: [Range<String.Index>] = []
         for (word, topic) in words where !used.contains(topic) {

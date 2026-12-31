@@ -79,9 +79,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 throw NSFileProviderError(.noSuchItem)
             }
             if changedFields.contains(.contents), let newContents {
-                let staged = try temporaryURL(named: current.lastPathComponent)
-                try fileManager.copyItem(at: newContents, to: staged)
-                _ = try fileManager.replaceItemAt(current, withItemAt: staged)
+                try Data(contentsOf: newContents, options: .mappedIfSafe).write(to: current)
             }
             if changedFields.contains(.filename) || changedFields.contains(.parentItemIdentifier) {
                 guard let parent = FileIdentityIndex.shared.url(for: item.parentItemIdentifier) else {

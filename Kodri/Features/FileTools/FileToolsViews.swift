@@ -184,9 +184,6 @@ struct FileHistoryView: View {
 
     private func withDialogs(_ content: some View) -> some View {
         content
-            .navigationDestination(for: RepositoryRoute.self) { route in
-                RepositoryRouteView(model: model, route: route)
-            }
             .navigationDestination(item: $shownCommit) { commit in
                 CommitDetailView(model: model, commit: commit)
             }

@@ -48,7 +48,6 @@ enum Notifier {
 /// Öffnet beim Antippen einer Mitteilung den hinterlegten Link und zeigt Mitteilungen auch im Vordergrund.
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationDelegate()
-    var openURL: ((URL) -> Void)?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
@@ -63,6 +62,6 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
         guard let link = info["link"] as? String,
               let url = URL(string: link) else { return }
-        await MainActor.run { openURL?(url) }
+        await RepositoryStore.shared.handle(url: url)
     }
 }

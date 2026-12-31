@@ -30,7 +30,8 @@ struct HelpView: View {
         List {
             if query.isEmpty { introSection }
             if !guides.isEmpty {
-                Section("Anleitungen") { ForEach(guides) { GuideRow(guide: $0, progress: progress) } }
+                let known = HelpCheck.current
+                Section("Anleitungen") { ForEach(guides) { GuideRow(guide: $0, progress: progress, known: known) } }
             }
             if !topics.isEmpty {
                 Section("Begriffe") {
@@ -58,9 +59,10 @@ struct HelpView: View {
 private struct GuideRow: View {
     let guide: HelpGuide
     let progress: String
+    let known: Set<HelpCheck>
 
     var body: some View {
-        let done = HelpProgress(progress).count(in: guide, facts: HelpCheck.current)
+        let done = HelpProgress(progress).count(in: guide, facts: known)
         NavigationLink {
             HelpGuideView(guide: guide)
         } label: {
@@ -89,7 +91,8 @@ struct HelpGuideView: View {
         List {
             Section {
                 ForEach(guide.steps.indices, id: \.self) { index in
-                    stepRow(index, isDone: progress.isDone(index, in: guide, facts: known), isNext: index == next)
+                    stepRow(index, isDone: progress.isDone(index, in: guide, facts: known), isNext: index == next,
+                            isAutomatic: guide.steps[index].check.map(known.contains) ?? false)
                 }
             }
             if progress.hasEntries(guide) {
@@ -97,7 +100,7 @@ struct HelpGuideView: View {
             }
             if !guide.related.isEmpty {
                 Section("Passt dazu") {
-                    ForEach(guide.related.compactMap(HelpGuide.guide)) { GuideRow(guide: $0, progress: stored) }
+                    ForEach(guide.related.compactMap(HelpGuide.guide)) { GuideRow(guide: $0, progress: stored, known: known) }
                 }
             }
         }
@@ -106,9 +109,8 @@ struct HelpGuideView: View {
         .helpNavigation()
     }
 
-    private func stepRow(_ index: Int, isDone: Bool, isNext: Bool) -> some View {
+    private func stepRow(_ index: Int, isDone: Bool, isNext: Bool, isAutomatic: Bool) -> some View {
         let step = guide.steps[index]
-        let isAutomatic = step.check.map(HelpCheck.current.contains) ?? false
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
             Button {
                 stored = HelpProgress(stored).toggled(index, in: guide).text

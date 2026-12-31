@@ -21,9 +21,7 @@ struct SSHKeysView: View {
     private var listContent: some View {
         List {
             if keys.isEmpty {
-                Section {
-                    emptyState
-                }
+                Section { ContentUnavailableView("Kein SSH-Schlüssel", systemImage: "key.horizontal") }
             }
 
             ForEach(keys) { key in
@@ -40,11 +38,6 @@ struct SSHKeysView: View {
 
             knownHostsSection
         }
-    }
-
-    /// Nur ein Hinweis – Erzeugen und Importieren stehen direkt darunter.
-    private var emptyState: some View {
-        ContentUnavailableView("Kein SSH-Schlüssel", systemImage: "key.horizontal")
     }
 
     private func keySection(_ key: SSHKeyRecord) -> some View {
@@ -65,12 +58,12 @@ struct SSHKeysView: View {
                         .lineLimit(1)
                 }
             }
-            Button("Öffentlichen Schlüssel kopieren", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = key.publicKeyString
-            }
             .swipeActions(allowsFullSwipe: false) {
                 Button { pendingDelete = key } label: { Label("Löschen", systemImage: "trash") }
                     .tint(.red)
+            }
+            Button("Öffentlichen Schlüssel kopieren", systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = key.publicKeyString
             }
         }
     }
@@ -153,7 +146,7 @@ struct SSHKeysView: View {
                     reload()
                 }
             }
-            .sheet(isPresented: $showImport) { importSheet }
+            .sheet(isPresented: $showImport, onDismiss: clearImport) { importSheet }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
                 handleFileImport(result)
             }
@@ -164,9 +157,8 @@ struct SSHKeysView: View {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         if let text = try? String(contentsOf: url, encoding: .utf8) {
+            clearImport()
             importText = text
-            passphrase = ""
-            needsPassphrase = false
             runImport()
         } else {
             errorMessage = String(localized: "Datei konnte nicht gelesen werden.")
@@ -214,12 +206,17 @@ struct SSHKeysView: View {
         knownHosts = KnownHosts.all()
     }
 
-    private func startImport() {
-        let clipboard = UIPasteboard.general.string ?? ""
-        importText = clipboard.contains("PRIVATE KEY") ? clipboard : ""
+    /// Der private Schlüssel und die Passphrase bleiben nicht im Speicher liegen.
+    private func clearImport() {
+        importText = ""
         passphrase = ""
         needsPassphrase = false
         errorMessage = nil
+    }
+
+    private func startImport() {
+        clearImport()
+        if let clipboard = UIPasteboard.general.string, clipboard.contains("PRIVATE KEY") { importText = clipboard }
         showImport = true
     }
 
@@ -235,6 +232,7 @@ struct SSHKeysView: View {
                 switch result {
                 case .success:
                     showImport = false
+                    clearImport()
                     reload()
                 case .failure(let error as SSHKeyError) where error == .passphraseRequired:
                     needsPassphrase = true
@@ -266,6 +264,7 @@ struct SSHKeysView: View {
 /// Details eines Schlüssels mit öffentlichem Schlüssel, Kommentar und Teilen.
 struct SSHKeyDetailView: View {
     @State var record: SSHKeyRecord
+    @State private var savedComment: String?
     var onChange: (SSHKeyRecord) -> Void
     @State private var copied = false
 
@@ -277,7 +276,7 @@ struct SSHKeyDetailView: View {
                 LabeledContent("Typ", value: record.type.label)
                 LabeledContent("Erstellt", value: record.created.formatted(date: .abbreviated, time: .shortened))
                 TextField("Kommentar", text: $record.comment)
-                    .onSubmit { onChange(record) }
+                    .onSubmit(save)
             }
             Section {
                 Text(record.fingerprint).font(.code).textSelection(.enabled)
@@ -300,6 +299,13 @@ struct SSHKeyDetailView: View {
             }
         }
         .navigationTitle(record.type.label)
-        .onDisappear { onChange(record) }
+        .onAppear { savedComment = savedComment ?? record.comment }
+        .onDisappear(perform: save)
+    }
+
+    private func save() {
+        guard let savedComment, savedComment != record.comment else { return }
+        self.savedComment = record.comment
+        onChange(record)
     }
 }

@@ -62,7 +62,6 @@ enum BackgroundRefresh {
                           info: ["link": "kodri://repo/\(encoded)"],
                           identifier: "fetch-\(result.name)")
         }
-        UserDefaults.standard.set(Date(), forKey: "lastBackgroundFetch")
         await RepositoryStore.shared.refresh()
         await WidgetBridge.finish()
     }

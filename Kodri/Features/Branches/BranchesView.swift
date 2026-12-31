@@ -6,7 +6,6 @@ struct BranchesView: View {
 
     @State private var showNewBranch = false
     @State private var newBranchName = ""
-    @State private var checkoutNew = true
     @State private var renaming: BranchInfo?
     @State private var renameText = ""
     @State private var pendingDelete: BranchInfo?
@@ -90,7 +89,6 @@ struct BranchesView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     newBranchName = ""
-                    checkoutNew = true
                     showNewBranch = true
                 } label: {
                     Label("Neuer Branch", systemImage: "plus")
@@ -114,16 +112,14 @@ struct BranchesView: View {
         } message: {
             Text("Ausgehend von \(model.head.displayName)")
         }
-        .alert("Branch umbenennen", isPresented: Binding(isPresent: $renaming)) {
+        .alert("Branch umbenennen", isPresented: Binding(isPresent: $renaming), presenting: renaming) { branch in
             TextField("Name", text: $renameText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Button("Abbrechen", role: .cancel) {}
             Button("Umbenennen") {
-                if let branch = renaming {
-                    let name = renameText
-                    Task { await model.renameBranch(branch, to: name) }
-                }
+                let name = renameText
+                Task { await model.renameBranch(branch, to: name) }
             }
         }
         .alert("Neuer Tag", isPresented: $showNewTag) {
@@ -219,7 +215,7 @@ struct BranchesView: View {
     private func upstreamButton(_ branch: BranchInfo) -> some View {
         if branch.upstream != nil {
             Button { Task { await model.setUpstream(branch, upstream: nil) } } label: {
-                Label("Upstream entfernen", systemImage: "link.badge.plus")
+                Label("Upstream entfernen", systemImage: "minus.circle")
             }
         } else if let remote = model.remoteBranches.first(where: { $0.shortName == branch.name }) {
             Button { Task { await model.setUpstream(branch, upstream: remote.name) } } label: {
@@ -285,7 +281,7 @@ private struct TagRowLabel: View {
     var body: some View {
         HStack {
             Image(systemName: "tag.fill")
-                .foregroundStyle(.purple)
+                .foregroundStyle(.secondary)
             Text(tag.name)
             Spacer()
             if let target = tag.targetID {

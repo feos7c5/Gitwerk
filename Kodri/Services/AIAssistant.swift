@@ -27,7 +27,7 @@ enum AIAssistant {
     }
 
     /// Sprache der App, damit das Modell auch so antwortet.
-    fileprivate static var language: String {
+    private static var language: String {
         let code = Bundle.main.preferredLocalizations.first ?? "en"
         return Locale(identifier: "de").localizedString(forLanguageCode: code) ?? "Englisch"
     }
@@ -38,6 +38,8 @@ enum AIAssistant {
         let response = try await session.respond(to: prompt)
         return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    private static func changes(_ diffs: [FileDiff]) -> String { "Änderungen:\n" + DiffText.render(diffs) }
 
     private static func clip(_ text: String) -> String {
         text.count > maxInput ? String(text.prefix(maxInput)) + "\n… (gekürzt)" : text
@@ -51,7 +53,7 @@ enum AIAssistant {
             ohne Punkt am Ende (z. B. „Login-Fehler bei leerem Passwort beheben“). Falls hilfreich, nach einer \
             Leerzeile zwei bis drei kurze Stichpunkte mit „- “. Antworte nur mit der Nachricht.
             """,
-            prompt: "Änderungen:\n" + clip(DiffText.render(diffs)))
+            prompt: clip(changes(diffs)))
     }
 
     /// Erklärt Änderungen in einfacher Sprache.
@@ -62,7 +64,7 @@ enum AIAssistant {
             Beginne mit einem Satz, was sich insgesamt ändert. Danach höchstens fünf kurze Stichpunkte. \
             Keine Fachbegriffe ohne Erklärung, kein Code.
             """,
-            prompt: (title.map { "Titel: \($0)\n" } ?? "") + "Änderungen:\n" + clip(DiffText.render(diffs)))
+            prompt: clip((title.map { "Titel: \($0)\n" } ?? "") + changes(diffs)))
     }
 
     /// Schlägt eine Zusammenführung zweier widersprüchlicher Fassungen vor.
@@ -97,48 +99,34 @@ enum AIAssistant {
             Du fasst Pull Requests auf \(language) zusammen: ein Satz zum Zweck, dann bis zu fünf Stichpunkte zu den \
             wichtigsten Änderungen und – falls erkennbar – ein Stichpunkt „Achtung:“ zu möglichen Risiken.
             """,
-            prompt: "Titel: \(title)\nBeschreibung: \(body)\n\nÄnderungen:\n" + clip(DiffText.render(diffs)))
+            prompt: clip("Titel: \(title)\nBeschreibung: \(body)\n\n" + changes(diffs)))
     }
-}
 
-extension AIAssistant {
     /// Schlägt Titel (erste Zeile) und Beschreibung für einen neuen Pull Request vor.
     static func describePullRequest(commits: [CommitInfo], diffs: [FileDiff]) async throws -> String {
         let log = commits.prefix(30).map { "- " + $0.summary }.joined(separator: "\n")
-        let session = LanguageModelSession(instructions: """
+        return try await ask(instructions: """
             Du schreibst Pull-Request-Texte auf \(language). Erste Zeile: Titel, höchstens 70 Zeichen, ohne Punkt. \
             Danach eine Leerzeile, dann ein Abschnitt „## Was ändert sich?“ mit Stichpunkten und – falls sinnvoll – \
             „## Wie testen?“ mit kurzen Schritten. Antworte nur mit dem Text.
-            """)
-        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
-        var input = "Commits:\n" + log + "\n\nÄnderungen:\n" + DiffText.render(diffs)
-        if input.count > 7000 { input = String(input.prefix(7000)) + "\n… (gekürzt)" }
-        return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
+            """, prompt: clip("Commits:\n" + log + "\n\n" + changes(diffs)))
     }
 
     /// Fasst zusammen, was andere seit dem letzten Pull geändert haben.
     static func summarizeIncoming(commits: [CommitInfo], diffs: [FileDiff]) async throws -> String {
-        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
-        let session = LanguageModelSession(instructions: """
+        let log = commits.prefix(40).map { "- \($0.authorName): \($0.summary)" }.joined(separator: "\n")
+        return try await ask(instructions: """
             Du erklärst einem Entwickler auf \(language), was sich in seinem Projekt geändert hat. Ein Satz zum Überblick, dann \
             höchstens fünf Stichpunkte mit dem Wichtigsten, bei jedem den Namen der Person. Keine Einleitung.
-            """)
-        let log = commits.prefix(40).map { "- \($0.authorName): \($0.summary)" }.joined(separator: "\n")
-        var input = "Commits:\n" + log + "\n\nÄnderungen:\n" + DiffText.render(diffs)
-        if input.count > 7000 { input = String(input.prefix(7000)) + "\n… (gekürzt)" }
-        return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
+            """, prompt: clip("Commits:\n" + log + "\n\n" + changes(diffs)))
     }
 
     /// Erklärt, warum ein CI-Job fehlgeschlagen sein könnte – anhand der Änderungen.
     static func explainFailure(checkNames: [String], diffs: [FileDiff]) async throws -> String {
-        guard isAvailable else { throw GitError(unavailableReason ?? String(localized: "KI nicht verfügbar.")) }
-        let session = LanguageModelSession(instructions: """
+        try await ask(instructions: """
             Du hilfst auf \(language) bei fehlgeschlagenen automatischen Prüfungen (CI). Nenne in einfacher Sprache die \
             wahrscheinlichsten Ursachen anhand der Änderungen und was man prüfen sollte. Höchstens fünf Stichpunkte.
-            """)
-        var input = "Fehlgeschlagene Prüfungen: " + checkNames.joined(separator: ", ") + "\n\nÄnderungen:\n" + DiffText.render(diffs)
-        if input.count > 7000 { input = String(input.prefix(7000)) + "\n… (gekürzt)" }
-        return try await session.respond(to: input).content.trimmingCharacters(in: .whitespacesAndNewlines)
+            """, prompt: clip("Fehlgeschlagene Prüfungen: " + checkNames.joined(separator: ", ") + "\n\n" + changes(diffs)))
     }
 }
 
@@ -157,8 +145,8 @@ enum DiffText {
                     default: output += " " + line.content + "\n"
                     }
                 }
+                if output.utf8.count > 12_000 { return output }
             }
-            if output.count > 12_000 { break }
         }
         return output
     }

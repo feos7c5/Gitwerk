@@ -245,7 +245,7 @@ struct ConnectAccountView: View {
 
     /// Prüft den eingefügten Schlüssel beim Dienst und speichert ihn mit dem echten Benutzernamen.
     private func saveToken() async {
-        let token = pastedToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = trimmedToken
         let host = normalizedHost
         isWorking = true
         errorMessage = nil

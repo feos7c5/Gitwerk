@@ -58,7 +58,7 @@ struct SSHURL: Hashable, Sendable {
     /// oder generell, wenn `preferAccount` gesetzt ist.
     static func preferredURL(for string: String, preferAccount: Bool) -> String {
         guard let ssh = SSHURL(string), CredentialStore.hasAccount(forHost: ssh.host) else { return string }
-        if preferAccount || SSHKeyStore.all().isEmpty { return ssh.httpsURL }
+        if preferAccount || SSHKeyStore.isEmpty { return ssh.httpsURL }
         return string
     }
 }
@@ -98,24 +98,6 @@ struct SSHKeyRecord: Codable, Sendable, Equatable, Identifiable {
     let rawPrivateKey: Data
     var comment: String
     let created: Date
-
-    init(type: SSHKeyType, rawPrivateKey: Data, comment: String, created: Date) {
-        self.type = type
-        self.rawPrivateKey = rawPrivateKey
-        self.comment = comment
-        self.created = created
-    }
-
-    enum CodingKeys: String, CodingKey { case id, type, rawPrivateKey, comment, created }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
-        type = try container.decode(SSHKeyType.self, forKey: .type)
-        rawPrivateKey = try container.decode(Data.self, forKey: .rawPrivateKey)
-        comment = try container.decode(String.self, forKey: .comment)
-        created = try container.decode(Date.self, forKey: .created)
-    }
 
     func nioPrivateKey() throws -> NIOSSHPrivateKey {
         switch type {
@@ -165,8 +147,7 @@ struct SSHKeyRecord: Codable, Sendable, Equatable, Identifiable {
 
     /// SHA256-Fingerprint wie `ssh-keygen -lf`.
     var fingerprint: String {
-        let parts = publicKeyString.split(separator: " ")
-        guard parts.count >= 2, let blob = Data(base64Encoded: String(parts[1])) else { return "" }
+        guard let blob = publicKeyBlob else { return "" }
         let digest = Data(SHA256.hash(data: blob)).base64EncodedString()
         return "SHA256:" + digest.replacingOccurrences(of: "=", with: "")
     }
@@ -194,15 +175,7 @@ enum SSHKeyStore {
         decode(account) + decode(localAccount)
     }
 
-    /// Erster Schlüssel (für Anzeigen, die nur einen brauchen).
-    static func load() -> SSHKeyRecord? { all().first }
-
-    private static func saveAll(_ records: [SSHKeyRecord]) {
-        let portable = records.filter { $0.type != .secureEnclave }
-        let enclave = records.filter { $0.type == .secureEnclave }
-        save(portable, account: account, synchronizable: true)
-        save(enclave, account: localAccount, synchronizable: false)
-    }
+    static var isEmpty: Bool { all().isEmpty }
 
     private static func save(_ records: [SSHKeyRecord], account: String, synchronizable: Bool) {
         guard !records.isEmpty else {
@@ -214,10 +187,11 @@ enum SSHKeyStore {
         }
     }
 
+    /// Ein Schlüssel, den es schon gibt, wird nicht doppelt gespeichert.
     static func add(_ record: SSHKeyRecord) {
-        var records = all()
-        records.append(record)
-        saveAll(records)
+        let records = all()
+        guard !records.contains(where: { $0.rawPrivateKey == record.rawPrivateKey }) else { return }
+        saveAll(records + [record])
     }
 
     static func update(_ record: SSHKeyRecord) {

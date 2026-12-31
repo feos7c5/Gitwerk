@@ -195,6 +195,9 @@ enum SymmetricDecryptor {
     }
 
     static func cbc(algorithm: CCAlgorithm, key: [UInt8], iv: [UInt8], data: [UInt8], padding: Bool) throws -> [UInt8] {
+        guard iv.count >= (algorithm == CCAlgorithm(kCCAlgorithm3DES) ? kCCBlockSize3DES : kCCBlockSizeAES128) else {
+            throw SSHKeyError.malformed("IV")
+        }
         var output = [UInt8](repeating: 0, count: data.count + 32)
         var moved = 0
         let options = CCOptions(padding ? kCCOptionPKCS7Padding : 0)
@@ -263,12 +266,16 @@ struct KodriRSAPrivateKey: NIOSSHPrivateKeyProtocol {
     }
 
     func signature<D: DataProtocol>(for data: D) throws -> NIOSSHSignatureProtocol {
+        KodriRSASignature(rawRepresentation: try sign(Data(data)))
+    }
+
+    func sign(_ data: Data) throws -> Data {
         var error: Unmanaged<CFError>?
         guard let signature = SecKeyCreateSignature(secKey, .rsaSignatureMessagePKCS1v15SHA512,
-                                                    Data(data) as CFData, &error) as Data? else {
+                                                    data as CFData, &error) as Data? else {
             throw SSHKeyError.unsupported(String(localized: "RSA-Signatur"))
         }
-        return KodriRSASignature(rawRepresentation: signature)
+        return signature
     }
 }
 
@@ -351,10 +358,10 @@ enum SSHKeyParser {
             return try parseOpenSSH(body, passphrase: passphrase)
         case "RSA PRIVATE KEY":
             let der = try decryptLegacyPEM(body, headers: headers, passphrase: passphrase)
-            return try rsaRecord(pkcs1: der, comment: "importiert")
+            return try rsaRecord(pkcs1: der)
         case "EC PRIVATE KEY":
             let der = try decryptLegacyPEM(body, headers: headers, passphrase: passphrase)
-            return try ecRecord(der: der, comment: "importiert")
+            return try ecRecord(der: der)
         case "PRIVATE KEY":
             return try parsePKCS8(body)
         case "ENCRYPTED PRIVATE KEY":
@@ -432,13 +439,13 @@ enum SSHKeyParser {
         let privateKey = parts[2].content
         switch oid {
         case oidRSA:
-            return try rsaRecord(pkcs1: privateKey, comment: "importiert")
+            return try rsaRecord(pkcs1: privateKey)
         case oidEC:
-            return try ecRecord(der: der, comment: "importiert")
+            return try ecRecord(der: der)
         case oidEd25519:
             let inner = try DERReader.parse(privateKey)
             guard inner.content.count == 32 else { throw SSHKeyError.malformed("Ed25519") }
-            return SSHKeyRecord(type: .ed25519, rawPrivateKey: Data(inner.content), comment: "importiert", created: .now)
+            return SSHKeyRecord(type: .ed25519, rawPrivateKey: Data(inner.content), comment: "", created: .now)
         default:
             throw SSHKeyError.unsupported(String(localized: "Schlüsseltyp \(oid)"))
         }
@@ -452,9 +459,11 @@ enum SSHKeyParser {
             throw SSHKeyError.unsupported(String(localized: "nur PBES2-verschlüsselte PKCS#8-Schlüssel"))
         }
         let params = try algorithm[1].children()
+        guard params.count == 2 else { throw SSHKeyError.malformed("PBES2") }
         let kdf = try params[0].children()
         guard kdf.count == 2, kdf[0].oid == oidPBKDF2 else { throw SSHKeyError.unsupported(String(localized: "nur PBKDF2")) }
         let kdfParams = try kdf[1].children()
+        guard kdfParams.count >= 2, (1...10_000_000).contains(kdfParams[1].intValue) else { throw SSHKeyError.malformed("PBKDF2") }
         let salt = kdfParams[0].content
         let iterations = kdfParams[1].intValue
         var prf = CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA1)
@@ -467,6 +476,7 @@ enum SSHKeyParser {
             }
         }
         let scheme = try params[1].children()
+        guard scheme.count == 2 else { throw SSHKeyError.malformed("PBES2") }
         let keyLength: Int
         switch scheme[0].oid {
         case "2.16.840.1.101.3.4.1.2": keyLength = 16
@@ -578,7 +588,7 @@ enum SSHKeyParser {
         }
     }
 
-    static func rsaRecord(pkcs1: [UInt8], comment: String) throws -> SSHKeyRecord {
+    private static func rsaRecord(pkcs1: [UInt8], comment: String = "") throws -> SSHKeyRecord {
         let key = try KodriRSAPrivateKey(pkcs1: Data(pkcs1))
         guard key.modulus.count * 8 >= 2000 else {
             throw SSHKeyError.unsupported(String(localized: "RSA-Schlüssel unter 2048 Bit"))
@@ -586,16 +596,16 @@ enum SSHKeyParser {
         return SSHKeyRecord(type: .rsa, rawPrivateKey: Data(pkcs1), comment: comment, created: .now)
     }
 
-    private static func ecRecord(der: [UInt8], comment: String) throws -> SSHKeyRecord {
+    private static func ecRecord(der: [UInt8]) throws -> SSHKeyRecord {
         let data = Data(der)
         if let key = try? P256.Signing.PrivateKey(derRepresentation: data) {
-            return SSHKeyRecord(type: .ecdsaP256, rawPrivateKey: key.rawRepresentation, comment: comment, created: .now)
+            return SSHKeyRecord(type: .ecdsaP256, rawPrivateKey: key.rawRepresentation, comment: "", created: .now)
         }
         if let key = try? P384.Signing.PrivateKey(derRepresentation: data) {
-            return SSHKeyRecord(type: .ecdsaP384, rawPrivateKey: key.rawRepresentation, comment: comment, created: .now)
+            return SSHKeyRecord(type: .ecdsaP384, rawPrivateKey: key.rawRepresentation, comment: "", created: .now)
         }
         if let key = try? P521.Signing.PrivateKey(derRepresentation: data) {
-            return SSHKeyRecord(type: .ecdsaP521, rawPrivateKey: key.rawRepresentation, comment: comment, created: .now)
+            return SSHKeyRecord(type: .ecdsaP521, rawPrivateKey: key.rawRepresentation, comment: "", created: .now)
         }
         throw SSHKeyError.unsupported(String(localized: "EC-Kurve (unterstützt: P-256, P-384, P-521)"))
     }

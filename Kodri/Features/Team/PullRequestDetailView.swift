@@ -147,12 +147,10 @@ struct PullRequestDetailView: View {
                     }
                 }
             }
-            .alert("\(kind.pullRequestName) mergen?", isPresented: Binding(isPresent: $pendingMerge)) {
+            .alert("\(kind.pullRequestName) mergen?", isPresented: Binding(isPresent: $pendingMerge), presenting: pendingMerge) { method in
                 Button("Abbrechen", role: .cancel) {}
-                if let method = pendingMerge {
-                    Button(method.label) { Task { await merge(method) } }
-                }
-            } message: {
+                Button(method.label) { Task { await merge(method) } }
+            } message: { _ in
                 Text("Die Änderungen aus „\(pull.sourceBranch)“ werden in „\(pull.targetBranch)“ übernommen.")
             }
     }
@@ -267,8 +265,10 @@ struct PullRequestDetailView: View {
 
     private func sendComment() async {
         let text = newComment.trimmingCharacters(in: .whitespacesAndNewlines)
-        await perform(String(localized: "Kommentar gesendet.")) { try await $0.comment(onPullRequest: pull.number, body: text) }
-        if error == nil { newComment = "" }
+        await perform(String(localized: "Kommentar gesendet.")) {
+            try await $0.comment(onPullRequest: pull.number, body: text)
+            newComment = ""
+        }
     }
 
     private func merge(_ method: MergeMethod) async {

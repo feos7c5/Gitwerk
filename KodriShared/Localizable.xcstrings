@@ -8552,23 +8552,6 @@
         }
       }
     },
-    "Empfang nicht möglich." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empfang nicht möglich."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receiving is not possible."
-          }
-        }
-      }
-    },
     "Empfang nicht möglich: %@. Ist „Lokales Netzwerk“ für Kodri erlaubt?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14706,23 +14689,6 @@
         }
       }
     },
-    "Neu in Kodri %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu in Kodri %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New in Kodri %@"
-          }
-        }
-      }
-    },
     "Neu laden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17154,23 +17120,6 @@
         }
       }
     },
-    "RSA-Signatur fehlgeschlagen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RSA-Signatur fehlgeschlagen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The RSA signature failed."
-          }
-        }
-      }
-    },
     "RSA-Struktur" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18905,6 +18854,23 @@
         }
       }
     },
+    "Signiert" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed"
+          }
+        }
+      }
+    },
     "Signierte Commits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19309,6 +19275,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete stash"
+          }
+        }
+      }
+    },
+    "Stash löschen?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash löschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete stash?"
           }
         }
       }

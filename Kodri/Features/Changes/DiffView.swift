@@ -18,6 +18,8 @@ struct DiffView: View {
     @State private var selecting = false
     @State private var selected: Set<Int> = []
     @State private var confirmDiscard: Set<Int>?
+    @State private var contentWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var supportsPartial: Bool {
         model != nil && mode != .readOnly && !diff.isBinary && (diff.kind == .modified || diff.kind == .renamed)
@@ -36,18 +38,21 @@ struct DiffView: View {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 summary
                     .padding()
+                    .containerRelativeFrame(.horizontal)
+                    .pinnedToLeadingEdge()
                 diffBody
             }
-            .padding(.bottom, 120)
+            .padding(.bottom, 40)
             .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
                 wrap ? width : max(width, contentWidth)
             }
         }
+        .onChange(of: typeSize, initial: true) { contentWidth = measureWidth() }
     }
 
     /// Breite der längsten Zeile. Die Liste lädt Zeilen erst beim Scrollen und kennt ihre Breite sonst nicht –
     /// lange Zeilen wären abgeschnitten.
-    private var contentWidth: CGFloat {
+    private func measureWidth() -> CGFloat {
         var columns = 0
         for hunk in diff.hunks {
             for line in hunk.lines {
@@ -147,12 +152,10 @@ struct DiffView: View {
                 }
             }
             .animation(.spring(duration: 0.3), value: selected.isEmpty)
-            .alert("Ausgewählte Änderungen verwerfen?", isPresented: Binding(isPresent: $confirmDiscard)) {
+            .alert("Ausgewählte Änderungen verwerfen?", isPresented: Binding(isPresent: $confirmDiscard), presenting: confirmDiscard) { lines in
                 Button("Abbrechen", role: .cancel) {}
-                Button("Verwerfen", role: .destructive) {
-                    if let lines = confirmDiscard { apply(lines, .discard) }
-                }
-            } message: {
+                Button("Verwerfen", role: .destructive) { apply(lines, .discard) }
+            } message: { _ in
                 Text("Die Änderungen im Arbeitsverzeichnis gehen verloren.")
             }
     }
@@ -217,6 +220,7 @@ struct DiffView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .pinnedToLeadingEdge()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.bar)
     }
@@ -287,18 +291,7 @@ private struct DiffLineRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            if selectable {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
-                    .frame(width: 24)
-            }
-            Text(oldNumber)
-                .frame(width: 40, alignment: .trailing)
-            Text(newNumber)
-                .frame(width: 40, alignment: .trailing)
-            Text(marker)
-                .frame(width: 18)
-                .foregroundStyle(markerColor)
+            gutter
             Text(displayContent)
                 .foregroundStyle(line.kind == .noNewline ? Color.secondary : Color.primary)
                 .italic(line.kind == .noNewline)
@@ -312,5 +305,39 @@ private struct DiffLineRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(background)
         .textSelection(.enabled)
+    }
+
+    /// Auswahl, Zeilennummern und Vorzeichen bleiben stehen, wenn der Code seitwärts scrollt.
+    private var gutter: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if selectable {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
+                    .frame(width: 24)
+            }
+            Text(oldNumber)
+                .frame(width: 40, alignment: .trailing)
+            Text(newNumber)
+                .frame(width: 40, alignment: .trailing)
+            Text(marker)
+                .frame(width: 18)
+                .foregroundStyle(markerColor)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background {
+            Color(uiColor: .systemBackground)
+            background
+        }
+        .pinnedToLeadingEdge()
+        .zIndex(1)
+    }
+}
+
+private extension View {
+    /// Bleibt beim seitlichen Scrollen am linken Rand stehen.
+    func pinnedToLeadingEdge() -> some View {
+        visualEffect { content, proxy in
+            content.offset(x: max(0, -proxy.frame(in: .scrollView).minX))
+        }
     }
 }

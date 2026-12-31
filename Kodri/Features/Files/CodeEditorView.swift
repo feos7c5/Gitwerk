@@ -258,11 +258,6 @@ struct CodeEditor: UIViewRepresentable {
 }
 
 extension String {
-    /// Alle Zeilenenden als „\\n“ (Windows-Dateien nutzen „\\r\\n“).
-    var withPlainLineEndings: String {
-        guard utf8.contains(13) else { return self }
-        return replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-    }
 
     /// Zeile ohne Windows-Zeilenende – das Zeichen würde in der Anzeige eine zusätzliche Leerzeile erzeugen.
     var withoutCarriageReturn: String {

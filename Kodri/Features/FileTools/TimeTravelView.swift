@@ -182,25 +182,3 @@ struct TimeTravelView: View {
         return Version(text: text, addedLines: changes.addedLines, removed: changes.removed)
     }
 }
-
-/// Zeilenweiser Unterschied zweier Texte; unterschiedliche Zeilenenden zählen nicht.
-struct LineChanges: Equatable, Sendable {
-    /// Neue Zeilen, ab 1 gezählt.
-    var addedLines: [Int] = []
-    var removed = 0
-
-    init() {}
-
-    init(old: String, new: String) {
-        let oldLines = old.withPlainLineEndings.components(separatedBy: "\n")
-        let newLines = new.withPlainLineEndings.components(separatedBy: "\n")
-        guard oldLines.count + newLines.count < 40_000 else { return }
-        for change in newLines.difference(from: oldLines) {
-            switch change {
-            case .insert(let offset, _, _): addedLines.append(offset + 1)
-            case .remove: removed += 1
-            }
-        }
-        addedLines.sort()
-    }
-}

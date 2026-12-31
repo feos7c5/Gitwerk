@@ -9,7 +9,7 @@ struct ChangesView: View {
     @State private var openDiff: (diff: FileDiff, title: String, mode: DiffMode)?
     @State private var showStash = false
     @State private var stashMessage = ""
-    @State private var stashUntracked = true
+    @State private var pendingStashDrop: StashInfo?
 
     var body: some View {
         withSheets(withToolbar(listContent))
@@ -88,7 +88,9 @@ struct ChangesView: View {
                     Button("Überspringen", systemImage: "forward.fill") {
                         Task { await model.rebaseSkip(identity: settings.identity) }
                     }
+                    .disabled(model.isBusy)
                     Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
+                        .disabled(model.isBusy)
                 } footer: {
                     Text("Konflikte lösen, dann „Fortsetzen“.")
                 }
@@ -99,6 +101,7 @@ struct ChangesView: View {
                     Label(state, systemImage: "arrow.triangle.merge")
                         .foregroundStyle(Theme.modified)
                     Button("Abbrechen", systemImage: "xmark.circle", role: .destructive) { Task { await model.abortMerge() } }
+                        .disabled(model.isBusy)
                 } footer: {
                     Text("Konflikte lösen, dann committen.")
                 }
@@ -229,7 +232,7 @@ struct ChangesView: View {
                             .tint(Theme.accent)
                         }
                         .swipeActions(edge: .trailing) {
-                            Button { Task { await model.dropStash(stash) } } label: {
+                            Button { pendingStashDrop = stash } label: {
                                 Label("Löschen", systemImage: "trash")
                             }
                             .tint(.red)
@@ -238,7 +241,7 @@ struct ChangesView: View {
                             Button { Task { await model.popStash(stash) } } label: {
                                 Label("Anwenden & entfernen", systemImage: "tray.and.arrow.up")
                             }
-                            Button(role: .destructive) { Task { await model.dropStash(stash) } } label: {
+                            Button(role: .destructive) { pendingStashDrop = stash } label: {
                                 Label("Löschen", systemImage: "trash")
                             }
                         }
@@ -289,12 +292,18 @@ struct ChangesView: View {
         } message: {
             Text("Nicht gestagte Änderungen gehen verloren, neue Dateien werden gelöscht.")
         }
+        .alert("Stash löschen?", isPresented: Binding(isPresent: $pendingStashDrop), presenting: pendingStashDrop) { stash in
+            Button("Abbrechen", role: .cancel) {}
+            Button("Löschen", role: .destructive) { Task { await model.dropStash(stash) } }
+        } message: { stash in
+            Text(stash.message)
+        }
         .alert("Änderungen stashen", isPresented: $showStash) {
             TextField("Beschreibung (optional)", text: $stashMessage)
             Button("Abbrechen", role: .cancel) {}
             Button("Stashen") {
                 let message = stashMessage
-                Task { await model.stash(message: message, includeUntracked: stashUntracked, identity: settings.identity) }
+                Task { await model.stash(message: message, includeUntracked: true, identity: settings.identity) }
             }
         } message: {
             Text("Neue Dateien werden mit gestasht.")

@@ -363,7 +363,7 @@ struct AddSyncTargetView: View {
 
     @ViewBuilder
     private var sshKeyRow: some View {
-        if SSHKeyStore.load() != nil {
+        if !SSHKeyStore.isEmpty {
             Label("SSH-Schlüssel vorhanden", systemImage: "key.horizontal.fill")
                 .foregroundStyle(Theme.added)
         } else {
@@ -395,7 +395,7 @@ struct AddSyncTargetView: View {
 
     private var hasAccount: Bool {
         guard let host else { return false }
-        return credentials.accounts.contains { CredentialStore.normalizeHost($0.host) == host.lowercased() }
+        return CredentialStore.hasAccount(forHost: host)
     }
 
     private var cleanName: String {

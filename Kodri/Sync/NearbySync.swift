@@ -47,7 +47,6 @@ final class NearbySync: NSObject {
     @ObservationIgnored private var advertiser: MCNearbyServiceAdvertiser?
     @ObservationIgnored private var pendingSend: (peer: MCPeerID, repository: URL)?
     @ObservationIgnored private var progressObservation: NSKeyValueObservation?
-    @ObservationIgnored weak var store: RepositoryStore?
 
     func startBrowsing() {
         guard browser == nil else { return }
@@ -127,17 +126,13 @@ final class NearbySync: NSObject {
     }
 
     private func importReceived(_ url: URL, from peer: MCPeerID) {
-        guard let store else {
-            phase = .failed(String(localized: "Empfang nicht möglich."))
-            return
-        }
         let nameParts: [String] = peer.displayName.lowercased()
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
         let remoteName: String = "nearby-" + nameParts.joined(separator: "-")
         Task {
             do {
-                let message = try await store.importArchive(url, remoteName: remoteName)
+                let message = try await RepositoryStore.shared.importArchive(url, remoteName: remoteName)
                 phase = .done(message)
             } catch {
                 phase = .failed(error.localizedDescription)

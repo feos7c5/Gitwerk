@@ -3,9 +3,7 @@ import UserNotifications
 
 @main
 struct KodriApp: App {
-    @State private var store = RepositoryStore.shared
-    @State private var settings = AppSettings.shared
-    @State private var credentials = CredentialStore.shared
+    private let settings = AppSettings.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -25,15 +23,8 @@ struct KodriApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(store)
-                .environment(settings)
-                .environment(credentials)
                 .appAppearance(settings.appearance)
                 .kodriStyle()
-                .onAppear {
-                    NearbySync.shared.store = store
-                    NotificationDelegate.shared.openURL = { url in store.handle(url: url) }
-                }
         }
         .commands {
             GitCommands(settings: settings)
@@ -57,9 +48,6 @@ struct KodriApp: App {
         WindowGroup("Repository", id: "repository", for: URL.self) { $url in
             if let url {
                 RepositoryView(url: url)
-                .environment(store)
-                .environment(settings)
-                .environment(credentials)
                 .appAppearance(settings.appearance)
                 .kodriStyle()
             } else {
@@ -81,15 +69,6 @@ struct RootView: View {
     @Environment(\.credentialStore) private var credentials
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppTab = .overview
-    /// Zuletzt gesehene Version – für „Neu in Kodri …“ nach einem Update.
-    @AppStorage("lastSeenVersion") private var lastSeenVersion = ""
-    @State private var whatsNew: WhatsNewSheet?
-
-    struct WhatsNewSheet: Identifiable {
-        let id = UUID()
-        let version: String
-        let items: [WhatsNewItem]
-    }
 
     var body: some View {
         layout
@@ -97,11 +76,6 @@ struct RootView: View {
             .task { await macPeriodicFetch() }
             .task(id: store.repositories.isEmpty && credentials.accounts.isEmpty) {
                 if !store.repositories.isEmpty || !credentials.accounts.isEmpty { await Notifier.askOnce() }
-            }
-            .onAppear(perform: checkWhatsNew)
-            .sheet(item: $whatsNew, onDismiss: { lastSeenVersion = WhatsNew.currentVersion }) { sheet in
-                WhatsNewView(version: sheet.version, items: sheet.items)
-                    .presentationDetents([.large])
             }
             .onOpenURL { url in
                 selection = .repositories
@@ -174,16 +148,6 @@ struct RootView: View {
                 .opacity(0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-        }
-    }
-
-    private func checkWhatsNew() {
-        let current = WhatsNew.currentVersion
-        guard current != lastSeenVersion else { return }
-        if !lastSeenVersion.isEmpty, let items = WhatsNew.currentItems {
-            whatsNew = WhatsNewSheet(version: current, items: items)
-        } else {
-            lastSeenVersion = current
         }
     }
 

@@ -95,12 +95,10 @@ final class FileIdentityIndex: @unchecked Sendable {
             let candidate = root.appendingPathComponent(cached)
             if Self.inode(of: candidate) == inode { return candidate }
         }
-        let found = rescan(looking: inode)
-        return found
+        return rescan(looking: inode)
     }
 
-    @discardableResult
-    func rescan(looking target: UInt64? = nil) -> URL? {
+    private func rescan(looking target: UInt64) -> URL? {
         let root = SharedRoot.repositories
         var result: URL?
         var fresh: [UInt64: String] = [:]
