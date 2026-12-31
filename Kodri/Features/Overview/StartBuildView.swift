@@ -135,6 +135,7 @@ struct StartBuildView: View {
 /// Dateien aus Releases und Builds laden, zum Beispiel eine App.
 struct BuildFilesView: View {
     let client: ForgeClient
+    @Environment(\.scenePhase) private var scenePhase
     @State private var files: [BuildFile] = []
     @State private var isLoading = true
     @State private var error: String?
@@ -153,14 +154,14 @@ struct BuildFilesView: View {
         }
         .navigationTitle("Dateien")
         .navigationBarTitleDisplayMode(.inline)
-        .task { if files.isEmpty { await load() } }
+        .task(id: scenePhase) { if scenePhase == .active { await load() } }
         .refreshable { await load() }
     }
 
     @ViewBuilder
     private func section(_ title: String, _ items: [BuildFile]) -> some View {
         if !items.isEmpty {
-            Section(title) { ForEach(items) { BuildFileRow(file: $0, client: client) } }
+            Section(title) { ForEach(items, id: \.self) { BuildFileRow(file: $0, client: client) { await load() } } }
         }
     }
 
@@ -170,7 +171,7 @@ struct BuildFilesView: View {
             files = try await client.buildFiles()
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            if !Task.isCancelled { self.error = error.localizedDescription }
         }
     }
 }
@@ -179,6 +180,8 @@ struct BuildFilesView: View {
 private struct BuildFileRow: View {
     let file: BuildFile
     let client: ForgeClient
+    /// Holt die Liste neu, wenn es die Datei auf dem Server nicht mehr gibt.
+    let onOutdated: () async -> Void
     @State private var progress: Double?
     @State private var location: URL?
     @State private var error: String?
@@ -217,6 +220,9 @@ private struct BuildFileRow: View {
                 location = try await client.download(file) { value in Task { @MainActor in if progress != nil { progress = value } } }
             } catch is CancellationError {
             } catch let failure as URLError where failure.code == .cancelled {
+            } catch let failure as ForgeError where failure.status == 404 {
+                error = failure.localizedDescription
+                await onOutdated()
             } catch {
                 self.error = error.localizedDescription
             }

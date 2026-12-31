@@ -111,6 +111,7 @@ extension ForgeClient {
             if url.host == repo.host, let token { request.setValue((repo.kind == .gitea ? "token " : "Bearer ") + token, forHTTPHeaderField: "Authorization") }
         }
         request.timeoutInterval = 120
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         let (location, response) = try await URLSession.shared.download(for: request, delegate: DownloadDelegate(progress))
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {

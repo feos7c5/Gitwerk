@@ -504,6 +504,8 @@ struct ForgeClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 30
+        // Server erlauben Zwischenspeichern, dann bliebe hier Altes stehen.
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Kodri", forHTTPHeaderField: "User-Agent")
         switch repo.kind {
         case .github:
