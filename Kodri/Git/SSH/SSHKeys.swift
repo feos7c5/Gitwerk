@@ -177,6 +177,11 @@ enum SSHKeyStore {
 
     static var isEmpty: Bool { all().isEmpty }
 
+    private static func saveAll(_ records: [SSHKeyRecord]) {
+        save(records.filter { $0.type != .secureEnclave }, account: account, synchronizable: true)
+        save(records.filter { $0.type == .secureEnclave }, account: localAccount, synchronizable: false)
+    }
+
     private static func save(_ records: [SSHKeyRecord], account: String, synchronizable: Bool) {
         guard !records.isEmpty else {
             Keychain.delete(service: service, account: account)
