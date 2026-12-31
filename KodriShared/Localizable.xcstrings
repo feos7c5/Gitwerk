@@ -52,23 +52,6 @@
         }
       }
     },
-    "\nund %@ weitere" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\nund %@ weitere"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\nand %@ more"
-          }
-        }
-      }
-    },
     "\nund %lld weitere" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -150,23 +133,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " on %@"
-          }
-        }
-      }
-    },
-    " auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " on %lld"
           }
         }
       }
@@ -256,23 +222,6 @@
         }
       }
     },
-    "%@ %@%@ erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@%3$@ erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@%3$@ created."
-          }
-        }
-      }
-    },
     "%@ %@%lld erstellt." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -286,40 +235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$@%3$lld created."
-          }
-        }
-      }
-    },
-    "%@ %lld%@ erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld%3$@ erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld%3$@ created."
-          }
-        }
-      }
-    },
-    "%@ %lld%lld erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld%3$lld erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld%3$lld created."
           }
         }
       }
@@ -375,516 +290,6 @@
         }
       }
     },
-    "%@ Branches gelöscht." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Branches gelöscht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ branches deleted."
-          }
-        }
-      }
-    },
-    "%@ Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits"
-          }
-        }
-      }
-    },
-    "%@ Commits auf %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Commits auf %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ commits to %2$@"
-          }
-        }
-      }
-    },
-    "%@ Commits auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Commits auf %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ commits to %2$lld"
-          }
-        }
-      }
-    },
-    "%@ Commits hochladen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits hochladen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upload %@ commits"
-          }
-        }
-      }
-    },
-    "%@ Commits holen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits holen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get %@ commits"
-          }
-        }
-      }
-    },
-    "%@ Commits in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits in 7 days"
-          }
-        }
-      }
-    },
-    "%@ Commits neu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits neu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits new"
-          }
-        }
-      }
-    },
-    "%@ Commits seit der letzten Version." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Commits seit der letzten Version."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits since the last version."
-          }
-        }
-      }
-    },
-    "%@ Dateien als gelöst markieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Dateien als gelöst markieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark %@ files as resolved"
-          }
-        }
-      }
-    },
-    "%@ Dateien hinzugefügt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Dateien hinzugefügt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ files added."
-          }
-        }
-      }
-    },
-    "%@ Dateien verwerfen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Dateien verwerfen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard %@ files"
-          }
-        }
-      }
-    },
-    "%@ Dateien zurückgeholt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Dateien zurückgeholt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ files brought back."
-          }
-        }
-      }
-    },
-    "%@ Dateien · +%@ −%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Dateien · +%2$@ −%3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ files · +%2$@ −%3$@"
-          }
-        }
-      }
-    },
-    "%@ Dateien · +%@ −%lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Dateien · +%2$@ −%3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ files · +%2$@ −%3$lld"
-          }
-        }
-      }
-    },
-    "%@ Dateien · +%lld −%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Dateien · +%2$lld −%3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ files · +%2$lld −%3$@"
-          }
-        }
-      }
-    },
-    "%@ Dateien · +%lld −%lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Dateien · +%2$lld −%3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ files · +%2$lld −%3$lld"
-          }
-        }
-      }
-    },
-    "%@ Konflikte lösen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Konflikte lösen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resolve %@ conflicts"
-          }
-        }
-      }
-    },
-    "%@ Konten" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Konten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ accounts"
-          }
-        }
-      }
-    },
-    "%@ Ordner, %@ Dateien" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Ordner, %2$@ Dateien"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ folders, %2$@ files"
-          }
-        }
-      }
-    },
-    "%@ Ordner, %lld Dateien" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ Ordner, %2$lld Dateien"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ folders, %2$lld files"
-          }
-        }
-      }
-    },
-    "%@ Projekte" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Projekte"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ projects"
-          }
-        }
-      }
-    },
-    "%@ Prüfungen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Prüfungen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ checks"
-          }
-        }
-      }
-    },
-    "%@ Repositories aktualisiert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Repositories aktualisiert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ repositories updated."
-          }
-        }
-      }
-    },
-    "%@ Stellen offen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Stellen offen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ spots open"
-          }
-        }
-      }
-    },
-    "%@ Tage" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Tage"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ days"
-          }
-        }
-      }
-    },
-    "%@ Tage in Folge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Tage in Folge"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ days in a row"
-          }
-        }
-      }
-    },
-    "%@ Treffer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Treffer"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ matches"
-          }
-        }
-      }
-    },
-    "%@ Zeilen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Zeilen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lines"
-          }
-        }
-      }
-    },
-    "%@ Zeilen ohne Konflikt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Zeilen ohne Konflikt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lines without conflicts"
-          }
-        }
-      }
-    },
     "%@ auf %@ rebasen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -919,40 +324,6 @@
         }
       }
     },
-    "%@ auf %lld rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ auf %2$lld rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase %1$@ onto %2$lld"
-          }
-        }
-      }
-    },
-    "%@ auf %lld. Deine Projekte bleiben erhalten." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ auf %2$lld. Deine Projekte bleiben erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ on %2$lld. Your projects stay on this device."
-          }
-        }
-      }
-    },
     "%@ ausgecheckt (losgelöster HEAD)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -966,40 +337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ checked out (detached HEAD)."
-          }
-        }
-      }
-    },
-    "%@ diese Woche" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ diese Woche"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ this week"
-          }
-        }
-      }
-    },
-    "%@ entfernt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ entfernt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ removed"
           }
         }
       }
@@ -1072,23 +409,6 @@
         }
       }
     },
-    "%@ in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ in 7 days"
-          }
-        }
-      }
-    },
     "%@ ist bereit." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1136,40 +456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is published"
-          }
-        }
-      }
-    },
-    "%@ lokal, %@ remote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ lokal, %2$@ remote"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ local, %2$@ remote"
-          }
-        }
-      }
-    },
-    "%@ lokal, %lld remote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ lokal, %2$lld remote"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ local, %2$lld remote"
           }
         }
       }
@@ -1225,40 +511,6 @@
         }
       }
     },
-    "%@ neue Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ neue Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ new commits"
-          }
-        }
-      }
-    },
-    "%@ rot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rot"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ red"
-          }
-        }
-      }
-    },
     "%@ unterbrochen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1272,193 +524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ interrupted"
-          }
-        }
-      }
-    },
-    "%@ von %@ Objekten · %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$@ Objekten · %3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$@ objects · %3$@"
-          }
-        }
-      }
-    },
-    "%@ von %@ Objekten · %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$@ Objekten · %3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$@ objects · %3$lld"
-          }
-        }
-      }
-    },
-    "%@ von %@ Prüfungen fertig" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$@ Prüfungen fertig"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$@ checks done"
-          }
-        }
-      }
-    },
-    "%@ von %@ angesehen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$@ angesehen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$@ viewed"
-          }
-        }
-      }
-    },
-    "%@ von %@ gelöst" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$@ gelöst"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$@ resolved"
-          }
-        }
-      }
-    },
-    "%@ von %lld Objekten · %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$lld Objekten · %3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$lld objects · %3$@"
-          }
-        }
-      }
-    },
-    "%@ von %lld Objekten · %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$lld Objekten · %3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$lld objects · %3$lld"
-          }
-        }
-      }
-    },
-    "%@ von %lld Prüfungen fertig" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$lld Prüfungen fertig"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$lld checks done"
-          }
-        }
-      }
-    },
-    "%@ von %lld angesehen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$lld angesehen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$lld viewed"
-          }
-        }
-      }
-    },
-    "%@ von %lld gelöst" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ von %2$lld gelöst"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ of %2$lld resolved"
-          }
-        }
-      }
-    },
-    "%@ warten auf dich" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ warten auf dich"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ are waiting for you"
           }
         }
       }
@@ -1514,23 +579,6 @@
         }
       }
     },
-    "%@ · bearbeitet %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · bearbeitet %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · edited %2$lld"
-          }
-        }
-      }
-    },
     "%@ · geprüft %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1544,57 +592,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · checked %2$@"
-          }
-        }
-      }
-    },
-    "%@ · geprüft %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · geprüft %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · checked %2$lld"
-          }
-        }
-      }
-    },
-    "%@ Änderungen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Änderungen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ changes"
-          }
-        }
-      }
-    },
-    "%@ Änderungen:" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Änderungen:"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ changes:"
           }
         }
       }
@@ -1667,40 +664,6 @@
         }
       }
     },
-    "%@, %@ Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@ Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@ commits"
-          }
-        }
-      }
-    },
-    "%@, %@, %@ Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@, %3$@ Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$@, %3$@ contributions in 7 days"
-          }
-        }
-      }
-    },
     "%@, %@, %lld Beiträge in 7 Tagen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1752,40 +715,6 @@
         }
       }
     },
-    "%@, %lld, %@ Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$lld, %3$@ Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$lld, %3$@ contributions in 7 days"
-          }
-        }
-      }
-    },
-    "%@, %lld, %lld Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$lld, %3$lld Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, %2$lld, %3$lld contributions in 7 days"
-          }
-        }
-      }
-    },
     "%@, Branch %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1803,40 +732,6 @@
         }
       }
     },
-    "%@, Branch %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, Branch %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, branch %2$lld"
-          }
-        }
-      }
-    },
-    "%@, Zeile %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, Zeile %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, line %2$@"
-          }
-        }
-      }
-    },
     "%@, Zeile %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1850,40 +745,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, line %2$lld"
-          }
-        }
-      }
-    },
-    "%@/%@ fertig · " : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$@ fertig · "
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$@ done · "
-          }
-        }
-      }
-    },
-    "%@/%lld fertig · " : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$lld fertig · "
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/%2$lld done · "
           }
         }
       }
@@ -1990,23 +851,6 @@
         }
       }
     },
-    "%@: nicht gefunden. %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: nicht gefunden. %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: not found. %2$lld"
-          }
-        }
-      }
-    },
     "%lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2020,108 +864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld"
-          }
-        }
-      }
-    },
-    "%lld %@%@ erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$@%3$@ erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$@%3$@ created."
-          }
-        }
-      }
-    },
-    "%lld %@%lld erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$@%3$lld erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$@%3$lld created."
-          }
-        }
-      }
-    },
-    "%lld %lld%@ erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$lld%3$@ erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$lld%3$@ created."
-          }
-        }
-      }
-    },
-    "%lld %lld%lld erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$lld%3$lld erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld %2$lld%3$lld created."
-          }
-        }
-      }
-    },
-    "%lld (empfohlen)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld (empfohlen)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld (recommended)"
-          }
-        }
-      }
-    },
-    "%lld (noch ohne Commits)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld (noch ohne Commits)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld (no commits yet)"
           }
         }
       }
@@ -2173,23 +915,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld commits to %2$@"
-          }
-        }
-      }
-    },
-    "%lld Commits auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Commits auf %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld commits to %2$lld"
           }
         }
       }
@@ -2347,57 +1072,6 @@
         }
       }
     },
-    "%lld Dateien · +%@ −%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Dateien · +%2$@ −%3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld files · +%2$@ −%3$@"
-          }
-        }
-      }
-    },
-    "%lld Dateien · +%@ −%lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Dateien · +%2$@ −%3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld files · +%2$@ −%3$lld"
-          }
-        }
-      }
-    },
-    "%lld Dateien · +%lld −%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Dateien · +%2$lld −%3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld files · +%2$lld −%3$@"
-          }
-        }
-      }
-    },
     "%lld Dateien · +%lld −%lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2445,23 +1119,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld accounts"
-          }
-        }
-      }
-    },
-    "%lld Ordner, %@ Dateien" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld Ordner, %2$@ Dateien"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld folders, %2$@ files"
           }
         }
       }
@@ -2636,91 +1293,6 @@
         }
       }
     },
-    "%lld auf %@ rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld auf %2$@ rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase %1$lld onto %2$@"
-          }
-        }
-      }
-    },
-    "%lld auf %@. Deine Projekte bleiben erhalten." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld auf %2$@. Deine Projekte bleiben erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld on %2$@. Your projects stay on this device."
-          }
-        }
-      }
-    },
-    "%lld auf %lld rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld auf %2$lld rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase %1$lld onto %2$lld"
-          }
-        }
-      }
-    },
-    "%lld auf %lld. Deine Projekte bleiben erhalten." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld auf %2$lld. Deine Projekte bleiben erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld on %2$lld. Your projects stay on this device."
-          }
-        }
-      }
-    },
-    "%lld ausgecheckt (losgelöster HEAD)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ausgecheckt (losgelöster HEAD)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld checked out (detached HEAD)."
-          }
-        }
-      }
-    },
     "%lld diese Woche" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2755,74 +1327,6 @@
         }
       }
     },
-    "%lld fehlgeschlagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld fehlgeschlagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld failed"
-          }
-        }
-      }
-    },
-    "%lld fertig" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld fertig"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld done"
-          }
-        }
-      }
-    },
-    "%lld gespeichert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld gespeichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld saved."
-          }
-        }
-      }
-    },
-    "%lld hat nicht angenommen oder ist nicht mehr erreichbar." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld hat nicht angenommen oder ist nicht mehr erreichbar."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld did not accept or can no longer be reached."
-          }
-        }
-      }
-    },
     "%lld in 7 Tagen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2840,74 +1344,6 @@
         }
       }
     },
-    "%lld ist bereit." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ist bereit."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld is ready."
-          }
-        }
-      }
-    },
-    "%lld ist nicht erreichbar." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ist nicht erreichbar."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld can’t be reached."
-          }
-        }
-      }
-    },
-    "%lld ist veröffentlicht" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ist veröffentlicht"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld is published"
-          }
-        }
-      }
-    },
-    "%lld lokal, %@ remote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld lokal, %2$@ remote"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld local, %2$@ remote"
-          }
-        }
-      }
-    },
     "%lld lokal, %lld remote" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2921,57 +1357,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld local, %2$lld remote"
-          }
-        }
-      }
-    },
-    "%lld läuft …" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld läuft …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld in progress…"
-          }
-        }
-      }
-    },
-    "%lld mergen?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld mergen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge %lld?"
-          }
-        }
-      }
-    },
-    "%lld möchte dein Review" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld möchte dein Review"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld wants your review"
           }
         }
       }
@@ -3010,108 +1395,6 @@
         }
       }
     },
-    "%lld unterbrochen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld unterbrochen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld interrupted"
-          }
-        }
-      }
-    },
-    "%lld von %@ Objekten · %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$@ Objekten · %3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$@ objects · %3$@"
-          }
-        }
-      }
-    },
-    "%lld von %@ Objekten · %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$@ Objekten · %3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$@ objects · %3$lld"
-          }
-        }
-      }
-    },
-    "%lld von %@ Prüfungen fertig" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$@ Prüfungen fertig"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$@ checks done"
-          }
-        }
-      }
-    },
-    "%lld von %@ angesehen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$@ angesehen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$@ viewed"
-          }
-        }
-      }
-    },
-    "%lld von %@ gelöst" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$@ gelöst"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$@ resolved"
-          }
-        }
-      }
-    },
     "%lld von %lld Objekten · %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3125,23 +1408,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld objects · %3$@"
-          }
-        }
-      }
-    },
-    "%lld von %lld Objekten · %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld von %2$lld Objekten · %3$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld objects · %3$lld"
           }
         }
       }
@@ -3214,74 +1480,6 @@
         }
       }
     },
-    "%lld · bearbeitet %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · bearbeitet %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · edited %2$@"
-          }
-        }
-      }
-    },
-    "%lld · bearbeitet %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · bearbeitet %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · edited %2$lld"
-          }
-        }
-      }
-    },
-    "%lld · geprüft %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · geprüft %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · checked %2$@"
-          }
-        }
-      }
-    },
-    "%lld · geprüft %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · geprüft %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld · checked %2$lld"
-          }
-        }
-      }
-    },
     "%lld Änderungen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3312,227 +1510,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld changes:"
-          }
-        }
-      }
-    },
-    "%lld übernommen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld übernommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld applied."
-          }
-        }
-      }
-    },
-    "%lld – das Bearbeiten kann langsam sein." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld – das Bearbeiten kann langsam sein."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld – editing may be slow."
-          }
-        }
-      }
-    },
-    "%lld, %@ Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@ Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@ commits"
-          }
-        }
-      }
-    },
-    "%lld, %@, %@ Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@, %3$@ Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@, %3$@ contributions in 7 days"
-          }
-        }
-      }
-    },
-    "%lld, %@, %lld Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@, %3$lld Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$@, %3$lld contributions in 7 days"
-          }
-        }
-      }
-    },
-    "%lld, %lld Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld commits"
-          }
-        }
-      }
-    },
-    "%lld, %lld, %@ Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld, %3$@ Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld, %3$@ contributions in 7 days"
-          }
-        }
-      }
-    },
-    "%lld, %lld, %lld Beiträge in 7 Tagen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld, %3$lld Beiträge in 7 Tagen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, %2$lld, %3$lld contributions in 7 days"
-          }
-        }
-      }
-    },
-    "%lld, Branch %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, Branch %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, branch %2$@"
-          }
-        }
-      }
-    },
-    "%lld, Branch %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, Branch %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, branch %2$lld"
-          }
-        }
-      }
-    },
-    "%lld, Zeile %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, Zeile %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, line %2$@"
-          }
-        }
-      }
-    },
-    "%lld, Zeile %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, Zeile %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld, line %2$lld"
-          }
-        }
-      }
-    },
-    "%lld/%@ fertig · " : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld/%2$@ fertig · "
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld/%2$@ done · "
           }
         }
       }
@@ -3584,91 +1561,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld/72"
-          }
-        }
-      }
-    },
-    "%lld: Es bestehen Merge-Konflikte." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: Es bestehen Merge-Konflikte."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: There are merge conflicts."
-          }
-        }
-      }
-    },
-    "%lld: Es gibt nicht committete Änderungen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: Es gibt nicht committete Änderungen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: There are uncommitted changes."
-          }
-        }
-      }
-    },
-    "%lld: Lokale Änderungen würden überschrieben. Bitte zuerst committen oder stashen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: Lokale Änderungen würden überschrieben. Bitte zuerst committen oder stashen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld: Local changes would be overwritten. Please commit or stash them first."
-          }
-        }
-      }
-    },
-    "%lld: nicht gefunden. %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld: nicht gefunden. %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld: not found. %2$@"
-          }
-        }
-      }
-    },
-    "%lld: nicht gefunden. %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld: nicht gefunden. %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld: not found. %2$lld"
           }
         }
       }
@@ -3741,40 +1633,6 @@
         }
       }
     },
-    "+%@ −%@ seit Commit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@ −%2$@ seit Commit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@ −%2$@ since commit"
-          }
-        }
-      }
-    },
-    "+%@ −%lld seit Commit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@ −%2$lld seit Commit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@ −%2$lld since commit"
-          }
-        }
-      }
-    },
     "+%lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3788,23 +1646,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
-          }
-        }
-      }
-    },
-    "+%lld −%@ seit Commit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$lld −%2$@ seit Commit"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$lld −%2$@ since commit"
           }
         }
       }
@@ -4179,23 +2020,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Combine from %@ to HEAD"
-          }
-        }
-      }
-    },
-    "Ab %lld bis HEAD zusammenfassen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ab %lld bis HEAD zusammenfassen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combine from %lld to HEAD"
           }
         }
       }
@@ -4621,23 +2445,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
-          }
-        }
-      }
-    },
-    "Alle %@ Prüfungen erfolgreich" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle %@ Prüfungen erfolgreich"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All %@ checks passed"
           }
         }
       }
@@ -5152,23 +2959,6 @@
         }
       }
     },
-    "Alles von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Everything from %lld"
-          }
-        }
-      }
-    },
     "Als Datei" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5492,23 +3282,6 @@
         }
       }
     },
-    "Anmeldung abgelehnt: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmeldung abgelehnt: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Login rejected: %lld"
-          }
-        }
-      }
-    },
     "Anmeldung beim Git-Server" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5815,23 +3588,6 @@
         }
       }
     },
-    "Auf %lld zurückgesetzt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf %lld zurückgesetzt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset to %lld."
-          }
-        }
-      }
-    },
     "Auf deinem Gerät erstellt – nichts hat dein iPhone verlassen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5883,23 +3639,6 @@
         }
       }
     },
-    "Auf dem Server%lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf dem Server%lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On the server%lld"
-          }
-        }
-      }
-    },
     "Auf dem anderen Gerät ein Repository öffnen, „…“ → „Offline teilen“ wählen und dieses Gerät antippen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5947,57 +3686,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%1$@” has no branch “%2$@”. Push first."
-          }
-        }
-      }
-    },
-    "Auf „%@“ gibt es keinen Branch „%lld“. Zuerst pushen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf „%1$@“ gibt es keinen Branch „%2$lld“. Zuerst pushen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@” has no branch “%2$lld”. Push first."
-          }
-        }
-      }
-    },
-    "Auf „%lld“ gibt es keinen Branch „%@“. Zuerst pushen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf „%1$lld“ gibt es keinen Branch „%2$@“. Zuerst pushen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” has no branch “%2$@”. Push first."
-          }
-        }
-      }
-    },
-    "Auf „%lld“ gibt es keinen Branch „%lld“. Zuerst pushen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf „%1$lld“ gibt es keinen Branch „%2$lld“. Zuerst pushen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” has no branch “%2$lld”. Push first."
           }
         }
       }
@@ -6151,23 +3839,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting from %@"
-          }
-        }
-      }
-    },
-    "Ausgehend von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgehend von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Starting from %lld"
           }
         }
       }
@@ -7243,57 +4914,6 @@
         }
       }
     },
-    "Branch „%lld“ angelegt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch „%lld“ angelegt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch “%lld” created."
-          }
-        }
-      }
-    },
-    "Branch „%lld“ gelöscht." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch „%lld“ gelöscht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch “%lld” deleted."
-          }
-        }
-      }
-    },
-    "Branch „%lld“ wurde auf dem Server nicht gefunden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch „%lld“ wurde auf dem Server nicht gefunden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Branch “%lld” was not found on the server."
-          }
-        }
-      }
-    },
     "Branch, Änderungen und letzte Commits eines Projekts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7617,23 +5237,6 @@
         }
       }
     },
-    "Cherry-Pick auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cherry-Pick auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cherry-pick onto %lld"
-          }
-        }
-      }
-    },
     "Cherry-Pick läuft" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7736,57 +5339,6 @@
         }
       }
     },
-    "Commit %@ auf „%lld“ übernehmen?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit %1$@ auf „%2$lld“ übernehmen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apply commit %1$@ to “%2$lld”?"
-          }
-        }
-      }
-    },
-    "Commit %lld auf „%@“ übernehmen?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit %1$lld auf „%2$@“ übernehmen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apply commit %1$lld to “%2$@”?"
-          }
-        }
-      }
-    },
-    "Commit %lld auf „%lld“ übernehmen?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit %1$lld auf „%2$lld“ übernehmen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apply commit %1$lld to “%2$lld”?"
-          }
-        }
-      }
-    },
     "Commit anzeigen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7885,23 +5437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit changed: “%@”"
-          }
-        }
-      }
-    },
-    "Commit geändert: „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit geändert: „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit changed: “%lld”"
           }
         }
       }
@@ -8021,23 +5556,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit “%@”"
-          }
-        }
-      }
-    },
-    "Commit „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit “%lld”"
           }
         }
       }
@@ -8246,23 +5764,6 @@
         }
       }
     },
-    "Commits von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commits von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commits by %lld"
-          }
-        }
-      }
-    },
     "Commits zusammenfassen?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8378,23 +5879,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You need to be signed in to %@ for this (Settings → Accounts)."
-          }
-        }
-      }
-    },
-    "Dafür musst du bei %lld angemeldet sein (Einstellungen → Konten)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dafür musst du bei %lld angemeldet sein (Einstellungen → Konten)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You need to be signed in to %lld for this (Settings → Accounts)."
           }
         }
       }
@@ -8599,23 +6083,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File restored from %@."
-          }
-        }
-      }
-    },
-    "Datei aus %lld wiederhergestellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datei aus %lld wiederhergestellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File restored from %lld."
           }
         }
       }
@@ -8956,23 +6423,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your review is requested · %@"
-          }
-        }
-      }
-    },
-    "Dein Review ist gefragt · %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Review ist gefragt · %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your review is requested · %lld"
           }
         }
       }
@@ -9368,23 +6818,6 @@
         }
       }
     },
-    "Der Host-Schlüssel von %lld hat sich geändert. Falls das erwartet ist, den Eintrag unter Einstellungen → Konten → SSH-Schlüssel → Bekannte Hosts löschen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Host-Schlüssel von %lld hat sich geändert. Falls das erwartet ist, den Eintrag unter Einstellungen → Konten → SSH-Schlüssel → Bekannte Hosts löschen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The host key of %lld has changed. If you expected that, delete the entry under Settings → Accounts → SSH keys → Known hosts."
-          }
-        }
-      }
-    },
     "Der Merge-Commit „%@“ kann behalten, umbenannt oder entfernt werden, aber nicht zusammengefasst." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9398,23 +6831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The merge commit “%@” can be kept, renamed or removed, but not combined."
-          }
-        }
-      }
-    },
-    "Der Merge-Commit „%lld“ kann behalten, umbenannt oder entfernt werden, aber nicht zusammengefasst." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Merge-Commit „%lld“ kann behalten, umbenannt oder entfernt werden, aber nicht zusammengefasst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The merge commit “%lld” can be kept, renamed or removed, but not combined."
           }
         }
       }
@@ -9449,23 +6865,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The folder “%@” can’t be reached right now. Is the USB drive plugged in or the network share connected? If needed, choose the target again under “Sync targets”."
-          }
-        }
-      }
-    },
-    "Der Ordner „%lld“ ist gerade nicht erreichbar. Ist der USB-Stick angesteckt bzw. das Netzlaufwerk verbunden? Notfalls das Ziel unter „Sync-Ziele“ neu auswählen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Ordner „%lld“ ist gerade nicht erreichbar. Ist der USB-Stick angesteckt bzw. das Netzlaufwerk verbunden? Notfalls das Ziel unter „Sync-Ziele“ neu auswählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The folder “%lld” can’t be reached right now. Is the USB drive plugged in or the network share connected? If needed, choose the target again under “Sync targets”."
           }
         }
       }
@@ -9674,23 +7073,6 @@
         }
       }
     },
-    "Der Tag ist gepusht, die Release-Seite fehlt noch: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Tag ist gepusht, die Release-Seite fehlt noch: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The tag is pushed, but the release page is still missing: %lld"
-          }
-        }
-      }
-    },
     "Der Tag konnte nicht übertragen werden." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9891,23 +7273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your login at %@ has expired or is invalid. Please reconnect it under Settings → Accounts."
-          }
-        }
-      }
-    },
-    "Die Anmeldung bei %lld ist abgelaufen oder ungültig. Bitte unter Einstellungen → Konten neu verbinden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Anmeldung bei %lld ist abgelaufen oder ungültig. Bitte unter Einstellungen → Konten neu verbinden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your login at %lld has expired or is invalid. Please reconnect it under Settings → Accounts."
           }
         }
       }
@@ -10269,57 +7634,6 @@
         }
       }
     },
-    "Die Änderungen aus „%@“ werden in „%lld“ übernommen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Änderungen aus „%1$@“ werden in „%2$lld“ übernommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The changes from “%1$@” are merged into “%2$lld”."
-          }
-        }
-      }
-    },
-    "Die Änderungen aus „%lld“ werden in „%@“ übernommen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Änderungen aus „%1$lld“ werden in „%2$@“ übernommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The changes from “%1$lld” are merged into “%2$@”."
-          }
-        }
-      }
-    },
-    "Die Änderungen aus „%lld“ werden in „%lld“ übernommen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Änderungen aus „%1$lld“ werden in „%2$lld“ übernommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The changes from “%1$lld” are merged into “%2$lld”."
-          }
-        }
-      }
-    },
     "Die Änderungen im Arbeitsverzeichnis gehen verloren." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10537,23 +7851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff shortened – the file has a lot of changes."
-          }
-        }
-      }
-    },
-    "Dir zugewiesen · #%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dir zugewiesen · #%@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assigned to you · #%@"
           }
         }
       }
@@ -10779,23 +8076,6 @@
         }
       }
     },
-    "Eigener Ordner: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eigener Ordner: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Own folder: %lld"
-          }
-        }
-      }
-    },
     "Eigener Server" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10894,23 +8174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A folder “%@” already exists."
-          }
-        }
-      }
-    },
-    "Ein Ordner „%lld“ existiert bereits." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Ordner „%lld“ existiert bereits."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A folder “%lld” already exists."
           }
         }
       }
@@ -11476,23 +8739,6 @@
         }
       }
     },
-    "Empfang nicht möglich: %lld. Ist „Lokales Netzwerk“ für Kodri erlaubt?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empfang nicht möglich: %lld. Ist „Lokales Netzwerk“ für Kodri erlaubt?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receiving is not possible: %lld. Is “Local Network” allowed for Kodri?"
-          }
-        }
-      }
-    },
     "Empfange „%@“ …" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11506,23 +8752,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Receiving “%@”…"
-          }
-        }
-      }
-    },
-    "Empfange „%lld“ …" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empfange „%lld“ …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Receiving “%lld”…"
           }
         }
       }
@@ -11782,23 +9011,6 @@
         }
       }
     },
-    "Erster Commit „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erster Commit „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First commit “%lld”"
-          }
-        }
-      }
-    },
     "Erweitert" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11829,23 +9041,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Creates the opposite changes to “%@”, which you then commit."
-          }
-        }
-      }
-    },
-    "Erzeugt Gegenänderungen zu „%lld“, die du anschließend committest." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erzeugt Gegenänderungen zu „%lld“, die du anschließend committest."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Creates the opposite changes to “%lld”, which you then commit."
           }
         }
       }
@@ -11969,23 +9164,6 @@
         }
       }
     },
-    "Es läuft bereits ein Vorgang (%lld). Bitte zuerst abschließen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es läuft bereits ein Vorgang (%lld). Bitte zuerst abschließen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An operation is already in progress (%lld). Please finish it first."
-          }
-        }
-      }
-    },
     "Es läuft bereits ein Vorgang. Bitte zuerst abschließen oder abbrechen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12050,23 +9228,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fast-forward done."
-          }
-        }
-      }
-    },
-    "Fehler %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fehler %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error %@"
           }
         }
       }
@@ -12275,23 +9436,6 @@
         }
       }
     },
-    "Fetch für %lld abgeschlossen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fetch für %lld abgeschlossen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fetch for %lld completed."
-          }
-        }
-      }
-    },
     "Fetch, Pull und Push laufen künftig hierüber." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12322,23 +9466,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file provider could not be registered: %@"
-          }
-        }
-      }
-    },
-    "File Provider konnte nicht registriert werden: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File Provider konnte nicht registriert werden: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file provider could not be registered: %lld"
           }
         }
       }
@@ -12479,23 +9606,6 @@
         }
       }
     },
-    "Fundstellen (%@)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fundstellen (%@)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Findings (%@)"
-          }
-        }
-      }
-    },
     "Fundstellen (%lld)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12526,23 +9636,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No valid account is connected for %@."
-          }
-        }
-      }
-    },
-    "Für %lld ist kein gültiges Konto verbunden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für %lld ist kein gültiges Konto verbunden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No valid account is connected for %lld."
           }
         }
       }
@@ -12989,57 +10082,6 @@
         }
       }
     },
-    "Gewechselt von „%@“ zu „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gewechselt von „%1$@“ zu „%2$lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched from “%1$@” to “%2$lld”"
-          }
-        }
-      }
-    },
-    "Gewechselt von „%lld“ zu „%@“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gewechselt von „%1$lld“ zu „%2$@“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched from “%1$lld” to “%2$@”"
-          }
-        }
-      }
-    },
-    "Gewechselt von „%lld“ zu „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gewechselt von „%1$lld“ zu „%2$lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched from “%1$lld” to “%2$lld”"
-          }
-        }
-      }
-    },
     "Gewählt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13070,23 +10112,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changed"
-          }
-        }
-      }
-    },
-    "Geänderte Dateien (%@)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geänderte Dateien (%@)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changed files (%@)"
           }
         }
       }
@@ -13601,57 +10626,6 @@
         }
       }
     },
-    "Heute %@ Commits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heute %@ Commits"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ commits today"
-          }
-        }
-      }
-    },
-    "Heute %@ · Woche %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heute %1$@ · Woche %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today %1$@ · week %2$@"
-          }
-        }
-      }
-    },
-    "Heute %@ · Woche %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heute %1$@ · Woche %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today %1$@ · week %2$lld"
-          }
-        }
-      }
-    },
     "Heute %lld Commits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13665,23 +10639,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld commits today"
-          }
-        }
-      }
-    },
-    "Heute %lld · Woche %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heute %1$lld · Woche %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today %1$lld · week %2$@"
           }
         }
       }
@@ -13801,23 +10758,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There is no branch here. Drag “%@” onto an entry with a branch label."
-          }
-        }
-      }
-    },
-    "Hier liegt kein Branch. Ziehe „%lld“ auf einen Eintrag mit Branch-Markierung." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier liegt kein Branch. Ziehe „%lld“ auf einen Eintrag mit Branch-Markierung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There is no branch here. Drag “%lld” onto an entry with a branch label."
           }
         }
       }
@@ -14213,23 +11153,6 @@
         }
       }
     },
-    "Im Ordner gibt es schon „%lld“, aber das ist kein Git-Repository." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Ordner gibt es schon „%lld“, aber das ist kein Git-Repository."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The folder already contains “%lld”, but it is not a Git repository."
-          }
-        }
-      }
-    },
     "Im Projekt ein zweites Sync-Ziel hinzufügen, z. B. einen Ordner in iCloud Drive oder auf dem NAS." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14366,23 +11289,6 @@
         }
       }
     },
-    "In %lld mergen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In %lld mergen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge into %lld"
-          }
-        }
-      }
-    },
     "In Kodri" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14502,23 +11408,6 @@
         }
       }
     },
-    "In „%@“ gibt es schon einen Ordner „%lld“." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „%1$@“ gibt es schon einen Ordner „%2$lld“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@” already contains a folder “%2$lld”."
-          }
-        }
-      }
-    },
     "In „%@“ wurde kein Git-Projekt gefunden." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14532,74 +11421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Git project was found in “%@”."
-          }
-        }
-      }
-    },
-    "In „%lld“ gibt es noch kein Git. Deine Dateien bleiben, wie sie sind." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „%lld“ gibt es noch kein Git. Deine Dateien bleiben, wie sie sind."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” has no Git yet. Your files stay as they are."
-          }
-        }
-      }
-    },
-    "In „%lld“ gibt es schon einen Ordner „%@“." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „%1$lld“ gibt es schon einen Ordner „%2$@“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” already contains a folder “%2$@”."
-          }
-        }
-      }
-    },
-    "In „%lld“ gibt es schon einen Ordner „%lld“." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „%1$lld“ gibt es schon einen Ordner „%2$lld“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” already contains a folder “%2$lld”."
-          }
-        }
-      }
-    },
-    "In „%lld“ wurde kein Git-Projekt gefunden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „%lld“ wurde kein Git-Projekt gefunden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Git project was found in “%lld”."
           }
         }
       }
@@ -14787,23 +11608,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An interactive rebase needs a branch with commits."
-          }
-        }
-      }
-    },
-    "Issue #%@ erstellt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issue #%@ erstellt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issue #%@ created."
           }
         }
       }
@@ -15726,23 +12530,6 @@
         }
       }
     },
-    "Keine offenen %llds." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine offenen %llds."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No open %llds."
-          }
-        }
-      }
-    },
     "Keine offenen Issues" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15896,23 +12683,6 @@
         }
       }
     },
-    "Klone „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klone „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cloning “%lld”"
-          }
-        }
-      }
-    },
     "Klonen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16015,23 +12785,6 @@
         }
       }
     },
-    "Kodri legt dort „%lld.git“ an." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kodri legt dort „%lld.git“ an."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kodri creates “%lld.git” there."
-          }
-        }
-      }
-    },
     "Kodri lädt Submodule beim Klonen mit. Aktualisieren kannst du sie unter „Remotes & Submodule“." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16096,23 +12849,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kodri writes the change as a commit to “%@” on the server."
-          }
-        }
-      }
-    },
-    "Kodri schreibt die Änderung als Commit in „%lld“ auf dem Server." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kodri schreibt die Änderung als Commit in „%lld“ auf dem Server."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kodri writes the change as a commit to “%lld” on the server."
           }
         }
       }
@@ -16219,23 +12955,6 @@
         }
       }
     },
-    "Kommentare (%@)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kommentare (%@)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comments (%@)"
-          }
-        }
-      }
-    },
     "Kommentare (%lld)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16338,57 +13057,6 @@
         }
       }
     },
-    "Konflikt bei Commit %@ von %@. Bitte lösen, stagen und „Fortsetzen“ wählen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikt bei Commit %1$@ von %2$@. Bitte lösen, stagen und „Fortsetzen“ wählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict in commit %1$@ of %2$@. Please resolve it, stage and choose “Continue”."
-          }
-        }
-      }
-    },
-    "Konflikt bei Commit %@ von %lld. Bitte lösen, stagen und „Fortsetzen“ wählen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikt bei Commit %1$@ von %2$lld. Bitte lösen, stagen und „Fortsetzen“ wählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict in commit %1$@ of %2$lld. Please resolve it, stage and choose “Continue”."
-          }
-        }
-      }
-    },
-    "Konflikt bei Commit %lld von %@. Bitte lösen, stagen und „Fortsetzen“ wählen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikt bei Commit %1$lld von %2$@. Bitte lösen, stagen und „Fortsetzen“ wählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict in commit %1$lld of %2$@. Please resolve it, stage and choose “Continue”."
-          }
-        }
-      }
-    },
     "Konflikt bei Commit %lld von %lld. Bitte lösen, stagen und „Fortsetzen“ wählen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16423,23 +13091,6 @@
         }
       }
     },
-    "Konflikt bei „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikt bei „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict in “%lld”"
-          }
-        }
-      }
-    },
     "Konflikt in %@ gelöst." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16453,23 +13104,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conflict in %@ resolved."
-          }
-        }
-      }
-    },
-    "Konflikt in %lld gelöst." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikt in %lld gelöst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict in %lld resolved."
           }
         }
       }
@@ -16538,23 +13172,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conflicts during cherry-pick. Please resolve and commit."
-          }
-        }
-      }
-    },
-    "Konflikte in %@ Dateien" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konflikte in %@ Dateien"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflicts in %@ files"
           }
         }
       }
@@ -16746,23 +13363,6 @@
         }
       }
     },
-    "LFS-Download fehlgeschlagen (%@)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS-Download fehlgeschlagen (%@)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS download failed (%@)."
-          }
-        }
-      }
-    },
     "LFS-Download fehlgeschlagen (%lld)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16814,23 +13414,6 @@
         }
       }
     },
-    "LFS-Server antwortete mit Status %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS-Server antwortete mit Status %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The LFS server answered with status %@."
-          }
-        }
-      }
-    },
     "LFS-Server antwortete mit Status %lld." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16844,23 +13427,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The LFS server answered with status %lld."
-          }
-        }
-      }
-    },
-    "LFS-Upload fehlgeschlagen (%@)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS-Upload fehlgeschlagen (%@)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS upload failed (%@)."
           }
         }
       }
@@ -16946,23 +13512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LFS: Access denied. Please check the login for %@."
-          }
-        }
-      }
-    },
-    "LFS: Zugriff verweigert. Bitte Zugang für %lld prüfen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS: Zugriff verweigert. Bitte Zugang für %lld prüfen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LFS: Access denied. Please check the login for %lld."
           }
         }
       }
@@ -17167,23 +13716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Located in %@"
-          }
-        }
-      }
-    },
-    "Liegt in %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liegt in %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Located in %lld"
           }
         }
       }
@@ -17426,23 +13958,6 @@
         }
       }
     },
-    "Mehr als %@ Treffer – Suche genauer eingeben." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mehr als %@ Treffer – Suche genauer eingeben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More than %@ matches – try a more specific search."
-          }
-        }
-      }
-    },
     "Mehr als %lld Treffer – Suche genauer eingeben." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17558,23 +14073,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merge finished: “%@”"
-          }
-        }
-      }
-    },
-    "Merge abgeschlossen: „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge abgeschlossen: „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge finished: “%lld”"
           }
         }
       }
@@ -17847,40 +14345,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connected to %@"
-          }
-        }
-      }
-    },
-    "Mit %lld verbinden" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit %lld verbinden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect to %lld"
-          }
-        }
-      }
-    },
-    "Mit %lld verbunden" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit %lld verbunden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected to %lld"
           }
         }
       }
@@ -18429,23 +14893,6 @@
         }
       }
     },
-    "Neu in Kodri %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neu in Kodri %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New in Kodri %lld"
-          }
-        }
-      }
-    },
     "Neu laden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18616,23 +15063,6 @@
         }
       }
     },
-    "Neuer %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuer %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New %lld"
-          }
-        }
-      }
-    },
     "Neuer Branch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18663,23 +15093,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New branch from %@"
-          }
-        }
-      }
-    },
-    "Neuer Branch ab %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neuer Branch ab %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New branch from %lld"
           }
         }
       }
@@ -18765,23 +15178,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New issue by %@"
-          }
-        }
-      }
-    },
-    "Neues Issue von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Issue von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New issue by %lld"
           }
         }
       }
@@ -19037,23 +15433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not supported: %@"
-          }
-        }
-      }
-    },
-    "Nicht unterstützt: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht unterstützt: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not supported: %lld"
           }
         }
       }
@@ -19925,23 +16304,6 @@
         }
       }
     },
-    "Ordner „%lld“ ist eingerichtet und der Stand gesichert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner „%lld“ ist eingerichtet und der Stand gesichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folder “%lld” is set up and the current state is backed up."
-          }
-        }
-      }
-    },
     "Ordnername" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20146,159 +16508,6 @@
         }
       }
     },
-    "Pause bei Schritt %@ von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %@ von %@ („%@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$@ („%3$@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$@ (“%3$@”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %@ von %@ („%lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$@ („%3$lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$@ (“%3$lld”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %@ von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$lld"
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %@ von %lld („%@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$lld („%3$@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$lld (“%3$@”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %@ von %lld („%lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$@ von %2$lld („%3$lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$@ of %2$lld (“%3$lld”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %lld von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$lld von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$lld of %2$@"
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %lld von %@ („%@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$lld von %2$@ („%3$@“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$lld of %2$@ (“%3$@”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %lld von %@ („%lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$lld von %2$@ („%3$lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$lld of %2$@ (“%3$lld”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
     "Pause bei Schritt %lld von %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20329,23 +16538,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paused at step %1$lld of %2$lld (“%3$@”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
-          }
-        }
-      }
-    },
-    "Pause bei Schritt %lld von %lld („%lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause bei Schritt %1$lld von %2$lld („%3$lld“): Hier gibt es einen Konflikt. Unter „Änderungen“ lösen und dann „Weiter“ tippen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at step %1$lld of %2$lld (“%3$lld”): there is a conflict. Resolve it under “Changes”, then tap “Continue”."
           }
         }
       }
@@ -20911,23 +17103,6 @@
         }
       }
     },
-    "Push für %lld erfolgreich." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push für %lld erfolgreich."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push for %lld succeeded."
-          }
-        }
-      }
-    },
     "Push in mehreren Projekten bestätigen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20975,23 +17150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm push with %@"
-          }
-        }
-      }
-    },
-    "Push mit %lld bestätigen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push mit %lld bestätigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm push with %lld"
           }
         }
       }
@@ -21217,23 +17375,6 @@
         }
       }
     },
-    "Rebase abgeschlossen (%@ Commits neu angewendet)." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase abgeschlossen (%@ Commits neu angewendet)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase finished (%@ commits applied again)."
-          }
-        }
-      }
-    },
     "Rebase abgeschlossen (%lld Commits neu angewendet)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21366,57 +17507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rebase in progress"
-          }
-        }
-      }
-    },
-    "Rebase läuft – Commit %@ von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase läuft – Commit %1$@ von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase in progress – commit %1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "Rebase läuft – Commit %@ von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase läuft – Commit %1$@ von %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase in progress – commit %1$@ of %2$lld"
-          }
-        }
-      }
-    },
-    "Rebase läuft – Commit %lld von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase läuft – Commit %1$lld von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase in progress – commit %1$lld of %2$@"
           }
         }
       }
@@ -21795,23 +17885,6 @@
         }
       }
     },
-    "Remote „%lld“ hinzugefügt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remote „%lld“ hinzugefügt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remote “%lld” added."
-          }
-        }
-      }
-    },
     "Remote-Branches können hier nicht gelöscht werden." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22029,40 +18102,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The repository could not be opened."
-          }
-        }
-      }
-    },
-    "Repository mit %@ aktualisieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repository mit %@ aktualisieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update repository with %@"
-          }
-        }
-      }
-    },
-    "Repository mit %lld aktualisieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repository mit %lld aktualisieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update repository with %lld"
           }
         }
       }
@@ -22373,23 +18412,6 @@
         }
       }
     },
-    "SSH-Anmeldung bei %lld abgelehnt. Ist der öffentliche Schlüssel beim Server hinterlegt?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH-Anmeldung bei %lld abgelehnt. Ist der öffentliche Schlüssel beim Server hinterlegt?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH login to %lld rejected. Has the public key been added to the server?"
-          }
-        }
-      }
-    },
     "SSH-Schlüssel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22454,23 +18476,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH connection failed: %@"
-          }
-        }
-      }
-    },
-    "SSH-Verbindung fehlgeschlagen: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH-Verbindung fehlgeschlagen: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSH connection failed: %lld"
           }
         }
       }
@@ -22543,23 +18548,6 @@
         }
       }
     },
-    "Schlüssel bei %lld erstellen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel bei %lld erstellen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create token on %lld"
-          }
-        }
-      }
-    },
     "Schlüssel einfügen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22607,23 +18595,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The key is damaged: %@"
-          }
-        }
-      }
-    },
-    "Schlüssel ist beschädigt: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüssel ist beschädigt: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The key is damaged: %lld"
           }
         }
       }
@@ -22696,23 +18667,6 @@
         }
       }
     },
-    "Schlüsselableitung %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüsselableitung %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Key derivation %lld"
-          }
-        }
-      }
-    },
     "Schlüsselbund" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22764,23 +18718,6 @@
         }
       }
     },
-    "Schlüsseltyp %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlüsseltyp %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Key type %lld"
-          }
-        }
-      }
-    },
     "Schon auf %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22794,23 +18731,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Already on %@"
-          }
-        }
-      }
-    },
-    "Schon auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schon auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already on %lld"
           }
         }
       }
@@ -22866,40 +18786,6 @@
         }
       }
     },
-    "Schritt %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritt %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step %@"
-          }
-        }
-      }
-    },
-    "Schritt %@, erledigt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritt %@, erledigt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step %@, done"
-          }
-        }
-      }
-    },
     "Schritt %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22947,23 +18833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sending “%@”…"
-          }
-        }
-      }
-    },
-    "Sende „%lld“ …" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sende „%lld“ …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sending “%lld”…"
           }
         }
       }
@@ -23427,23 +19296,6 @@
         }
       }
     },
-    "Stagen von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stagen von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Staging %lld"
-          }
-        }
-      }
-    },
     "Stammt aus einem Fork – zum Auschecken bitte im Browser öffnen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23474,23 +19326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use version from %@"
-          }
-        }
-      }
-    },
-    "Stand aus %lld übernehmen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stand aus %lld übernehmen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use version from %lld"
           }
         }
       }
@@ -23818,23 +19653,6 @@
         }
       }
     },
-    "Submodul %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submodul %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submodule %lld"
-          }
-        }
-      }
-    },
     "Submodul synchronisieren" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24005,23 +19823,6 @@
         }
       }
     },
-    "Suche nicht möglich: %lld. Ist „Lokales Netzwerk“ für Kodri erlaubt?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suche nicht möglich: %lld. Ist „Lokales Netzwerk“ für Kodri erlaubt?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Searching is not possible: %lld. Is “Local Network” allowed for Kodri?"
-          }
-        }
-      }
-    },
     "Suche …" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24141,23 +19942,6 @@
         }
       }
     },
-    "Synchronisiert jetzt mit „%lld“." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synchronisiert jetzt mit „%lld“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now syncing with “%lld”."
-          }
-        }
-      }
-    },
     "Syntaxfarben" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24239,23 +20023,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tag on %@"
-          }
-        }
-      }
-    },
-    "Tag auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag on %lld"
           }
         }
       }
@@ -24358,23 +20125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tag “%@” created."
-          }
-        }
-      }
-    },
-    "Tag „%lld“ angelegt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag „%lld“ angelegt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tag “%lld” created."
           }
         }
       }
@@ -24668,23 +20418,6 @@
         }
       }
     },
-    "Trotzdem %lld – ist kein Geheimnis" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trotzdem %lld – ist kein Geheimnis"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld anyway – not a secret"
-          }
-        }
-      }
-    },
     "Trotzdem fortfahren" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24855,23 +20588,6 @@
         }
       }
     },
-    "Unbekannter Fehler (%@)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unbekannter Fehler (%@)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown error (%@)"
-          }
-        }
-      }
-    },
     "Unbekannter Fehler (%d)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24885,23 +20601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown error (%d)"
-          }
-        }
-      }
-    },
-    "Unbekannter Fehler (%lld)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unbekannter Fehler (%lld)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown error (%lld)"
           }
         }
       }
@@ -25025,23 +20724,6 @@
         }
       }
     },
-    "Ungültige SSH-Adresse: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ungültige SSH-Adresse: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invalid SSH address: %lld"
-          }
-        }
-      }
-    },
     "Ungültiger Branch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25072,23 +20754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invalid path in the archive: %@"
-          }
-        }
-      }
-    },
-    "Ungültiger Pfad im Archiv: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ungültiger Pfad im Archiv: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invalid path in the archive: %lld"
           }
         }
       }
@@ -25191,23 +20856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unstaging %@"
-          }
-        }
-      }
-    },
-    "Unstagen von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unstagen von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unstaging %lld"
           }
         }
       }
@@ -25399,23 +21047,6 @@
         }
       }
     },
-    "Unterhaltung (%@)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterhaltung (%@)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversation (%@)"
-          }
-        }
-      }
-    },
     "Unterhaltung (%lld)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25514,23 +21145,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upstream: %@"
-          }
-        }
-      }
-    },
-    "Upstream: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upstream: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upstream: %lld"
           }
         }
       }
@@ -25773,23 +21387,6 @@
         }
       }
     },
-    "Verschlüsselung %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verschlüsselung %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encryption %lld"
-          }
-        }
-      }
-    },
     "Version" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25803,57 +21400,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
-          }
-        }
-      }
-    },
-    "Version %@ von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$@ von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "Version %@ von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$@ von %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$@ of %2$lld"
-          }
-        }
-      }
-    },
-    "Version %lld von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$lld von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version %1$lld of %2$@"
           }
         }
       }
@@ -26538,23 +22084,6 @@
         }
       }
     },
-    "Warte auf %lld …" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warte auf %lld …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for %lld…"
-          }
-        }
-      }
-    },
     "Warte auf Bestätigung …" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26623,23 +22152,6 @@
         }
       }
     },
-    "Wartet auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wartet auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for %lld"
-          }
-        }
-      }
-    },
     "Was auf GitHub, GitLab und Codeberg offen ist." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26670,23 +22182,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What does %@ mean?"
-          }
-        }
-      }
-    },
-    "Was bedeutet %lld?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was bedeutet %lld?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What does %lld mean?"
           }
         }
       }
@@ -26755,23 +22250,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What is “%@”?"
-          }
-        }
-      }
-    },
-    "Was ist „%lld“?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was ist „%lld“?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What is “%lld”?"
           }
         }
       }
@@ -26895,23 +22373,6 @@
         }
       }
     },
-    "Weitere %@ Zeilen zeigen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weitere %@ Zeilen zeigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show %@ more lines"
-          }
-        }
-      }
-    },
     "Weitere %lld Zeilen zeigen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26959,23 +22420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Which service runs on %@?"
-          }
-        }
-      }
-    },
-    "Welcher Dienst läuft auf %lld?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welcher Dienst läuft auf %lld?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which service runs on %lld?"
           }
         }
       }
@@ -27320,23 +22764,6 @@
         }
       }
     },
-    "Zeile %@ kommentieren" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeile %@ kommentieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comment on line %@"
-          }
-        }
-      }
-    },
     "Zeile %lld kommentieren" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27609,40 +23036,6 @@
         }
       }
     },
-    "Ziel „%lld“ entfernt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziel „%lld“ entfernt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Target “%lld” removed."
-          }
-        }
-      }
-    },
-    "Ziel „%lld“ hinzugefügt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ziel „%lld“ hinzugefügt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Target “%lld” added."
-          }
-        }
-      }
-    },
     "Ziel-Commit unbekannt." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27707,23 +23100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switched to %@."
-          }
-        }
-      }
-    },
-    "Zu %lld gewechselt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu %lld gewechselt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switched to %lld."
           }
         }
       }
@@ -27915,40 +23291,6 @@
         }
       }
     },
-    "Zurück zu: %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück zu: %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to: %lld"
-          }
-        }
-      }
-    },
-    "Zurück zu: %lld." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück zu: %lld."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to: %lld."
-          }
-        }
-      }
-    },
     "Zurückgesetzt auf %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27962,23 +23304,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset to %@"
-          }
-        }
-      }
-    },
-    "Zurückgesetzt auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurückgesetzt auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset to %lld"
           }
         }
       }
@@ -28013,23 +23338,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset to %@"
-          }
-        }
-      }
-    },
-    "Zurücksetzen auf %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurücksetzen auf %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset to %lld"
           }
         }
       }
@@ -28170,40 +23478,6 @@
         }
       }
     },
-    "arrow.down.circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "arrow.down.circle"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "arrow.down.circle"
-          }
-        }
-      }
-    },
-    "arrow.up.circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "arrow.up.circle"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "arrow.up.circle"
-          }
-        }
-      }
-    },
     "binär" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28217,23 +23491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "binary"
-          }
-        }
-      }
-    },
-    "checkmark.circle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "checkmark.circle"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "checkmark.circle"
           }
         }
       }
@@ -28510,57 +23767,6 @@
         }
       }
     },
-    "in %@ Projekten" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %@ Projekten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %@ projects"
-          }
-        }
-      }
-    },
-    "in %@ von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$@ von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "in %@ von %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$@ von %2$lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$@ of %2$lld"
-          }
-        }
-      }
-    },
     "in %lld Projekten" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28574,23 +23780,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "in %lld projects"
-          }
-        }
-      }
-    },
-    "in %lld von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$lld von %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %1$lld of %2$@"
           }
         }
       }
@@ -28727,23 +23916,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "running now"
-          }
-        }
-      }
-    },
-    "list.bullet.rectangle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "list.bullet.rectangle"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "list.bullet.rectangle"
           }
         }
       }
@@ -28935,23 +24107,6 @@
         }
       }
     },
-    "von %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "von %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of %@"
-          }
-        }
-      }
-    },
     "von %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28982,23 +24137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "before “%@”"
-          }
-        }
-      }
-    },
-    "vor „%lld“" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "vor „%lld“"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "before “%lld”"
           }
         }
       }
@@ -29564,23 +24702,6 @@
         }
       }
     },
-    "Übernommen (Fast-Forward): %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übernommen (Fast-Forward): %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applied (fast-forward): %lld"
-          }
-        }
-      }
-    },
     "Übernommen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29802,40 +24923,6 @@
         }
       }
     },
-    "„%@“ auf „%lld“ neu aufsetzen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ auf „%2$lld“ neu aufsetzen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$@” onto “%2$lld”"
-          }
-        }
-      }
-    },
-    "„%@“ auf „%lld“ rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ auf „%2$lld“ rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$@” onto “%2$lld”"
-          }
-        }
-      }
-    },
     "„%@“ aus Kodri entfernen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29938,23 +25025,6 @@
         }
       }
     },
-    "„%@“ gab es schon: Die empfangenen Branches liegen jetzt unter „%lld/…“ und können gemergt werden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ gab es schon: Die empfangenen Branches liegen jetzt unter „%2$lld/…“ und können gemergt werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@” already existed: the received branches are now under “%2$lld/…” and can be merged."
-          }
-        }
-      }
-    },
     "„%@“ in „%@“ mergen" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29968,23 +25038,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merge “%1$@” into “%2$@”"
-          }
-        }
-      }
-    },
-    "„%@“ in „%lld“ mergen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ in „%2$lld“ mergen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge “%1$@” into “%2$lld”"
           }
         }
       }
@@ -30057,23 +25110,6 @@
         }
       }
     },
-    "„%@“ möchte „%lld“ senden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ möchte „%2$lld“ senden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@” wants to send “%2$lld”."
-          }
-        }
-      }
-    },
     "„%@“ und „%@“ zusammenführen." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30087,23 +25123,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bring “%1$@” and “%2$@” together."
-          }
-        }
-      }
-    },
-    "„%@“ und „%lld“ zusammenführen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ und „%2$lld“ zusammenführen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring “%1$@” and “%2$lld” together."
           }
         }
       }
@@ -30223,465 +25242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” was not found."
-          }
-        }
-      }
-    },
-    "„%lld“ auf „%@“ neu aufsetzen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ auf „%2$@“ neu aufsetzen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$lld” onto “%2$@”"
-          }
-        }
-      }
-    },
-    "„%lld“ auf „%@“ rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ auf „%2$@“ rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$lld” onto “%2$@”"
-          }
-        }
-      }
-    },
-    "„%lld“ auf „%lld“ neu aufsetzen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ auf „%2$lld“ neu aufsetzen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$lld” onto “%2$lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ auf „%lld“ rebasen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ auf „%2$lld“ rebasen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase “%1$lld” onto “%2$lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ aus Kodri entfernen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ aus Kodri entfernen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove “%lld” from Kodri"
-          }
-        }
-      }
-    },
-    "„%lld“ endgültig löschen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ endgültig löschen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete “%lld” permanently"
-          }
-        }
-      }
-    },
-    "„%lld“ entfernen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ entfernen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove “%lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ existiert bereits." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ existiert bereits."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” already exists."
-          }
-        }
-      }
-    },
-    "„%lld“ führt mehr als zwei Branches zusammen. Solche Merges werden nicht unterstützt." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ führt mehr als zwei Branches zusammen. Solche Merges werden nicht unterstützt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” merges more than two branches. Merges like this are not supported."
-          }
-        }
-      }
-    },
-    "„%lld“ gab es schon: Die empfangenen Branches liegen jetzt unter „%@/…“ und können gemergt werden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ gab es schon: Die empfangenen Branches liegen jetzt unter „%2$@/…“ und können gemergt werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” already existed: the received branches are now under “%2$@/…” and can be merged."
-          }
-        }
-      }
-    },
-    "„%lld“ gab es schon: Die empfangenen Branches liegen jetzt unter „%lld/…“ und können gemergt werden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ gab es schon: Die empfangenen Branches liegen jetzt unter „%2$lld/…“ und können gemergt werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” already existed: the received branches are now under “%2$lld/…” and can be merged."
-          }
-        }
-      }
-    },
-    "„%lld“ in „%@“ mergen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ in „%2$@“ mergen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge “%1$lld” into “%2$@”"
-          }
-        }
-      }
-    },
-    "„%lld“ in „%lld“ mergen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ in „%2$lld“ mergen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge “%1$lld” into “%2$lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ ist eine Sicherung. Kodri holt daraus eine Arbeitskopie." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ ist eine Sicherung. Kodri holt daraus eine Arbeitskopie."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” is a backup. Kodri creates a working copy from it."
-          }
-        }
-      }
-    },
-    "„%lld“ ist kein gültiger Branch-Name." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ ist kein gültiger Branch-Name."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” is not a valid branch name."
-          }
-        }
-      }
-    },
-    "„%lld“ löschen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ löschen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete “%lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ möchte „%@“ senden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ möchte „%2$@“ senden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” wants to send “%2$@”."
-          }
-        }
-      }
-    },
-    "„%lld“ möchte „%lld“ senden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ möchte „%2$lld“ senden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$lld” wants to send “%2$lld”."
-          }
-        }
-      }
-    },
-    "„%lld“ und „%@“ zusammenführen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ und „%2$@“ zusammenführen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring “%1$lld” and “%2$@” together."
-          }
-        }
-      }
-    },
-    "„%lld“ und „%lld“ zusammenführen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$lld“ und „%2$lld“ zusammenführen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring “%1$lld” and “%2$lld” together."
-          }
-        }
-      }
-    },
-    "„%lld“ verwerfen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ verwerfen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discard “%lld”"
-          }
-        }
-      }
-    },
-    "„%lld“ wird bei jedem Push mitgesichert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wird bei jedem Push mitgesichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” is backed up on every push."
-          }
-        }
-      }
-    },
-    "„%lld“ wird mit LFS verwaltet. .gitattributes bitte committen." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wird mit LFS verwaltet. .gitattributes bitte committen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” is managed with LFS. Please commit .gitattributes."
-          }
-        }
-      }
-    },
-    "„%lld“ wird nicht mehr automatisch gesichert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wird nicht mehr automatisch gesichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” is no longer backed up automatically."
-          }
-        }
-      }
-    },
-    "„%lld“ wurde gesendet." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wurde gesendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” was sent."
-          }
-        }
-      }
-    },
-    "„%lld“ wurde mit kompletter Historie importiert." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wurde mit kompletter Historie importiert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” was imported with its complete history."
-          }
-        }
-      }
-    },
-    "„%lld“ wurde nicht gefunden." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%lld“ wurde nicht gefunden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%lld” was not found."
           }
         }
       }
