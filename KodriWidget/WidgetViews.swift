@@ -218,7 +218,7 @@ struct ActivityView: View {
             if family.isLarge {
                 Heatmap(counts: counts, color: color, spacing: 3).frame(height: 108)
                 HStack(spacing: 8) {
-                    StatTile(value: "\(counts.sum(days: 30))", label: "in 30 Tagen")
+                    StatTile(value: "\(counts.sum(days: 30))", label: String(localized: "in 30 Tagen"))
                     StatTile(value: "\(counts.streak)", label: counts.streak == 1 ? String(localized: "Tag Serie") : String(localized: "Tage Serie"))
                 }
                 RankingList(repositories: repositories, onlyMine: onlyMine)
@@ -314,7 +314,7 @@ struct StatsView: View {
                     VStack(spacing: 7) {
                         HStack(spacing: 7) {
                             StatTile(value: "\(stats.counts.streak)", label: stats.counts.streak == 1 ? String(localized: "Tag Serie") : String(localized: "Tage Serie"))
-                            StatTile(value: "\(stats.counts[stats.counts.today])", label: "heute")
+                            StatTile(value: "\(stats.counts[stats.counts.today])", label: String(localized: "heute"))
                         }
                         HStack(spacing: 7) {
                             lineTile("+\(stats.added.compact)", color: WidgetPalette.added.color)

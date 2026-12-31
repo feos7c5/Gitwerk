@@ -25,7 +25,7 @@ struct OpenKodriControl: ControlWidget {
                 Label("Kodri", systemImage: "arrow.triangle.branch")
             }
         }
-        .displayName(String(localized: "Kodri öffnen"))
+        .displayName("Kodri öffnen")
     }
 }
 #endif

@@ -468,7 +468,7 @@ private struct ConflictPairView: View {
                         }
                     }
                 }
-                Text(lines.isEmpty ? "(leer)" : lines.map(\.withoutCarriageReturn).joined(separator: "\n"))
+                Text(lines.isEmpty ? String(localized: "(leer)") : lines.map(\.withoutCarriageReturn).joined(separator: "\n"))
                     .font(.code)
                     .foregroundStyle(lines.isEmpty ? .secondary : .primary)
                     .lineLimit(14)
