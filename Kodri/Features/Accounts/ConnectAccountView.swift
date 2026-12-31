@@ -307,26 +307,17 @@ struct ConnectAccountView: View {
     }
 }
 
-/// Rundes Kürzel-Symbol eines Dienstes.
+/// Rundes Kürzel-Symbol eines Dienstes, für alle gleich in Grau.
 struct ProviderBadge: View {
     let provider: AccountProvider
     var size: CGFloat = 32
 
-    private var tint: Color {
-        switch provider {
-        case .github: .primary
-        case .gitlab: .orange
-        case .codeberg: .blue
-        case .custom: .gray
-        }
-    }
-
     var body: some View {
         Text(provider.initial)
             .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
-            .foregroundStyle(tint)
+            .foregroundStyle(.primary)
             .frame(width: size, height: size)
-            .background(tint.opacity(0.15), in: .circle)
+            .background(Color.primary.opacity(0.15), in: .circle)
             .accessibilityHidden(true)
     }
 }
