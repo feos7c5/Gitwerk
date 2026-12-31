@@ -17,9 +17,18 @@ struct GitOperationLiveActivity: Widget {
     }
 }
 
+/// Kommt kein Lebenszeichen mehr, wurde die App beendet: dann „Unterbrochen“ statt endlos „läuft …“ zeigen.
+private extension ActivityViewContext<GitOperationAttributes> {
+    var shownState: GitOperationAttributes.ContentState {
+        guard isStale, !state.isFinished else { return state }
+        return GitOperationAttributes.ContentState(phase: "\(attributes.operation) unterbrochen", detail: "Öffne Kodri, um es neu zu starten.",
+                                                   progress: nil, isFinished: true, isError: true)
+    }
+}
+
 /// Eigene Funktion mit festen Typen, damit der Type-Checker nicht den ganzen Ausdruck auf einmal lösen muss.
 private func makeDynamicIsland(_ context: ActivityViewContext<GitOperationAttributes>) -> DynamicIsland {
-    let color: Color = statusColor(context.state)
+    let color: Color = statusColor(context.shownState)
     let symbol: String = statusSymbol(context)
     let link: URL? = repositoryLink(context.attributes.repository)
     let island: DynamicIsland = DynamicIsland {
@@ -27,13 +36,13 @@ private func makeDynamicIsland(_ context: ActivityViewContext<GitOperationAttrib
             ExpandedLeadingView(symbol: symbol, color: color)
         }
         DynamicIslandExpandedRegion(.trailing) {
-            ExpandedTrailingView(state: context.state)
+            ExpandedTrailingView(state: context.shownState)
         }
         DynamicIslandExpandedRegion(.center) {
             ExpandedCenterView(context: context)
         }
         DynamicIslandExpandedRegion(.bottom) {
-            ExpandedBottomView(state: context.state)
+            ExpandedBottomView(state: context.shownState)
         }
     } compactLeading: {
         Image(systemName: symbol)
@@ -41,7 +50,7 @@ private func makeDynamicIsland(_ context: ActivityViewContext<GitOperationAttrib
     } compactTrailing: {
         CompactTrailingView(context: context)
     } minimal: {
-        MinimalActivityView(state: context.state, symbol: symbol)
+        MinimalActivityView(state: context.shownState, symbol: symbol)
     }
     return island
         .widgetURL(link)
@@ -84,7 +93,7 @@ private struct ExpandedCenterView: View {
             Text(context.attributes.repository)
                 .font(.headline)
                 .lineLimit(1)
-            Text(context.state.phase)
+            Text(context.shownState.phase)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -115,13 +124,13 @@ private struct CompactTrailingView: View {
     let context: ActivityViewContext<GitOperationAttributes>
 
     var body: some View {
-        if context.state.isFinished {
-            Image(systemName: context.state.isError ? "xmark" : "checkmark")
-                .foregroundStyle(statusColor(context.state))
-        } else if let progress = context.state.progress {
+        if context.shownState.isFinished {
+            Image(systemName: context.shownState.isError ? "xmark" : "checkmark")
+                .foregroundStyle(statusColor(context.shownState))
+        } else if let progress = context.shownState.progress {
             ProgressView(value: progress)
                 .progressViewStyle(.circular)
-                .tint(statusColor(context.state))
+                .tint(statusColor(context.shownState))
                 .frame(width: 18, height: 18)
         } else {
             Text(context.attributes.operation)
@@ -159,7 +168,7 @@ private func statusColor(_ state: GitOperationAttributes.ContentState) -> Color 
 
 private func repositoryLink(_ name: String) -> URL? {
     var components = URLComponents()
-    components.scheme = "gitwerk"
+    components.scheme = "kodri"
     components.host = "repo"
     components.path = "/" + name
     return components.url
@@ -172,18 +181,18 @@ private struct LockScreenActivityView: View {
         HStack(spacing: 14) {
             Image(systemName: context.attributes.symbol)
                 .font(.title)
-                .foregroundStyle(statusColor(context.state))
+                .foregroundStyle(statusColor(context.shownState))
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(context.attributes.repository).font(.headline).lineLimit(1)
                     Spacer()
                     Text("Kodri").font(.caption2).foregroundStyle(.secondary)
                 }
-                Text(context.state.phase).font(.subheadline)
-                if let progress = context.state.progress, !context.state.isFinished {
-                    ProgressView(value: progress).tint(statusColor(context.state))
+                Text(context.shownState.phase).font(.subheadline)
+                if let progress = context.shownState.progress, !context.shownState.isFinished {
+                    ProgressView(value: progress).tint(statusColor(context.shownState))
                 }
-                Text(context.state.detail)
+                Text(context.shownState.detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)

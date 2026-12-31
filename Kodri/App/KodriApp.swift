@@ -9,15 +9,11 @@ struct KodriApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        // Einmalig: Tokens, SSH-Schlüssel und Einstellungs-Sicherung über den iCloud-Schlüsselbund teilen.
-        SSHKeyStore.separateDeviceKeys()
-        Keychain.migrateToSynchronizable(
-            services: [CredentialStore.keychainService, "de.gitwerk.oauth", "de.gitwerk.ssh", "de.gitwerk.vault"],
-            keepLocal: ["de.gitwerk.ssh/\(SSHKeyStore.localAccount)"])
         GitRuntime.ensureInitialized()
         FileProviderBridge.register()
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         ProjectNotifications.registerActions()
+        LiveActivityHandle.endLeftovers()
         #if !targetEnvironment(macCatalyst)
         FetchAllIntent.handler = {
             await RepositoryStore.shared.fetchAllRepositories()
@@ -43,6 +39,7 @@ struct KodriApp: App {
             GitCommands(settings: settings)
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .active { LiveActivityHandle.endLeftovers() }
             if phase == .background {
                 BackgroundRefresh.schedule()
                 // Einstellungen für eine spätere Neuinstallation im Schlüsselbund sichern.
@@ -183,10 +180,8 @@ struct RootView: View {
 
     private func checkWhatsNew() {
         let current = WhatsNew.currentVersion
-        // Wer die frühere Einführung schon gesehen hat, ist kein Neuling.
-        let isExistingUser = !lastSeenVersion.isEmpty || UserDefaults.standard.bool(forKey: "didOnboard")
         guard current != lastSeenVersion else { return }
-        if isExistingUser, let items = WhatsNew.currentItems {
+        if !lastSeenVersion.isEmpty, let items = WhatsNew.currentItems {
             whatsNew = WhatsNewSheet(version: current, items: items)
         } else {
             lastSeenVersion = current
